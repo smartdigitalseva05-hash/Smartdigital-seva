@@ -121,5 +121,20 @@ class FrontendContractTests(unittest.TestCase):
         self.assertTrue("".join(self.parser.script_text).strip())
 
 
+    def test_lyrics_are_rendered_as_text_not_html(self):
+        """User-supplied lyric text must never become executable markup."""
+        render_start = self.page.index("function render(){")
+        render_end = self.page.index("\\n$('preview').ontimeupdate", render_start)
+        render = self.page[render_start:render_end]
+
+        # The editable lyric input receives its value as text, while the live
+        # preview and transcript use textContent. Clearing a container with
+        # innerHTML='' is safe; assigning user text to innerHTML is not.
+        self.assertIn("b.value=x.text", render)
+        self.assertNotRegex(render, r"\\.innerHTML\\s*=\\s*[^;]*x\\.text")
+        self.assertIn("$('now').textContent=x?x.text:'♪'", self.page)
+        self.assertIn("$('heard').textContent=d.transcript", self.page)
+
+
 if __name__ == "__main__":
     unittest.main()
