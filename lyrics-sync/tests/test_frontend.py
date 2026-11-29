@@ -124,7 +124,7 @@ class FrontendContractTests(unittest.TestCase):
     def test_lyrics_are_rendered_as_text_not_html(self):
         """User-supplied lyric text must never become executable markup."""
         render_start = self.page.index("function render(){")
-        render_end = self.page.index("\\n$('preview').ontimeupdate", render_start)
+        render_end = self.page.index("$('preview').ontimeupdate", render_start)
         render = self.page[render_start:render_end]
 
         # The editable lyric input receives its value as text, while the live
