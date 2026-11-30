@@ -167,6 +167,14 @@ class ConfigurationAndCapacityTests(unittest.TestCase):
             [],
         )
 
+    def test_cors_origins_normalize_default_ports_and_preserve_custom_ports(self):
+        self.assertEqual(
+            parse_allowed_origins(
+                "https://example.com:443,http://localhost:80,http://localhost:8080,http://[::1]:80"
+            ),
+            ["https://example.com", "http://localhost", "http://localhost:8080", "http://[::1]"],
+        )
+
     def test_invalid_provider_setting_uses_safe_auto_selection(self):
         self.assertEqual(select_transcription_provider("hi", "unknown", True, True), "groq")
 
