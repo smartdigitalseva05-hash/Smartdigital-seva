@@ -41,7 +41,16 @@ def parse_allowed_origins(value=None):
             or parsed.fragment
         ):
             continue
-        origin = f"{parsed.scheme.lower()}://{parsed.netloc.lower()}"
+        scheme = parsed.scheme.lower()
+        hostname = parsed.hostname.lower()
+        # Browsers omit the scheme's default port when serializing Origin.
+        # Normalize it here so an explicit :80 / :443 setting still matches.
+        if ":" in hostname and not hostname.startswith("["):
+            hostname = f"[{hostname}]"
+        port = parsed.port
+        default_port = 443 if scheme == "https" else 80
+        authority = hostname if port is None or port == default_port else f"{hostname}:{port}"
+        origin = f"{scheme}://{authority}"
         if origin not in origins:
             origins.append(origin)
     return origins
