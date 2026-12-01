@@ -135,6 +135,13 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("$('now').textContent=x?x.text:'♪'", self.page)
         self.assertIn("$('heard').textContent=d.transcript", self.page)
 
+    def test_api_server_url_uses_shared_https_origin_validator(self):
+        helper_path = Path(__file__).resolve().parents[1] / "api-url.js"
+        helper = helper_path.read_text(encoding="utf-8")
+        self.assertIn('<script src="./api-url.js"></script>', self.page)
+        self.assertIn("normalizeApiBase($('api').value)", self.page)
+        self.assertIn("module.exports = { normalizeApiBase }", helper)
+
 
 if __name__ == "__main__":
     unittest.main()

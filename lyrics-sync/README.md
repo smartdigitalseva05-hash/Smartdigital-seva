@@ -17,9 +17,10 @@ Backend helper tests और frontend contract tests third-party AI packages क�
 ```bash
 python -m unittest discover -s lyrics-sync/tests -v
 python -m py_compile lyrics-sync/app.py lyrics-sync/lyrics_core.py lyrics-sync/request_limits.py
+node lyrics-sync/tests/test_api_url.js
 ```
 
-Frontend contract tests duplicate HTML IDs, missing controls, broken label targets, audio picker support, sync/export controls और backend CORS allowlist wiring जाँचते हैं। Backend unit tests lyrics character/line limits, zero-byte और oversized audio, key-aware provider selection, CORS origin parsing, active-job counting और declared-length/chunked request-body limits जाँचते हैं। GitHub Actions push और pull request पर Python syntax, सभी unit/contract tests, HTML structure तथा JavaScript syntax जाँचता है।
+Frontend contract tests duplicate HTML IDs, missing controls, broken label targets, audio picker support, sync/export controls और backend CORS allowlist wiring जाँचते हैं। अलग Node.js test HTTPS API URL normalization, custom ports और unsafe URL forms की जाँच करता है। Backend unit tests lyrics character/line limits, zero-byte और oversized audio, key-aware provider selection, CORS origin parsing, active-job counting और declared-length/chunked request-body limits जाँचते हैं। GitHub Actions push और pull request पर Python syntax, सभी unit/contract tests, HTML structure तथा JavaScript syntax जाँचता है।
 
 ## Deployment
 

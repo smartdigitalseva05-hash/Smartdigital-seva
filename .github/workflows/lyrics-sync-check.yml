@@ -62,3 +62,5 @@ jobs:
           PY
       - name: Check frontend JavaScript syntax
         run: node --check /tmp/lyrics-sync.js
+      - name: Test AI server URL validation
+        run: node lyrics-sync/tests/test_api_url.js
