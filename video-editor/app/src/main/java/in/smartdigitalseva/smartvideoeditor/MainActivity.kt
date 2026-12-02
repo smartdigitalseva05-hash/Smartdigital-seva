@@ -121,6 +121,34 @@ class MainActivity : Activity() {
                 previewSelectedClip()
             }
         }
+        val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        clipToolsRow.addView(actionButton("Duplicate selected") {
+            val uri = videoClips.getOrNull(selectedClipIndex)
+            if (uri == null) {
+                toast("Select a clip first.")
+            } else {
+                saveSelectedTrim()
+                pushHistory()
+                videoClips.add(selectedClipIndex + 1, uri)
+                selectedClipIndex += 1
+                saveProject()
+                refreshClipList()
+                previewSelectedClip()
+                status.text = "Clip duplicated. Its trim settings are retained."
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        clipToolsRow.addView(actionButton("Clear timeline") {
+            if (videoClips.isNotEmpty()) {
+                pushHistory()
+                videoClips.clear()
+                selectedClipIndex = 0
+                loadSelectedTrim()
+                saveProject()
+                refreshClipList()
+                player?.stop()
+                status.text = "Timeline cleared. Use Undo to restore the previous clip list."
+            }
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val musicRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         musicRow.addView(actionButton("♫ Add background music") { openMusicPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         musicRow.addView(actionButton("Remove music") {
