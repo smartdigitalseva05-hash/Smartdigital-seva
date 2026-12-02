@@ -56,7 +56,7 @@ class MainActivity : Activity() {
     private lateinit var endInput: EditText
     private lateinit var overlayInput: EditText
     private lateinit var contrastInput: EditText
-    private lateinit var clipList: TextView
+    private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
 
@@ -96,7 +96,8 @@ class MainActivity : Activity() {
             )
         }
         val importVideos = actionButton("＋ Add video clips") { openVideoPicker() }
-        clipList = label("Timeline is empty. Add two or more clips to create a montage.", 13f, 0xFFD6E0EF.toInt())
+        clipList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        clipList.addView(label("Timeline is empty. Add video clips to start.", 13f, 0xFFD6E0EF.toInt()))
         val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -120,7 +121,13 @@ class MainActivity : Activity() {
                 previewSelectedClip()
             }
         }
-        val musicButton = actionButton("♫ Add background music") { openMusicPicker() }
+        val musicRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        musicRow.addView(actionButton("♫ Add background music") { openMusicPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        musicRow.addView(actionButton("Remove music") {
+            backgroundMusic = null
+            saveProject()
+            status.text = "Background music removed."
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
@@ -165,7 +172,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            musicButton, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
+            musicRow, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
         scroll.addView(root)
         setContentView(scroll)
     }
@@ -240,12 +247,28 @@ class MainActivity : Activity() {
     }
 
     private fun refreshClipList() {
-        clipList.text = if (videoClips.isEmpty()) {
-            "Timeline is empty."
-        } else {
-            "TIMELINE • ${videoClips.size} clip(s)\n" +
-                videoClips.mapIndexed { index, uri -> "${index + 1}. ${uri.lastPathSegment ?: "Video clip"}" }
-                    .joinToString("\n")
+        clipList.removeAllViews()
+        clipList.addView(label("TIMELINE • ${videoClips.size} clip(s) • Tap a clip to select", 13f, 0xFFD6E0EF.toInt()))
+        if (videoClips.isEmpty()) {
+            clipList.addView(label("Timeline is empty. Add video clips to start.", 13f, 0xFFD6E0EF.toInt()))
+            return
+        }
+        videoClips.forEachIndexed { index, uri ->
+            val selected = index == selectedClipIndex
+            val button = actionButton(
+                "${if (selected) "▶ " else ""}${index + 1}. ${uri.lastPathSegment ?: "Video clip"}"
+            ) {
+                saveSelectedTrim()
+                selectedClipIndex = index
+                loadSelectedTrim()
+                saveProject()
+                refreshClipList()
+                previewSelectedClip()
+                status.text = "Selected clip ${index + 1}. Trim values apply to this clip only."
+            }
+            button.isAllCaps = false
+            button.setBackgroundColor(if (selected) 0xFF245B80.toInt() else 0xFF263449.toInt())
+            clipList.addView(button)
         }
     }
 
