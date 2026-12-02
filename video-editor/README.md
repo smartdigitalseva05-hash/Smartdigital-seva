@@ -11,7 +11,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
 - Add a text watermark and one image/sticker overlay across exported clips (image positioned near the bottom-right); position text in any corner.
-- Apply adjustable contrast (-1.0 to 1.0), grayscale and inverted color filters during export.
+- Apply adjustable brightness and contrast (-1.0 to 1.0), grayscale and inverted color filters during export.
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
 - Fade background music in at the beginning of the composition.
@@ -80,3 +80,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added four-corner watermark positioning with persisted project settings.
 
 - Added saved grayscale and inverted color filter presets using Media3 RgbFilter.
+
+- Added an independently adjustable brightness effect with autosaved settings.
