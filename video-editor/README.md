@@ -10,7 +10,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Trim each clip independently with its own start/end values.
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
-- Add a text watermark and one image/sticker overlay across exported clips (image positioned near the bottom-right).
+- Add a text watermark and one image/sticker overlay across exported clips (image positioned near the bottom-right); position text in any corner.
 - Apply an adjustable contrast filter (-1.0 to 1.0) during export.
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
@@ -76,3 +76,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added an Android image picker for a single persistent image/sticker overlay, combined with text overlays in the Media3 overlay composition.
 
 - Timeline clips now use stable unique identities for trim metadata; duplicate copies retain independent trim ranges through reorder, undo, redo and draft restore. Existing drafts are migrated from URI-keyed trim metadata.
+
+- Added four-corner watermark positioning with persisted project settings.
