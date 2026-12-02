@@ -40,6 +40,8 @@ import org.json.JSONObject
 @UnstableApi
 class MainActivity : Activity() {
     private val videoClips = mutableListOf<Uri>()
+    private val undoStack = ArrayDeque<List<Uri>>()
+    private val redoStack = ArrayDeque<List<Uri>>()
     private var selectedClipIndex = 0
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
@@ -98,12 +100,16 @@ class MainActivity : Activity() {
         val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val historyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        historyRow.addView(actionButton("Undo") { undoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        historyRow.addView(actionButton("Redo") { redoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val remove = actionButton("Remove selected clip") {
             if (selectedClipIndex in videoClips.indices) {
                 saveSelectedTrim()
+                pushHistory()
                 val removed = videoClips.removeAt(selectedClipIndex)
                 trimStarts.remove(removed.toString())
                 trimEnds.remove(removed.toString())
@@ -158,7 +164,7 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, reorder, remove,
+        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             musicButton, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
         scroll.addView(root)
         setContentView(scroll)
@@ -208,6 +214,7 @@ class MainActivity : Activity() {
                 if (clipData != null) {
                     for (i in 0 until clipData.itemCount) added.add(clipData.getItemAt(i).uri)
                 } else data.data?.let { added.add(it) }
+                if (added.isNotEmpty()) pushHistory()
                 added.forEach { uri ->
                     try {
                         contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -309,6 +316,37 @@ class MainActivity : Activity() {
         if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
 
+    private fun pushHistory() {
+        undoStack.addLast(videoClips.toList())
+        while (undoStack.size > 30) undoStack.removeFirst()
+        redoStack.clear()
+    }
+
+    private fun undoEdit() {
+        if (undoStack.isEmpty()) { toast("Nothing to undo."); return }
+        redoStack.addLast(videoClips.toList())
+        videoClips.clear()
+        videoClips.addAll(undoStack.removeLast())
+        selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "Last timeline change undone."
+    }
+
+    private fun redoEdit() {
+        if (redoStack.isEmpty()) { toast("Nothing to redo."); return }
+        undoStack.addLast(videoClips.toList())
+        videoClips.clear()
+        videoClips.addAll(redoStack.removeLast())
+        selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "Timeline change restored."
+    }
     private fun moveClip(index: Int, delta: Int) {
         saveSelectedTrim()
         val target = index + delta
@@ -316,6 +354,7 @@ class MainActivity : Activity() {
             toast("There is no clip in that position.")
             return
         }
+        pushHistory()
         val item = videoClips.removeAt(index)
         videoClips.add(target, item)
         selectedClipIndex = target
