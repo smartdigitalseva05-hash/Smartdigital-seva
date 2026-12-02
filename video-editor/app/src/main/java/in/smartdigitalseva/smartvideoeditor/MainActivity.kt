@@ -30,6 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Brightness
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
@@ -75,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var endInput: EditText
     private lateinit var overlayInput: EditText
     private lateinit var contrastInput: EditText
+    private lateinit var brightnessInput: EditText
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
     private lateinit var outputNameInput: EditText
@@ -273,6 +275,15 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val brightnessTitle = label("BRIGHTNESS FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
+        brightnessInput = EditText(this).apply {
+            hint = "0 = original"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val outputNameTitle = label("EXPORT FILE NAME", 14f, 0xFFFFFFFF.toInt())
         outputNameInput = EditText(this).apply {
             hint = "SmartVideoProject"
@@ -349,7 +360,7 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
-        listOf(startInput, endInput, overlayInput, contrastInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
+        listOf(startInput, endInput, overlayInput, contrastInput, brightnessInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
         muteOriginalButton = actionButton("Original audio: ON") {
@@ -369,7 +380,7 @@ class MainActivity : Activity() {
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, contrastTitle, contrastInput,
-            outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            brightnessTitle, brightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
@@ -553,6 +564,7 @@ class MainActivity : Activity() {
             .putInt("filter_preset", filterPreset)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
+            .putString("brightness", brightnessInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -607,6 +619,7 @@ class MainActivity : Activity() {
         }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
+        brightnessInput.setText(prefs.getString("brightness", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
@@ -735,6 +748,11 @@ class MainActivity : Activity() {
             toast("Contrast must be between -1 and 1.")
             return
         }
+        val brightness = brightnessInput.text.toString().toFloatOrNull()
+        if (brightness == null || brightness !in -1f..1f) {
+            toast("Brightness must be between -1 and 1.")
+            return
+        }
 
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -792,6 +810,7 @@ class MainActivity : Activity() {
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (filterPreset == 1) videoEffects.add(RgbFilter.createGrayscaleFilter())
             if (filterPreset == 2) videoEffects.add(RgbFilter.createInvertedFilter())
+            if (brightness != 0f) videoEffects.add(Brightness(brightness))
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
                 listOf(GainProcessor(DefaultGainProvider.Builder(originalVolume).build()))
