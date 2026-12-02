@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.text.TextWatcher
 import android.text.Editable
 import android.os.Environment
@@ -99,6 +101,8 @@ class MainActivity : Activity() {
     private lateinit var rotationButton: Button
     private lateinit var cropButton: Button
     private lateinit var watermarkPositionButton: Button
+    private lateinit var watermarkColorButton: Button
+    private var watermarkColorPreset = 0
     private lateinit var filterButton: Button
     private lateinit var blurButton: Button
     private var blurPreset = 0
@@ -295,6 +299,16 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        watermarkColorButton = actionButton("Text color: White") {
+            watermarkColorPreset = (watermarkColorPreset + 1) % 4
+            watermarkColorButton.text = when (watermarkColorPreset) {
+                1 -> "Text color: Yellow"
+                2 -> "Text color: Red"
+                3 -> "Text color: Cyan"
+                else -> "Text color: White"
+            }
+            saveProject()
+        }
         filterButton = actionButton("Color filter: Original") {
             filterPreset = (filterPreset + 1) % 3
             filterButton.text = when (filterPreset) {
@@ -462,7 +476,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -657,6 +671,7 @@ class MainActivity : Activity() {
             .putInt("crop_level", cropLevel)
             .putInt("trim_unit_version", 2)
             .putInt("watermark_position", watermarkPosition)
+            .putInt("watermark_color", watermarkColorPreset)
             .putInt("filter_preset", filterPreset)
             .putInt("blur_preset", blurPreset)
             .putString("overlay_text", overlayInput.text.toString())
@@ -724,6 +739,13 @@ class MainActivity : Activity() {
             2 -> "Text position: Bottom-left"
             3 -> "Text position: Bottom-right"
             else -> "Text position: Top-left"
+        }
+        watermarkColorPreset = prefs.getInt("watermark_color", 0).takeIf { it in 0..3 } ?: 0
+        watermarkColorButton.text = when (watermarkColorPreset) {
+            1 -> "Text color: Yellow"
+            2 -> "Text color: Red"
+            3 -> "Text color: Cyan"
+            else -> "Text color: White"
         }
         filterPreset = prefs.getInt("filter_preset", 0).takeIf { it in 0..2 } ?: 0
         filterButton.text = when (filterPreset) {
@@ -1014,7 +1036,16 @@ class MainActivity : Activity() {
                     .setOverlayFrameAnchor(if (anchor.first < 0) -1f else 1f, if (anchor.second < 0) -1f else 1f)
                     .setAlphaScale(overlayOpacity)
                     .build()
-                overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
+                val textColor = when (watermarkColorPreset) {
+                    1 -> 0xFFFFD54F.toInt()
+                    2 -> 0xFFFF5252.toInt()
+                    3 -> 0xFF40C4FF.toInt()
+                    else -> 0xFFFFFFFF.toInt()
+                }
+                val styledText = SpannableString(overlayText).apply {
+                    setSpan(ForegroundColorSpan(textColor), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                overlays.add(TextOverlay.createStaticTextOverlay(styledText, textSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
