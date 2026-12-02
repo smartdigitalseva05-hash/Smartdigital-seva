@@ -711,6 +711,11 @@ class MainActivity : Activity() {
             toast("Audio volumes must be between 0.0 and 1.0.")
             return
         }
+        val contrast = contrastInput.text.toString().toFloatOrNull()
+        if (contrast == null || contrast !in -1f..1f) {
+            toast("Contrast must be between -1 and 1.")
+            return
+        }
 
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -766,11 +771,6 @@ class MainActivity : Activity() {
                 overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
-            val contrast = contrastInput.text.toString().toFloatOrNull() ?: 0f
-            if (contrast !in -1f..1f) {
-                toast("Contrast must be between -1 and 1.")
-                return
-            }
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
                 listOf(GainProcessor(DefaultGainProvider.Builder(originalVolume).build()))
