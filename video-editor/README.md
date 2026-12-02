@@ -6,10 +6,10 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Import multiple video clips from Android's document picker.
 - Display an ordered clip timeline list.
 - Select, reorder and remove individual timeline clips.
+- Undo and redo recent timeline clip changes.
 - Trim each clip independently with its own start/end values.
 - Automatically save and restore the current draft, selected clip and trim settings.
-- Preview the first clip.
-- Trim the first clip by start/end seconds.
+- Preview the selected clip.
 - Add a text watermark overlay across exported clips.
 - Apply an adjustable contrast filter (-1.0 to 1.0) during export.
 - Add a background audio file and loop it to the project duration.
