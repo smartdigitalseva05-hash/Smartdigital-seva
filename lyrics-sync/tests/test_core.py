@@ -11,6 +11,7 @@ from lyrics_core import (
     timed_tokens, tokens, validate_lyrics, validate_audio_size,
     select_transcription_provider, parse_allowed_origins,
     DEFAULT_CORS_ORIGINS, active_job_count, interpolate_unmatched_lines,
+    redact_log_path,
 )
 
 
@@ -177,6 +178,14 @@ class ConfigurationAndCapacityTests(unittest.TestCase):
 
     def test_invalid_provider_setting_uses_safe_auto_selection(self):
         self.assertEqual(select_transcription_provider("hi", "unknown", True, True), "groq")
+
+    def test_job_status_paths_are_redacted_from_logs(self):
+        self.assertEqual(
+            redact_log_path("/api/jobs/" + "a" * 32),
+            "/api/jobs/{job_id}",
+        )
+        self.assertEqual(redact_log_path("/api/sync"), "/api/sync")
+        self.assertEqual(redact_log_path(None), "")
 
     def test_active_job_count_ignores_finished_and_invalid_entries(self):
         jobs = {
