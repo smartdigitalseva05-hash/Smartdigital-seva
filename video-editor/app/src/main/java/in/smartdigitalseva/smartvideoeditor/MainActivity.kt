@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     private lateinit var overlayInput: EditText
     private lateinit var contrastInput: EditText
     private lateinit var speedInput: EditText
+    private lateinit var muteOriginalButton: Button
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -206,8 +207,9 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
-        val muteOriginalButton = actionButton("Original audio: ON") {
+        muteOriginalButton = actionButton("Original audio: ON") {
             muteOriginalAudio = !muteOriginalAudio
+            muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
             saveProject()
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
@@ -366,6 +368,7 @@ class MainActivity : Activity() {
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("music", backgroundMusic?.toString())
             .putBoolean("mute_original_audio", muteOriginalAudio)
+            .putString("clip_speed", speedInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -379,6 +382,8 @@ class MainActivity : Activity() {
         }
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
+        speedInput.setText(prefs.getString("clip_speed", "1.0"))
+        muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
             val starts = JSONObject(prefs.getString("trim_starts", "{}") ?: "{}")
