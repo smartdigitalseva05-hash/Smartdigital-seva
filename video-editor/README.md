@@ -10,7 +10,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Trim each clip independently with its own start/end values.
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
-- Add a text watermark overlay across exported clips.
+- Add a text watermark and one image/sticker overlay across exported clips (image positioned near the bottom-right).
 - Apply an adjustable contrast filter (-1.0 to 1.0) during export.
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
@@ -72,3 +72,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added a saved 90-degree rotation preset control using Media3 ScaleAndRotateTransformation.
 
 - Added persistent center crop/zoom presets using Media3 Crop effects.
+
+- Added an Android image picker for a single persistent image/sticker overlay, combined with text overlays in the Media3 overlay composition.
