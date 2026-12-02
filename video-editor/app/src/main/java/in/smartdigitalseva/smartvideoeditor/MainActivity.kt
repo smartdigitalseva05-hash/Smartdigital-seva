@@ -407,6 +407,8 @@ class MainActivity : Activity() {
             .putBoolean("mute_original_audio", muteOriginalAudio)
             .putString("clip_speed", speedInput.text.toString())
             .putString("output_name", outputNameInput.text.toString())
+            .putString("overlay_text", overlayInput.text.toString())
+            .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -424,6 +426,8 @@ class MainActivity : Activity() {
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
+        overlayInput.setText(prefs.getString("overlay_text", ""))
+        contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
