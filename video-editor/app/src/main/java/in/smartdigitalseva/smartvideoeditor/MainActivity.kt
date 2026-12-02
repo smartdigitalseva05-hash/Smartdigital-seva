@@ -755,6 +755,7 @@ class MainActivity : Activity() {
             toast("Select a clip first.")
             return
         }
+        saveSelectedTrim()
         val playheadMs = player?.currentPosition ?: 0L
         if (playheadMs <= 0L) {
             toast("Play the selected clip, pause at the split point, then tap Split.")
