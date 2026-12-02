@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "in.smartdigitalseva.smartvideoeditor"
+    namespace = "com.smartdigitalseva.smartvideoeditor"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "in.smartdigitalseva.smartvideoeditor"
+        applicationId = "com.smartdigitalseva.smartvideoeditor"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
