@@ -30,6 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.effect.Contrast
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Effects
@@ -69,6 +70,8 @@ class MainActivity : Activity() {
     private lateinit var outputNameInput: EditText
     private lateinit var originalVolumeInput: EditText
     private lateinit var musicVolumeInput: EditText
+    private lateinit var resolutionButton: Button
+    private var exportHeight = 0
     private lateinit var cancelExportButton: Button
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
@@ -247,6 +250,16 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        resolutionButton = actionButton("Export resolution: Original") {
+            exportHeight = when (exportHeight) {
+                0 -> 480
+                480 -> 720
+                720 -> 1080
+                else -> 0
+            }
+            resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
+            saveProject()
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -284,7 +297,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -434,6 +447,7 @@ class MainActivity : Activity() {
             .putString("output_name", outputNameInput.text.toString())
             .putString("original_volume", originalVolumeInput.text.toString())
             .putString("music_volume", musicVolumeInput.text.toString())
+            .putInt("export_height", exportHeight)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -456,6 +470,8 @@ class MainActivity : Activity() {
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
         originalVolumeInput.setText(prefs.getString("original_volume", "1.0"))
         musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
+        exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080) } ?: 0
+        resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -575,6 +591,7 @@ class MainActivity : Activity() {
             }
 
             val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+            if (exportHeight > 0) videoEffects.add(Presentation.createForHeight(exportHeight))
             val overlayText = overlayInput.text.toString().trim()
             if (overlayText.isNotEmpty()) {
                 videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))))
