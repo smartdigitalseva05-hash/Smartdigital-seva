@@ -36,6 +36,7 @@ import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Effects
@@ -84,6 +85,8 @@ class MainActivity : Activity() {
     private lateinit var rotationButton: Button
     private lateinit var cropButton: Button
     private lateinit var watermarkPositionButton: Button
+    private lateinit var filterButton: Button
+    private var filterPreset = 0
     private var watermarkPosition = 0
     private var cropLevel = 0
     private var exportHeight = 0
@@ -252,6 +255,15 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        filterButton = actionButton("Color filter: Original") {
+            filterPreset = (filterPreset + 1) % 3
+            filterButton.text = when (filterPreset) {
+                1 -> "Color filter: Grayscale"
+                2 -> "Color filter: Inverted"
+                else -> "Color filter: Original"
+            }
+            saveProject()
+        }
         val contrastTitle = label("CONTRAST FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
         contrastInput = EditText(this).apply {
             hint = "0 = original"
@@ -356,7 +368,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -538,6 +550,7 @@ class MainActivity : Activity() {
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
             .putInt("watermark_position", watermarkPosition)
+            .putInt("filter_preset", filterPreset)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -585,6 +598,12 @@ class MainActivity : Activity() {
             2 -> "Text position: Bottom-left"
             3 -> "Text position: Bottom-right"
             else -> "Text position: Top-left"
+        }
+        filterPreset = prefs.getInt("filter_preset", 0).takeIf { it in 0..2 } ?: 0
+        filterButton.text = when (filterPreset) {
+            1 -> "Color filter: Grayscale"
+            2 -> "Color filter: Inverted"
+            else -> "Color filter: Original"
         }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
@@ -771,6 +790,8 @@ class MainActivity : Activity() {
                 overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
+            if (filterPreset == 1) videoEffects.add(RgbFilter.createGrayscaleFilter())
+            if (filterPreset == 2) videoEffects.add(RgbFilter.createInvertedFilter())
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
                 listOf(GainProcessor(DefaultGainProvider.Builder(originalVolume).build()))
