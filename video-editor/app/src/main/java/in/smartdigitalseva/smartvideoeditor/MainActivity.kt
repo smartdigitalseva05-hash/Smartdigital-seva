@@ -213,12 +213,12 @@ class MainActivity : Activity() {
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
         val resetTrim = actionButton("Reset selected trim") {
-            val uri = videoClips.getOrNull(selectedClipIndex)
-            if (uri == null) {
+            val key = clipKeys.getOrNull(selectedClipIndex)
+            if (key == null) {
                 toast("Select a clip first.")
             } else {
-                trimStarts.remove(uri.toString())
-                trimEnds.remove(uri.toString())
+                trimStarts.remove(key)
+                trimEnds.remove(key)
                 startInput.setText("0")
                 endInput.setText("")
                 saveProject()
