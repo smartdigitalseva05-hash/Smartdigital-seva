@@ -19,6 +19,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.media3.common.MediaItem
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -46,6 +49,7 @@ class MainActivity : Activity() {
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
+    private var muteOriginalAudio = false
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
     private var outputFile: File? = null
@@ -56,6 +60,7 @@ class MainActivity : Activity() {
     private lateinit var endInput: EditText
     private lateinit var overlayInput: EditText
     private lateinit var contrastInput: EditText
+    private lateinit var speedInput: EditText
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -192,6 +197,20 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
+        speedInput = EditText(this).apply {
+            hint = "1.0 = normal speed"
+            inputType = 8194
+            setSingleLine(true)
+            setText("1.0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        val muteOriginalButton = actionButton("Original audio: ON") {
+            muteOriginalAudio = !muteOriginalAudio
+            saveProject()
+            status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
+        }
         val export = actionButton("Export complete project as MP4") { exportProject() }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -200,7 +219,9 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            musicRow, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
+            clipToolsRow, musicRow, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput,
+            speedTitle, speedInput, muteOriginalButton, export, progress, status).forEach { root.addView(it) }
+        muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
     }
@@ -333,6 +354,8 @@ class MainActivity : Activity() {
     private fun previewSelectedClip() {
         val uri = videoClips.getOrNull(selectedClipIndex) ?: return
         player?.setMediaItem(MediaItem.fromUri(uri))
+        val previewSpeed = speedInput.text.toString().toFloatOrNull()?.takeIf { it in 0.25f..4f } ?: 1f
+        player?.setPlaybackParameters(PlaybackParameters(previewSpeed))
         player?.prepare()
         player?.playWhenReady = false
     }
@@ -342,6 +365,7 @@ class MainActivity : Activity() {
         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("music", backgroundMusic?.toString())
+            .putBoolean("mute_original_audio", muteOriginalAudio)
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -354,6 +378,7 @@ class MainActivity : Activity() {
             runCatching { videoClips.add(Uri.parse(raw)) }
         }
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
+        muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
             val starts = JSONObject(prefs.getString("trim_starts", "{}") ?: "{}")
@@ -442,6 +467,11 @@ class MainActivity : Activity() {
             toast("A clip has an invalid trim range. Check its start/end values.")
             return
         }
+        val speed = speedInput.text.toString().toFloatOrNull()
+        if (speed == null || speed !in 0.25f..4f) {
+            toast("Speed must be between 0.25x and 4x.")
+            return
+        }
 
         val editedClips = videoClips.map { uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -468,7 +498,16 @@ class MainActivity : Activity() {
                 return
             }
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
-            EditedMediaItem.Builder(mediaItem).setEffects(Effects(emptyList(), videoEffects)).build()
+            val itemBuilder = EditedMediaItem.Builder(mediaItem)
+                .setEffects(Effects(emptyList(), videoEffects))
+            if (muteOriginalAudio) itemBuilder.setRemoveAudio(true)
+            if (speed != 1f) {
+                itemBuilder.setSpeed(object : SpeedProvider {
+                    override fun getSpeed(timeUs: Long): Float = speed
+                    override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                })
+            }
+            itemBuilder.build()
         }
         val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedClips)
         val musicUri = backgroundMusic
