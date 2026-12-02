@@ -31,6 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Effects
@@ -72,8 +73,10 @@ class MainActivity : Activity() {
     private lateinit var musicVolumeInput: EditText
     private lateinit var resolutionButton: Button
     private lateinit var aspectRatioButton: Button
+    private lateinit var rotationButton: Button
     private var exportHeight = 0
     private var exportAspect = 0
+    private var rotationDegrees = 0f
     private lateinit var cancelExportButton: Button
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
@@ -272,6 +275,11 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        rotationButton = actionButton("Rotate: 0°") {
+            rotationDegrees = (rotationDegrees + 90f) % 360f
+            rotationButton.text = "Rotate: " + rotationDegrees.toInt() + "°"
+            saveProject()
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -309,7 +317,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, aspectRatioButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, aspectRatioButton, rotationButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -461,6 +469,7 @@ class MainActivity : Activity() {
             .putString("music_volume", musicVolumeInput.text.toString())
             .putInt("export_height", exportHeight)
             .putInt("export_aspect", exportAspect)
+            .putFloat("rotation_degrees", rotationDegrees)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -492,6 +501,8 @@ class MainActivity : Activity() {
             3 -> "Aspect ratio: 1:1 (square)"
             else -> "Aspect ratio: Original"
         }
+        rotationDegrees = prefs.getFloat("rotation_degrees", 0f).takeIf { it in listOf(0f, 90f, 180f, 270f) } ?: 0f
+        rotationButton.text = "Rotate: " + rotationDegrees.toInt() + "°"
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -611,6 +622,9 @@ class MainActivity : Activity() {
             }
 
             val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+            if (rotationDegrees != 0f) {
+                videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees).build())
+            }
             if (exportHeight > 0) videoEffects.add(Presentation.createForHeight(exportHeight))
             when (exportAspect) {
                 1 -> videoEffects.add(Presentation.createForAspectRatio(16f / 9f, Presentation.LAYOUT_SCALE_TO_FIT))
