@@ -620,11 +620,13 @@ class MainActivity : Activity() {
                     transformer = null
                     cancelExportButton.isEnabled = false
                     if (exportCancelledByUser) {
-                        status.text = "Export cancelled."
+                        deleteIncompleteExport()
+                        status.text = "Export cancelled. Temporary output cleaned up."
                         exportCancelledByUser = false
                     } else {
+                        deleteIncompleteExport()
                         status.text = "Export failed: ${exportException.errorCodeName}"
-                        toast("Export failed. Check source formats and free storage.")
+                        toast("Export failed. Temporary output cleaned up; check source formats and free storage.")
                     }
                 }
             })
@@ -638,9 +640,17 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             transformer = null
             cancelExportButton.isEnabled = false
+            deleteIncompleteExport()
             status.text = "Could not start export: ${e.message ?: "unknown error"}"
             toast("Could not start project export.")
         }
+    }
+
+    private fun deleteIncompleteExport() {
+        outputFile?.let { file ->
+            if (file.exists()) runCatching { file.delete() }
+        }
+        outputFile = null
     }
 
     private fun cancelExport() {
