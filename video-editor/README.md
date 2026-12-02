@@ -8,6 +8,8 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Move the first clip up/down and remove the last clip.
 - Preview the first clip.
 - Trim the first clip by start/end seconds.
+- Add a text watermark overlay across exported clips.
+- Apply an adjustable contrast filter (-1.0 to 1.0) during export.
 - Add a background audio file and loop it to the project duration.
 - Export the composed project as MP4 with progress reporting.
 - Save completed exports to Movies/SmartVideoEditor on Android 10+.
@@ -15,8 +17,8 @@ An isolated Android-native video editing project. It does not modify the Smart D
 
 ## Planned advanced modules (not yet implemented)
 - Per-clip trim handles and multi-track timeline editing.
-- Text, titles, captions, stickers, image overlays and watermark layers.
-- Filters, color grading, blur, chroma key and speed ramps.
+- Editable text/title layers, captions, stickers and image overlays.
+- More filters, color grading, blur, chroma key and speed ramps.
 - Voice-over recording, audio volume controls, fade in/out and audio ducking.
 - Transitions, keyframes, picture-in-picture and split-screen.
 - Project save/restore, undo/redo, proxy media and export presets.
