@@ -103,6 +103,7 @@ class MainActivity : Activity() {
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val remove = actionButton("Remove selected clip") {
             if (selectedClipIndex in videoClips.indices) {
+                saveSelectedTrim()
                 videoClips.removeAt(selectedClipIndex)
                 selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
                 saveProject()
@@ -255,11 +256,16 @@ class MainActivity : Activity() {
         val start = startInput.text.toString().toLongOrNull() ?: 0L
         val end = endInput.text.toString().toLongOrNull()
         if (start >= 0) trimStarts[uri] = start
-        if (end != null && end > start) trimEnds[uri] = end else trimEnds.remove(uri)
+        if (end != null) trimEnds[uri] = end else trimEnds.remove(uri)
     }
 
     private fun loadSelectedTrim() {
-        val uri = videoClips.getOrNull(selectedClipIndex)?.toString() ?: return
+        val uri = videoClips.getOrNull(selectedClipIndex)?.toString()
+        if (uri == null) {
+            startInput.setText("0")
+            endInput.setText("")
+            return
+        }
         startInput.setText((trimStarts[uri] ?: 0L).toString())
         endInput.setText(trimEnds[uri]?.toString() ?: "")
     }
@@ -271,6 +277,7 @@ class MainActivity : Activity() {
     }
 
     private fun saveProject() {
+        saveSelectedTrim()
         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("music", backgroundMusic?.toString())
@@ -300,6 +307,7 @@ class MainActivity : Activity() {
     }
 
     private fun moveClip(index: Int, delta: Int) {
+        saveSelectedTrim()
         val target = index + delta
         if (index !in videoClips.indices || target !in videoClips.indices) {
             toast("There is no clip in that position.")
