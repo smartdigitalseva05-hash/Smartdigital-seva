@@ -23,23 +23,23 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Save completed exports to Movies/SmartVideoEditor on Android 10+.
 - Uses the system document picker; no broad storage permission is requested.
 
-## Planned advanced modules (not yet implemented)
-- Multi-track timeline editing with visual drag handles.
-- Editable text/title layers, captions, stickers and image overlays.
-- More filters, color grading, blur, chroma key and speed ramps.
-- Voice-over recording, audio volume controls, fade in/out and audio ducking.
-- Transitions, keyframes, picture-in-picture and split-screen.
-- Project save/restore, undo/redo, proxy media and export presets.
+## Remaining advanced modules (not yet implemented)
+- Professional multi-track timeline with drag-and-drop clip positioning and waveform tracks.
+- Multiple independently timed text/image/sticker layers, editable captions and animated titles.
+- Chroma key, speed ramps, advanced color grading/LUTs and more filter controls.
+- Voice-over recording, multiple independent audio tracks, audio fade-out and ducking.
+- Transitions, keyframes, picture-in-picture and split-screen composition.
+- Multiple named projects, proxy media and advanced export controls (bitrate, frame rate and codec).
 - AI-assisted captions, background removal and smart reframing (device/cloud capability dependent).
 
 ## Build
 Run `gradle assembleDebug` from this directory. The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Compatibility and limitations
-Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Device-level playback and export testing is required before production release.
+Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Split position is currently recorded to whole-second precision. The latest source changes still require a successful Android CI build and device-level playback/export testing before production release.
 
 
-### Latest timeline improvements
+### Implementation notes
 - Tap any timeline row to select and preview that clip; the selected row is highlighted.
 - Remove the selected clip's background music with the dedicated Remove music control.
 - These changes are source updates; the latest Android build must pass before distributing an APK.
