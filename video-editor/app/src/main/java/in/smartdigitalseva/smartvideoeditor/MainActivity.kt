@@ -71,7 +71,9 @@ class MainActivity : Activity() {
     private lateinit var originalVolumeInput: EditText
     private lateinit var musicVolumeInput: EditText
     private lateinit var resolutionButton: Button
+    private lateinit var aspectRatioButton: Button
     private var exportHeight = 0
+    private var exportAspect = 0
     private lateinit var cancelExportButton: Button
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
@@ -260,6 +262,16 @@ class MainActivity : Activity() {
             resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
             saveProject()
         }
+        aspectRatioButton = actionButton("Aspect ratio: Original") {
+            exportAspect = (exportAspect + 1) % 4
+            aspectRatioButton.text = when (exportAspect) {
+                1 -> "Aspect ratio: 16:9 (landscape)"
+                2 -> "Aspect ratio: 9:16 (portrait)"
+                3 -> "Aspect ratio: 1:1 (square)"
+                else -> "Aspect ratio: Original"
+            }
+            saveProject()
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -297,7 +309,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, aspectRatioButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -448,6 +460,7 @@ class MainActivity : Activity() {
             .putString("original_volume", originalVolumeInput.text.toString())
             .putString("music_volume", musicVolumeInput.text.toString())
             .putInt("export_height", exportHeight)
+            .putInt("export_aspect", exportAspect)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -472,6 +485,13 @@ class MainActivity : Activity() {
         musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
         exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080) } ?: 0
         resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
+        exportAspect = prefs.getInt("export_aspect", 0).takeIf { it in 0..3 } ?: 0
+        aspectRatioButton.text = when (exportAspect) {
+            1 -> "Aspect ratio: 16:9 (landscape)"
+            2 -> "Aspect ratio: 9:16 (portrait)"
+            3 -> "Aspect ratio: 1:1 (square)"
+            else -> "Aspect ratio: Original"
+        }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -592,6 +612,11 @@ class MainActivity : Activity() {
 
             val videoEffects = mutableListOf<androidx.media3.common.Effect>()
             if (exportHeight > 0) videoEffects.add(Presentation.createForHeight(exportHeight))
+            when (exportAspect) {
+                1 -> videoEffects.add(Presentation.createForAspectRatio(16f / 9f, Presentation.LAYOUT_SCALE_TO_FIT))
+                2 -> videoEffects.add(Presentation.createForAspectRatio(9f / 16f, Presentation.LAYOUT_SCALE_TO_FIT))
+                3 -> videoEffects.add(Presentation.createForAspectRatio(1f, Presentation.LAYOUT_SCALE_TO_FIT))
+            }
             val overlayText = overlayInput.text.toString().trim()
             if (overlayText.isNotEmpty()) {
                 videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))))
