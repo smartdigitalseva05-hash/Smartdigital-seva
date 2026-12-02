@@ -233,9 +233,7 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
-        muteOriginalButton = actionButton("Original audio: ON") {
-            muteOriginalAudio = !muteOriginalAudio
-            val autosaveWatcher = object : TextWatcher {
+        val autosaveWatcher = object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
                 saveProject()
@@ -244,7 +242,10 @@ class MainActivity : Activity() {
         }
         listOf(startInput, endInput, overlayInput, contrastInput, speedInput, outputNameInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
-        muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
+
+        muteOriginalButton = actionButton("Original audio: ON") {
+            muteOriginalAudio = !muteOriginalAudio
+            muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
             saveProject()
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
@@ -594,6 +595,11 @@ class MainActivity : Activity() {
                     val file = outputFile
                     if (file != null && file.exists() && file.length() > 0L) {
                         val published = publishToMovies(file)
+                        if (published != null) {
+                            // MediaStore now owns the published copy; remove the private duplicate to save app storage.
+                            runCatching { file.delete() }
+                            outputFile = null
+                        }
                         lastPublishedExport = published
                         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
                             .putString("last_published_export", published?.toString()).apply()
