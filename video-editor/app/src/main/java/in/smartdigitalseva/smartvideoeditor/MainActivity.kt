@@ -577,6 +577,7 @@ class MainActivity : Activity() {
 
     private fun publishToMovies(source: File): Uri? {
         if (android.os.Build.VERSION.SDK_INT < 29) return null
+        var pendingUri: Uri? = null
         return try {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, source.name)
@@ -585,13 +586,17 @@ class MainActivity : Activity() {
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
-            contentResolver.openOutputStream(uri)?.use { output ->
-                FileInputStream(source).use { input -> input.copyTo(output) }
-            } ?: return null
+            pendingUri = uri
+            val output = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("Cannot open MediaStore output")
+            output.use { stream ->
+                FileInputStream(source).use { input -> input.copyTo(stream) }
+            }
             val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
-            contentResolver.update(uri, ready, null, null)
+            if (contentResolver.update(uri, ready, null, null) <= 0) throw IllegalStateException("Cannot publish exported video")
+            pendingUri = null
             uri
         } catch (_: Exception) {
+            pendingUri?.let { runCatching { contentResolver.delete(it, null, null) } }
             null
         }
     }
