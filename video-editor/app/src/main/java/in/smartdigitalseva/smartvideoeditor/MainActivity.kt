@@ -330,16 +330,24 @@ class MainActivity : Activity() {
             toast("An export is already running.")
             return
         }
-        val startSeconds = startInput.text.toString().toLongOrNull() ?: 0L
-        val endSeconds = endInput.text.toString().toLongOrNull()
-        if (startSeconds < 0 || (endSeconds != null && endSeconds <= startSeconds)) {
-            toast("Enter a valid trim range for the first clip.")
+        saveSelectedTrim()
+        val invalidTrim = videoClips.any { uri ->
+            val key = uri.toString()
+            val start = trimStarts[key] ?: 0L
+            val end = trimEnds[key]
+            start < 0 || (end != null && end <= start)
+        }
+        if (invalidTrim) {
+            toast("A clip has an invalid trim range. Check its start/end values.")
             return
         }
 
-        val editedClips = videoClips.mapIndexed { index, uri ->
+        val editedClips = videoClips.map { uri ->
             var mediaItem = MediaItem.fromUri(uri)
-            if (index == selectedClipIndex && (startSeconds > 0 || endSeconds != null)) {
+            val key = uri.toString()
+            val startSeconds = trimStarts[key] ?: 0L
+            val endSeconds = trimEnds[key]
+            if (startSeconds > 0 || endSeconds != null) {
                 val builder = MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionMs(startSeconds * 1000L)
                 if (endSeconds != null) builder.setEndPositionMs(endSeconds * 1000L)
