@@ -44,3 +44,7 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Set clip speed from 0.25x to 4x for export and selected-clip preview.
 - Toggle original clip audio off while retaining the separate background music track.
 - Remove incomplete pending MediaStore entries if publishing an export fails.
+
+- Reset the selected clip's trim to its full original duration.
+- Choose a custom MP4 export filename; unsafe filename characters are removed.
+- Preserve a removed clip's trim metadata so undo can restore the previous clip edit.
