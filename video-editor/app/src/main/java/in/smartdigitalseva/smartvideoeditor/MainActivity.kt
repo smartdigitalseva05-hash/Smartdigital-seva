@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.media3.common.MediaItem
@@ -21,6 +22,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
@@ -30,9 +33,9 @@ import java.io.FileInputStream
 
 @UnstableApi
 class MainActivity : Activity() {
+    private val videoClips = mutableListOf<Uri>()
+    private var backgroundMusic: Uri? = null
     private var player: ExoPlayer? = null
-    private var selectedVideo: Uri? = null
-    private var durationMs: Long = 0L
     private var transformer: Transformer? = null
     private var outputFile: File? = null
     private lateinit var playerView: PlayerView
@@ -40,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
+    private lateinit var clipList: TextView
+    private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
 
     private val progressTask = object : Runnable {
@@ -48,7 +53,7 @@ class MainActivity : Activity() {
             val holder = ProgressHolder()
             if (active.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
                 progress.progress = holder.progress
-                status.text = "Exporting video… ${holder.progress}%"
+                status.text = "Rendering project… ${holder.progress}%"
                 handler.postDelayed(this, 500)
             }
         }
@@ -62,40 +67,37 @@ class MainActivity : Activity() {
     }
 
     private fun buildInterface() {
-        val root = LinearLayout(this).apply {
+        val scroll = ScrollView(this)
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(18))
+            setPadding(dp(16), dp(14), dp(16), dp(24))
             setBackgroundColor(0xFF101827.toInt())
         }
-        val title = TextView(this).apply {
-            text = "SMART VIDEO EDITOR"
-            textSize = 22f
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(0, 0, 0, dp(8))
-        }
-        val subtitle = TextView(this).apply {
-            text = "Import • Preview • Trim • Export MP4"
-            textSize = 13f
-            setTextColor(0xFFB7C5D8.toInt())
-            setPadding(0, 0, 0, dp(12))
-        }
+        val title = label("SMART VIDEO EDITOR PRO", 23f, 0xFFFFFFFF.toInt())
+        val subtitle = label("Multi-clip timeline • Music • MP4 export", 13f, 0xFFB7C5D8.toInt())
         playerView = PlayerView(this).apply {
             useController = true
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(220)
             )
         }
-        val pick = Button(this).apply {
-            text = "Choose video"
-            setOnClickListener { openVideoPicker() }
+        val importVideos = actionButton("＋ Add video clips") { openVideoPicker() }
+        clipList = label("Timeline is empty. Add two or more clips to create a montage.", 13f, 0xFFD6E0EF.toInt())
+        val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        reorder.addView(actionButton("Move first clip ↑") { moveClip(0, -1) },
+            LinearLayout.LayoutParams(0, dp(48), 1f))
+        reorder.addView(actionButton("Move first clip ↓") { moveClip(0, 1) },
+            LinearLayout.LayoutParams(0, dp(48), 1f))
+        val remove = actionButton("Remove last clip") {
+            if (videoClips.isNotEmpty()) {
+                videoClips.removeAt(videoClips.lastIndex)
+                refreshClipList()
+                previewFirstClip()
+            }
         }
-        val rangeTitle = TextView(this).apply {
-            text = "TRIM RANGE (seconds)"
-            textSize = 14f
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(0, dp(14), 0, dp(6))
-        }
-        val rangeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val musicButton = actionButton("♫ Add background music") { openMusicPicker() }
+        val trimTitle = label("TRIM FIRST CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
+        val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
             hint = "Start (0)"
             inputType = 8194
@@ -105,97 +107,162 @@ class MainActivity : Activity() {
             setHintTextColor(0xFF9AA9BD.toInt())
         }
         endInput = EditText(this).apply {
-            hint = "End (seconds)"
+            hint = "End (optional)"
             inputType = 8194
             setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
-        rangeRow.addView(startInput, LinearLayout.LayoutParams(0, dp(56), 1f))
-        rangeRow.addView(endInput, LinearLayout.LayoutParams(0, dp(56), 1f).apply {
-            leftMargin = dp(8)
-        })
-        val export = Button(this).apply {
-            text = "Export trimmed MP4"
-            setOnClickListener { exportTrimmedVideo() }
-        }
+        trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
+        trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+        val export = actionButton("Export complete project as MP4") { exportProject() }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
         }
-        status = TextView(this).apply {
-            text = "Choose a video to begin."
-            textSize = 13f
-            setTextColor(0xFFB7C5D8.toInt())
-            setPadding(0, dp(10), 0, dp(8))
-        }
-        root.addView(title)
-        root.addView(subtitle)
-        root.addView(playerView)
-        root.addView(pick)
-        root.addView(rangeTitle)
-        root.addView(rangeRow)
-        root.addView(export)
-        root.addView(progress)
-        root.addView(status)
-        setContentView(root)
+        status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
+
+        listOf(title, subtitle, playerView, importVideos, clipList, reorder, remove,
+            musicButton, trimTitle, trimRow, export, progress, status).forEach { root.addView(it) }
+        scroll.addView(root)
+        setContentView(scroll)
+    }
+
+    private fun label(textValue: String, size: Float, color: Int) = TextView(this).apply {
+        text = textValue
+        textSize = size
+        setTextColor(color)
+        setPadding(0, dp(7), 0, dp(7))
+    }
+
+    private fun actionButton(caption: String, action: () -> Unit) = Button(this).apply {
+        text = caption
+        setOnClickListener { action() }
     }
 
     private fun openVideoPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "video/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         @Suppress("DEPRECATION")
-        startActivityForResult(intent, REQUEST_VIDEO)
+        startActivityForResult(intent, REQUEST_VIDEOS)
     }
 
-    @Deprecated("Deprecated by Android; kept for compatibility with the min SDK")
+    private fun openMusicPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_MUSIC)
+    }
+
+    @Deprecated("Deprecated by Android; kept for compatibility with the minimum SDK")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_VIDEO && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            } catch (_: SecurityException) {
-                // Some document providers grant a temporary read-only URI.
-            }
-            selectedVideo = uri
-            val mediaItem = MediaItem.fromUri(uri)
-            player?.setMediaItem(mediaItem)
-            player?.prepare()
-            player?.playWhenReady = false
-            player?.addListener(object : androidx.media3.common.Player.Listener {
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == androidx.media3.common.Player.STATE_READY) {
-                        durationMs = (player?.duration ?: 0L).coerceAtLeast(0L)
-                        if (endInput.text.isNullOrBlank() && durationMs > 0) {
-                            endInput.setText((durationMs / 1000L).toString())
-                        }
-                        status.text = "Video loaded • ${durationMs / 1000L}s"
-                    }
+        if (resultCode != RESULT_OK || data == null) return
+        when (requestCode) {
+            REQUEST_VIDEOS -> {
+                val added = mutableListOf<Uri>()
+                val clipData = data.clipData
+                if (clipData != null) {
+                    for (i in 0 until clipData.itemCount) added.add(clipData.getItemAt(i).uri)
+                } else data.data?.let { added.add(it) }
+                added.forEach { uri ->
+                    try {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } catch (_: SecurityException) { }
+                    if (!videoClips.contains(uri)) videoClips.add(uri)
                 }
-            })
-            status.text = "Video selected. Preparing preview…"
+                refreshClipList()
+                previewFirstClip()
+                status.text = "${added.size} clip(s) added. Total timeline clips: ${videoClips.size}."
+            }
+            REQUEST_MUSIC -> {
+                backgroundMusic = data.data
+                backgroundMusic?.let {
+                    try {
+                        contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } catch (_: SecurityException) { }
+                }
+                status.text = "Background music selected. It will loop to match the video duration."
+            }
         }
     }
 
-    private fun exportTrimmedVideo() {
-        val uri = selectedVideo
-        if (uri == null) {
-            toast("Please choose a video first.")
+    private fun refreshClipList() {
+        clipList.text = if (videoClips.isEmpty()) {
+            "Timeline is empty."
+        } else {
+            "TIMELINE • ${videoClips.size} clip(s)\n" +
+                videoClips.mapIndexed { index, uri -> "${index + 1}. ${uri.lastPathSegment ?: "Video clip"}" }
+                    .joinToString("\n")
+        }
+    }
+
+    private fun moveClip(index: Int, delta: Int) {
+        val target = index + delta
+        if (index !in videoClips.indices || target !in videoClips.indices) {
+            toast("There is no clip in that position.")
             return
         }
-        val startSeconds = startInput.text.toString().toLongOrNull()
+        val item = videoClips.removeAt(index)
+        videoClips.add(target, item)
+        refreshClipList()
+        previewFirstClip()
+        status.text = "Timeline order updated."
+    }
+
+    private fun previewFirstClip() {
+        val uri = videoClips.firstOrNull() ?: return
+        player?.setMediaItem(MediaItem.fromUri(uri))
+        player?.prepare()
+        player?.playWhenReady = false
+    }
+
+    private fun exportProject() {
+        if (videoClips.isEmpty()) {
+            toast("Add at least one video clip first.")
+            return
+        }
+        if (transformer != null) {
+            toast("An export is already running.")
+            return
+        }
+        val startSeconds = startInput.text.toString().toLongOrNull() ?: 0L
         val endSeconds = endInput.text.toString().toLongOrNull()
-        if (startSeconds == null || endSeconds == null || startSeconds < 0 || endSeconds <= startSeconds) {
-            toast("Enter a valid start and end time.")
+        if (startSeconds < 0 || (endSeconds != null && endSeconds <= startSeconds)) {
+            toast("Enter a valid trim range for the first clip.")
             return
         }
-        if (durationMs > 0 && endSeconds * 1000L > durationMs + 1000L) {
-            toast("End time is longer than the selected video.")
-            return
+
+        val editedClips = videoClips.mapIndexed { index, uri ->
+            var mediaItem = MediaItem.fromUri(uri)
+            if (index == 0 && (startSeconds > 0 || endSeconds != null)) {
+                val builder = MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(startSeconds * 1000L)
+                if (endSeconds != null) builder.setEndPositionMs(endSeconds * 1000L)
+                mediaItem = mediaItem.buildUpon()
+                    .setClippingConfiguration(builder.build())
+                    .build()
+            }
+            EditedMediaItem.Builder(mediaItem).build()
+        }
+        val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedClips)
+        val musicUri = backgroundMusic
+        val composition = if (musicUri != null) {
+            val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
+            val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
+                .buildUpon()
+                .setIsLooping(true)
+                .build()
+            Composition.Builder(videoSequence, musicSequence).build()
+        } else {
+            Composition.Builder(videoSequence).build()
         }
 
         val folder = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
@@ -203,20 +270,10 @@ class MainActivity : Activity() {
             toast("Cannot create export folder.")
             return
         }
-        val destination = File(folder, "SmartVideo_${System.currentTimeMillis()}.mp4")
+        val destination = File(folder, "SmartVideoPro_${System.currentTimeMillis()}.mp4")
         outputFile = destination
         progress.progress = 0
-        status.text = "Starting MP4 export…"
-
-        val clipped = MediaItem.Builder()
-            .setUri(uri)
-            .setClippingConfiguration(
-                MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(startSeconds * 1000L)
-                    .setEndPositionMs(endSeconds * 1000L)
-                    .build()
-            )
-            .build()
+        status.text = "Preparing project export…"
 
         transformer = Transformer.Builder(this)
             .addListener(object : Transformer.Listener {
@@ -225,15 +282,15 @@ class MainActivity : Activity() {
                     progress.progress = 100
                     val file = outputFile
                     if (file != null && file.exists() && file.length() > 0L) {
-                        val savedUri = publishToMovies(file)
-                        status.text = if (savedUri != null) {
-                            "Export complete. Saved to Movies/SmartVideoEditor."
+                        val published = publishToMovies(file)
+                        status.text = if (published != null) {
+                            "Export complete • Saved in Movies/SmartVideoEditor."
                         } else {
-                            "Export complete. File saved in app Movies folder."
+                            "Export complete • Saved in app Movies folder."
                         }
-                        toast("MP4 export completed.")
+                        toast("Project MP4 export completed.")
                     } else {
-                        status.text = "Export finished but output file was not found."
+                        status.text = "Export ended but output file was not found."
                     }
                     transformer = null
                 }
@@ -246,18 +303,18 @@ class MainActivity : Activity() {
                     handler.removeCallbacks(progressTask)
                     transformer = null
                     status.text = "Export failed: ${exportException.errorCodeName}"
-                    toast("Export failed. Try a shorter or lower-resolution clip.")
+                    toast("Export failed. Check source formats and free storage.")
                 }
             })
             .build()
 
         try {
-            transformer?.start(clipped, destination.absolutePath)
+            transformer?.start(composition, destination.absolutePath)
             handler.post(progressTask)
         } catch (e: Exception) {
             transformer = null
             status.text = "Could not start export: ${e.message ?: "unknown error"}"
-            toast("Could not start export.")
+            toast("Could not start project export.")
         }
     }
 
@@ -282,9 +339,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun toast(message: String) =
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
@@ -296,6 +351,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val REQUEST_VIDEO = 42
+        private const val REQUEST_VIDEOS = 42
+        private const val REQUEST_MUSIC = 43
     }
 }
