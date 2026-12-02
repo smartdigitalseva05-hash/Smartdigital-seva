@@ -31,6 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Brightness
+import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
@@ -88,6 +89,8 @@ class MainActivity : Activity() {
     private lateinit var cropButton: Button
     private lateinit var watermarkPositionButton: Button
     private lateinit var filterButton: Button
+    private lateinit var blurButton: Button
+    private var blurPreset = 0
     private var filterPreset = 0
     private var watermarkPosition = 0
     private var cropLevel = 0
@@ -266,6 +269,15 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        blurButton = actionButton("Blur: Off") {
+            blurPreset = (blurPreset + 1) % 3
+            blurButton.text = when (blurPreset) {
+                1 -> "Blur: Light"
+                2 -> "Blur: Strong"
+                else -> "Blur: Off"
+            }
+            saveProject()
+        }
         val contrastTitle = label("CONTRAST FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
         contrastInput = EditText(this).apply {
             hint = "0 = original"
@@ -379,7 +391,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -562,6 +574,7 @@ class MainActivity : Activity() {
             .putInt("crop_level", cropLevel)
             .putInt("watermark_position", watermarkPosition)
             .putInt("filter_preset", filterPreset)
+            .putInt("blur_preset", blurPreset)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putString("brightness", brightnessInput.text.toString())
@@ -616,6 +629,12 @@ class MainActivity : Activity() {
             1 -> "Color filter: Grayscale"
             2 -> "Color filter: Inverted"
             else -> "Color filter: Original"
+        }
+        blurPreset = prefs.getInt("blur_preset", 0).takeIf { it in 0..2 } ?: 0
+        blurButton.text = when (blurPreset) {
+            1 -> "Blur: Light"
+            2 -> "Blur: Strong"
+            else -> "Blur: Off"
         }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
@@ -808,6 +827,8 @@ class MainActivity : Activity() {
                 overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
+            if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
+            if (blurPreset == 2) videoEffects.add(GaussianBlur(8f))
             if (filterPreset == 1) videoEffects.add(RgbFilter.createGrayscaleFilter())
             if (filterPreset == 2) videoEffects.add(RgbFilter.createInvertedFilter())
             if (brightness != 0f) videoEffects.add(Brightness(brightness))
