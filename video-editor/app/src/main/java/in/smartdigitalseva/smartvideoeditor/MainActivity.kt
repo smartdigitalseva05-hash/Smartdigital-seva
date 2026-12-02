@@ -30,6 +30,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.media3.effect.Contrast
+import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.OverlayEffect
@@ -74,6 +75,8 @@ class MainActivity : Activity() {
     private lateinit var resolutionButton: Button
     private lateinit var aspectRatioButton: Button
     private lateinit var rotationButton: Button
+    private lateinit var cropButton: Button
+    private var cropLevel = 0
     private var exportHeight = 0
     private var exportAspect = 0
     private var rotationDegrees = 0f
@@ -280,6 +283,15 @@ class MainActivity : Activity() {
             rotationButton.text = "Rotate: " + rotationDegrees.toInt() + "°"
             saveProject()
         }
+        cropButton = actionButton("Crop / Zoom: Full frame") {
+            cropLevel = (cropLevel + 1) % 3
+            cropButton.text = when (cropLevel) {
+                1 -> "Crop / Zoom: 10%"
+                2 -> "Crop / Zoom: 25%"
+                else -> "Crop / Zoom: Full frame"
+            }
+            saveProject()
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -317,7 +329,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, aspectRatioButton, rotationButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -470,6 +482,7 @@ class MainActivity : Activity() {
             .putInt("export_height", exportHeight)
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
+            .putInt("crop_level", cropLevel)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -503,6 +516,12 @@ class MainActivity : Activity() {
         }
         rotationDegrees = prefs.getFloat("rotation_degrees", 0f).takeIf { it in listOf(0f, 90f, 180f, 270f) } ?: 0f
         rotationButton.text = "Rotate: " + rotationDegrees.toInt() + "°"
+        cropLevel = prefs.getInt("crop_level", 0).takeIf { it in 0..2 } ?: 0
+        cropButton.text = when (cropLevel) {
+            1 -> "Crop / Zoom: 10%"
+            2 -> "Crop / Zoom: 25%"
+            else -> "Crop / Zoom: Full frame"
+        }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -624,6 +643,10 @@ class MainActivity : Activity() {
             val videoEffects = mutableListOf<androidx.media3.common.Effect>()
             if (rotationDegrees != 0f) {
                 videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees).build())
+            }
+            when (cropLevel) {
+                1 -> videoEffects.add(Crop(-0.9f, 0.9f, -0.9f, 0.9f))
+                2 -> videoEffects.add(Crop(-0.75f, 0.75f, -0.75f, 0.75f))
             }
             if (exportHeight > 0) videoEffects.add(Presentation.createForHeight(exportHeight))
             when (exportAspect) {
