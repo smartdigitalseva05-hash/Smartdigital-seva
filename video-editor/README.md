@@ -44,7 +44,7 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Remove the selected clip's background music with the dedicated Remove music control.
 - These changes are source updates; the latest Android build must pass before distributing an APK.
 
-- Duplicate the selected timeline clip while retaining its per-clip trim settings.
+- Duplicate the selected timeline clip with an independent trim identity; each copy can now have its own trim range.
 - Clear the timeline with an undoable clip-list operation.
 
 - Set clip speed from 0.25x to 4x for export and selected-clip preview.
@@ -74,3 +74,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added persistent center crop/zoom presets using Media3 Crop effects.
 
 - Added an Android image picker for a single persistent image/sticker overlay, combined with text overlays in the Media3 overlay composition.
+
+- Timeline clips now use stable unique identities for trim metadata; duplicate copies retain independent trim ranges through reorder, undo, redo and draft restore. Existing drafts are migrated from URI-keyed trim metadata.
