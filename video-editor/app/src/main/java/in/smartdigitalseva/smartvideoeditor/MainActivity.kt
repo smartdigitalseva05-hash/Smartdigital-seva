@@ -6,6 +6,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
+import android.text.TextWatcher
+import android.text.Editable
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
@@ -233,7 +235,16 @@ class MainActivity : Activity() {
         }
         muteOriginalButton = actionButton("Original audio: ON") {
             muteOriginalAudio = !muteOriginalAudio
-            muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
+            val autosaveWatcher = object : TextWatcher {
+            override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                saveProject()
+            }
+            override fun afterTextChanged(editable: Editable?) {}
+        }
+        listOf(startInput, endInput, overlayInput, contrastInput, speedInput, outputNameInput)
+            .forEach { it.addTextChangedListener(autosaveWatcher) }
+        muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
             saveProject()
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
