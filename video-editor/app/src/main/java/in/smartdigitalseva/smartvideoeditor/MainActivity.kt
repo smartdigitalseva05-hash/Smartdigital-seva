@@ -260,9 +260,9 @@ class MainActivity : Activity() {
                 .buildUpon()
                 .setIsLooping(true)
                 .build()
-            Composition.Builder(videoSequence, musicSequence).build()
+            Composition.Builder(listOf(videoSequence, musicSequence)).build()
         } else {
-            Composition.Builder(videoSequence).build()
+            Composition.Builder(listOf(videoSequence)).build()
         }
 
         val folder = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
