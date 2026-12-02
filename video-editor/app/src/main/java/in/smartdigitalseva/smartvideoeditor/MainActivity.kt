@@ -56,7 +56,7 @@ import org.json.JSONObject
 
 @UnstableApi
 class MainActivity : Activity() {
-    private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>)
+    private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
     private val videoClips = mutableListOf<Uri>()
     private val clipKeys = mutableListOf<String>()
     private val undoStack = ArrayDeque<TimelineSnapshot>()
@@ -153,6 +153,7 @@ class MainActivity : Activity() {
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val split = actionButton("Split at preview position") { splitSelectedClip() }
         val remove = actionButton("Remove selected clip") {
             if (selectedClipIndex in videoClips.indices) {
                 saveSelectedTrim()
@@ -390,7 +391,7 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
+        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
@@ -549,7 +550,14 @@ class MainActivity : Activity() {
     }
     private fun previewSelectedClip() {
         val uri = videoClips.getOrNull(selectedClipIndex) ?: return
-        player?.setMediaItem(MediaItem.fromUri(uri))
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
+        val startMs = (trimStarts[key] ?: 0L) * 1000L
+        val endMs = trimEnds[key]?.times(1000L)
+        val clipping = MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs)
+        if (endMs != null) clipping.setEndPositionMs(endMs)
+        val mediaItem = MediaItem.Builder().setUri(uri).setClippingConfiguration(clipping.build()).build()
+        player?.setMediaItem(mediaItem)
         val previewSpeed = speedInput.text.toString().toFloatOrNull()?.takeIf { it in 0.25f..4f } ?: 1f
         player?.setPlaybackParameters(PlaybackParameters(previewSpeed))
         player?.prepare()
@@ -669,19 +677,23 @@ class MainActivity : Activity() {
     }
 
     private fun pushHistory() {
-        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
+        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
         while (undoStack.size > 30) undoStack.removeFirst()
         redoStack.clear()
     }
 
     private fun undoEdit() {
         if (undoStack.isEmpty()) { toast("Nothing to undo."); return }
-        redoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
+        redoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
         val snapshot = undoStack.removeLast()
         videoClips.clear()
         videoClips.addAll(snapshot.clips)
         clipKeys.clear()
         clipKeys.addAll(snapshot.keys)
+        trimStarts.clear()
+        trimStarts.putAll(snapshot.starts)
+        trimEnds.clear()
+        trimEnds.putAll(snapshot.ends)
         selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         loadSelectedTrim()
         saveProject()
@@ -730,6 +742,42 @@ class MainActivity : Activity() {
         player?.prepare()
         player?.playWhenReady = false
     }
+
+    private fun splitSelectedClip() {
+        val index = selectedClipIndex
+        val uri = videoClips.getOrNull(index)
+        val key = clipKeys.getOrNull(index)
+        if (uri == null || key == null) {
+            toast("Select a clip first.")
+            return
+        }
+        val playheadMs = player?.currentPosition ?: 0L
+        if (playheadMs <= 0L) {
+            toast("Play the selected clip, pause at the split point, then tap Split.")
+            return
+        }
+        val originalStart = trimStarts[key] ?: 0L
+        val originalEnd = trimEnds[key]
+        val splitAtSeconds = (originalStart * 1000L + playheadMs) / 1000L
+        if (splitAtSeconds <= originalStart || (originalEnd != null && splitAtSeconds >= originalEnd)) {
+            toast("Split point must be inside the selected clip.")
+            return
+        }
+        pushHistory()
+        val secondKey = UUID.randomUUID().toString()
+        trimEnds[key] = splitAtSeconds
+        trimStarts[secondKey] = splitAtSeconds
+        if (originalEnd != null) trimEnds[secondKey] = originalEnd
+        videoClips.add(index + 1, uri)
+        clipKeys.add(index + 1, secondKey)
+        selectedClipIndex = index + 1
+        saveProject()
+        refreshClipList()
+        loadSelectedTrim()
+        previewSelectedClip()
+        status.text = "Clip split at approximately " + splitAtSeconds + " seconds. Both parts can be trimmed independently."
+    }
+
 
     private fun exportProject() {
         if (videoClips.isEmpty()) {
