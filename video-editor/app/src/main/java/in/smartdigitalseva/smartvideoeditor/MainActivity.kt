@@ -408,6 +408,8 @@ class MainActivity : Activity() {
             runCatching { videoClips.add(Uri.parse(raw)) }
         }
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
+        lastPublishedExport = prefs.getString("last_published_export", null)?.let { Uri.parse(it) }
+        shareExportButton.isEnabled = lastPublishedExport != null
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
@@ -578,6 +580,8 @@ class MainActivity : Activity() {
                     if (file != null && file.exists() && file.length() > 0L) {
                         val published = publishToMovies(file)
                         lastPublishedExport = published
+                        getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
+                            .putString("last_published_export", published?.toString()).apply()
                         shareExportButton.isEnabled = published != null
                         status.text = if (published != null) {
                             "Export complete • Saved in Movies/SmartVideoEditor."
