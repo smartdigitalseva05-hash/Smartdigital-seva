@@ -32,6 +32,7 @@ import androidx.media3.ui.PlayerView
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.GaussianBlur
+import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
@@ -78,6 +79,7 @@ class MainActivity : Activity() {
     private lateinit var overlayInput: EditText
     private lateinit var contrastInput: EditText
     private lateinit var brightnessInput: EditText
+    private lateinit var saturationInput: EditText
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
     private lateinit var outputNameInput: EditText
@@ -297,6 +299,15 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val saturationTitle = label("SATURATION (-100 TO 100)", 14f, 0xFFFFFFFF.toInt())
+        saturationInput = EditText(this).apply {
+            hint = "0 = original"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val outputNameTitle = label("EXPORT FILE NAME", 14f, 0xFFFFFFFF.toInt())
         outputNameInput = EditText(this).apply {
             hint = "SmartVideoProject"
@@ -373,7 +384,7 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
-        listOf(startInput, endInput, overlayInput, contrastInput, brightnessInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
+        listOf(startInput, endInput, overlayInput, contrastInput, brightnessInput, saturationInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
         muteOriginalButton = actionButton("Original audio: ON") {
@@ -393,7 +404,7 @@ class MainActivity : Activity() {
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
-            brightnessTitle, brightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            brightnessTitle, brightnessInput, saturationTitle, saturationInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
@@ -586,6 +597,7 @@ class MainActivity : Activity() {
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putString("brightness", brightnessInput.text.toString())
+            .putString("saturation", saturationInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -647,6 +659,7 @@ class MainActivity : Activity() {
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         brightnessInput.setText(prefs.getString("brightness", "0"))
+        saturationInput.setText(prefs.getString("saturation", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
@@ -827,6 +840,11 @@ class MainActivity : Activity() {
             toast("Brightness must be between -1 and 1.")
             return
         }
+        val saturation = saturationInput.text.toString().toFloatOrNull()
+        if (saturation == null || saturation !in -100f..100f) {
+            toast("Saturation must be between -100 and 100.")
+            return
+        }
 
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -886,6 +904,7 @@ class MainActivity : Activity() {
             if (blurPreset == 2) videoEffects.add(GaussianBlur(8f))
             if (filterPreset == 1) videoEffects.add(RgbFilter.createGrayscaleFilter())
             if (filterPreset == 2) videoEffects.add(RgbFilter.createInvertedFilter())
+            if (saturation != 0f) videoEffects.add(HslAdjustment.Builder().adjustSaturation(saturation).build())
             if (brightness != 0f) videoEffects.add(Brightness(brightness))
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
