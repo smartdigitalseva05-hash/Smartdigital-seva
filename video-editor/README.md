@@ -48,3 +48,8 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Reset the selected clip's trim to its full original duration.
 - Choose a custom MP4 export filename; unsafe filename characters are removed.
 - Preserve a removed clip's trim metadata so undo can restore the previous clip edit.
+
+### Export workflow improvements
+- Cancel an active MP4 export from the editor; cancellation is handled separately from export failures.
+- Share the latest completed export from the Android share sheet after it has been published to Movies/SmartVideoEditor (Android 10+).
+- The share action remains disabled until a completed export is available in the public Movies collection.
