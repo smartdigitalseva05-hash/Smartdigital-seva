@@ -83,6 +83,7 @@ class MainActivity : Activity() {
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
     private lateinit var overlayInput: EditText
+    private lateinit var overlayOpacityInput: EditText
     private lateinit var contrastInput: EditText
     private lateinit var brightnessInput: EditText
     private lateinit var saturationInput: EditText
@@ -306,6 +307,15 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        val overlayOpacityTitle = label("TEXT / STICKER OPACITY (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
+        overlayOpacityInput = EditText(this).apply {
+            hint = "0.9 = 90% opacity"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0.9")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val contrastTitle = label("CONTRAST FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
         contrastInput = EditText(this).apply {
             hint = "0 = original"
@@ -409,7 +419,7 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
-        listOf(startInput, endInput, overlayInput, contrastInput, brightnessInput, saturationInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
+        listOf(startInput, endInput, overlayInput, overlayOpacityInput, contrastInput, brightnessInput, saturationInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
         muteOriginalButton = actionButton("Original audio: ON") {
@@ -428,7 +438,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -626,6 +636,7 @@ class MainActivity : Activity() {
             .putInt("filter_preset", filterPreset)
             .putInt("blur_preset", blurPreset)
             .putString("overlay_text", overlayInput.text.toString())
+            .putString("overlay_opacity", overlayOpacityInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putString("brightness", brightnessInput.text.toString())
             .putString("saturation", saturationInput.text.toString())
@@ -701,6 +712,7 @@ class MainActivity : Activity() {
             else -> "Blur: Off"
         }
         overlayInput.setText(prefs.getString("overlay_text", ""))
+        overlayOpacityInput.setText(prefs.getString("overlay_opacity", "0.9"))
         contrastInput.setText(prefs.getString("contrast", "0"))
         brightnessInput.setText(prefs.getString("brightness", "0"))
         saturationInput.setText(prefs.getString("saturation", "0"))
@@ -894,6 +906,11 @@ class MainActivity : Activity() {
             toast("Saturation must be between -100 and 100.")
             return
         }
+        val overlayOpacity = overlayOpacityInput.text.toString().toFloatOrNull()
+        if (overlayOpacity == null || overlayOpacity !in 0f..1f) {
+            toast("Overlay opacity must be between 0.0 and 1.0.")
+            return
+        }
 
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -942,7 +959,7 @@ class MainActivity : Activity() {
                     .setScale(imageScale, imageScale)
                     .setBackgroundFrameAnchor(imageAnchor.first, imageAnchor.second)
                     .setOverlayFrameAnchor(imageAnchorX, imageAnchorY)
-                    .setAlphaScale(0.95f)
+                    .setAlphaScale(overlayOpacity)
                     .build()
                 overlays.add(BitmapOverlay.createStaticBitmapOverlay(this, imageUri, imageSettings))
             }
@@ -957,7 +974,7 @@ class MainActivity : Activity() {
                 val textSettings = StaticOverlaySettings.Builder()
                     .setBackgroundFrameAnchor(anchor.first, anchor.second)
                     .setOverlayFrameAnchor(if (anchor.first < 0) -1f else 1f, if (anchor.second < 0) -1f else 1f)
-                    .setAlphaScale(0.9f)
+                    .setAlphaScale(overlayOpacity)
                     .build()
                 overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
             }
