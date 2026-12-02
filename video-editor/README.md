@@ -53,3 +53,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Cancel an active MP4 export from the editor; cancellation is handled separately from export failures.
 - Share the latest completed export from the Android share sheet after it has been published to Movies/SmartVideoEditor (Android 10+).
 - The share action remains disabled until a completed export is available in the public Movies collection.
+
+- Autosave trim values, watermark text, contrast, speed and output filename as the editor fields change; watermark and contrast are restored with the draft.
