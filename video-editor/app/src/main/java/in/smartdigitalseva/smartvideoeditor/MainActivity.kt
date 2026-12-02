@@ -87,6 +87,8 @@ class MainActivity : Activity() {
     private lateinit var contrastInput: EditText
     private lateinit var brightnessInput: EditText
     private lateinit var saturationInput: EditText
+    private lateinit var hueInput: EditText
+    private lateinit var lightnessInput: EditText
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
     private lateinit var outputNameInput: EditText
@@ -343,6 +345,24 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val hueTitle = label("HUE ROTATION (-180 TO 180 DEGREES)", 14f, 0xFFFFFFFF.toInt())
+        hueInput = EditText(this).apply {
+            hint = "0 = original"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        val lightnessTitle = label("LIGHTNESS (-100 TO 100)", 14f, 0xFFFFFFFF.toInt())
+        lightnessInput = EditText(this).apply {
+            hint = "0 = original"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val outputNameTitle = label("EXPORT FILE NAME", 14f, 0xFFFFFFFF.toInt())
         outputNameInput = EditText(this).apply {
             hint = "SmartVideoProject"
@@ -419,7 +439,7 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
-        listOf(startInput, endInput, overlayInput, overlayOpacityInput, contrastInput, brightnessInput, saturationInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
+        listOf(startInput, endInput, overlayInput, overlayOpacityInput, contrastInput, brightnessInput, saturationInput, hueInput, lightnessInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
         muteOriginalButton = actionButton("Original audio: ON") {
@@ -439,7 +459,7 @@ class MainActivity : Activity() {
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
-            brightnessTitle, brightnessInput, saturationTitle, saturationInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
@@ -640,6 +660,8 @@ class MainActivity : Activity() {
             .putString("contrast", contrastInput.text.toString())
             .putString("brightness", brightnessInput.text.toString())
             .putString("saturation", saturationInput.text.toString())
+            .putString("hue", hueInput.text.toString())
+            .putString("lightness", lightnessInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -716,6 +738,8 @@ class MainActivity : Activity() {
         contrastInput.setText(prefs.getString("contrast", "0"))
         brightnessInput.setText(prefs.getString("brightness", "0"))
         saturationInput.setText(prefs.getString("saturation", "0"))
+        hueInput.setText(prefs.getString("hue", "0"))
+        lightnessInput.setText(prefs.getString("lightness", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
@@ -906,6 +930,16 @@ class MainActivity : Activity() {
             toast("Saturation must be between -100 and 100.")
             return
         }
+        val hue = hueInput.text.toString().toFloatOrNull()
+        if (hue == null || hue !in -180f..180f) {
+            toast("Hue must be between -180 and 180 degrees.")
+            return
+        }
+        val lightness = lightnessInput.text.toString().toFloatOrNull()
+        if (lightness == null || lightness !in -100f..100f) {
+            toast("Lightness must be between -100 and 100.")
+            return
+        }
         val overlayOpacity = overlayOpacityInput.text.toString().toFloatOrNull()
         if (overlayOpacity == null || overlayOpacity !in 0f..1f) {
             toast("Overlay opacity must be between 0.0 and 1.0.")
@@ -983,7 +1017,15 @@ class MainActivity : Activity() {
             if (blurPreset == 2) videoEffects.add(GaussianBlur(8f))
             if (filterPreset == 1) videoEffects.add(RgbFilter.createGrayscaleFilter())
             if (filterPreset == 2) videoEffects.add(RgbFilter.createInvertedFilter())
-            if (saturation != 0f) videoEffects.add(HslAdjustment.Builder().adjustSaturation(saturation).build())
+            if (saturation != 0f || hue != 0f || lightness != 0f) {
+                videoEffects.add(
+                    HslAdjustment.Builder()
+                        .adjustHue(hue)
+                        .adjustSaturation(saturation)
+                        .adjustLightness(lightness)
+                        .build()
+                )
+            }
             if (brightness != 0f) videoEffects.add(Brightness(brightness))
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
