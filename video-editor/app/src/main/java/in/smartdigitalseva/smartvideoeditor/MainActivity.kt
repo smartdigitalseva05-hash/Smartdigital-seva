@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
+import android.text.style.AbsoluteSizeSpan
 import android.text.TextWatcher
 import android.text.Editable
 import android.os.Environment
@@ -102,6 +103,8 @@ class MainActivity : Activity() {
     private lateinit var cropButton: Button
     private lateinit var watermarkPositionButton: Button
     private lateinit var watermarkColorButton: Button
+    private lateinit var watermarkSizeButton: Button
+    private var watermarkSizePreset = 1
     private var watermarkColorPreset = 0
     private lateinit var filterButton: Button
     private lateinit var blurButton: Button
@@ -309,6 +312,15 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        watermarkSizeButton = actionButton("Text size: Medium") {
+            watermarkSizePreset = (watermarkSizePreset + 1) % 3
+            watermarkSizeButton.text = when (watermarkSizePreset) {
+                0 -> "Text size: Small"
+                2 -> "Text size: Large"
+                else -> "Text size: Medium"
+            }
+            saveProject()
+        }
         filterButton = actionButton("Color filter: Original") {
             filterPreset = (filterPreset + 1) % 3
             filterButton.text = when (filterPreset) {
@@ -476,7 +488,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -672,6 +684,7 @@ class MainActivity : Activity() {
             .putInt("trim_unit_version", 2)
             .putInt("watermark_position", watermarkPosition)
             .putInt("watermark_color", watermarkColorPreset)
+            .putInt("watermark_size", watermarkSizePreset)
             .putInt("filter_preset", filterPreset)
             .putInt("blur_preset", blurPreset)
             .putString("overlay_text", overlayInput.text.toString())
@@ -746,6 +759,12 @@ class MainActivity : Activity() {
             2 -> "Text color: Red"
             3 -> "Text color: Cyan"
             else -> "Text color: White"
+        }
+        watermarkSizePreset = prefs.getInt("watermark_size", 1).takeIf { it in 0..2 } ?: 1
+        watermarkSizeButton.text = when (watermarkSizePreset) {
+            0 -> "Text size: Small"
+            2 -> "Text size: Large"
+            else -> "Text size: Medium"
         }
         filterPreset = prefs.getInt("filter_preset", 0).takeIf { it in 0..2 } ?: 0
         filterButton.text = when (filterPreset) {
@@ -1042,8 +1061,14 @@ class MainActivity : Activity() {
                     3 -> 0xFF40C4FF.toInt()
                     else -> 0xFFFFFFFF.toInt()
                 }
+                val textSizeSp = when (watermarkSizePreset) {
+                    0 -> 14
+                    2 -> 28
+                    else -> 20
+                }
                 val styledText = SpannableString(overlayText).apply {
                     setSpan(ForegroundColorSpan(textColor), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(AbsoluteSizeSpan(textSizeSp, true), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
                 overlays.add(TextOverlay.createStaticTextOverlay(styledText, textSettings))
             }
