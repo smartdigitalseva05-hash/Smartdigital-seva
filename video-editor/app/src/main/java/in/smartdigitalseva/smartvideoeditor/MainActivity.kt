@@ -108,7 +108,7 @@ class MainActivity : Activity() {
             }
         }
         val musicButton = actionButton("♫ Add background music") { openMusicPicker() }
-        val trimTitle = label("TRIM FIRST CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
+        val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
             hint = "Start (0)"
@@ -233,6 +233,44 @@ class MainActivity : Activity() {
                 videoClips.mapIndexed { index, uri -> "${index + 1}. ${uri.lastPathSegment ?: "Video clip"}" }
                     .joinToString("\n")
         }
+    }
+
+
+    private fun selectClip(delta: Int) {
+        if (videoClips.isEmpty()) return
+        selectedClipIndex = (selectedClipIndex + delta).coerceIn(0, videoClips.lastIndex)
+        refreshClipList()
+        previewSelectedClip()
+        startInput.setText("0")
+        endInput.setText("")
+        status.text = "Selected clip ${selectedClipIndex + 1}. Trim values apply to this clip only."
+    }
+
+    private fun previewSelectedClip() {
+        val uri = videoClips.getOrNull(selectedClipIndex) ?: return
+        player?.setMediaItem(MediaItem.fromUri(uri))
+        player?.prepare()
+        player?.playWhenReady = false
+    }
+
+    private fun saveProject() {
+        getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
+            .putString("clips", videoClips.joinToString("\n") { it.toString() })
+            .putString("music", backgroundMusic?.toString())
+            .putInt("selected", selectedClipIndex)
+            .apply()
+    }
+
+    private fun restoreProject() {
+        val prefs = getSharedPreferences("video_editor_project", MODE_PRIVATE)
+        prefs.getString("clips", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw ->
+            runCatching { videoClips.add(Uri.parse(raw)) }
+        }
+        backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
+        selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
+        refreshClipList()
+        previewSelectedClip()
+        if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
 
     private fun moveClip(index: Int, delta: Int) {
