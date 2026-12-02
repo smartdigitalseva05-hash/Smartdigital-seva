@@ -24,6 +24,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.audio.SpeedProvider
+import androidx.media3.common.audio.GainProcessor
+import androidx.media3.common.audio.DefaultGainProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -65,6 +67,8 @@ class MainActivity : Activity() {
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
     private lateinit var outputNameInput: EditText
+    private lateinit var originalVolumeInput: EditText
+    private lateinit var musicVolumeInput: EditText
     private lateinit var cancelExportButton: Button
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
@@ -225,6 +229,24 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val originalVolumeTitle = label("ORIGINAL VIDEO AUDIO VOLUME (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
+        originalVolumeInput = EditText(this).apply {
+            hint = "1.0 = full volume"
+            inputType = 8194
+            setSingleLine(true)
+            setText("1.0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        val musicVolumeTitle = label("BACKGROUND MUSIC VOLUME (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
+        musicVolumeInput = EditText(this).apply {
+            hint = "0.8 = 80% volume"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0.8")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -241,7 +263,7 @@ class MainActivity : Activity() {
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
-        listOf(startInput, endInput, overlayInput, contrastInput, speedInput, outputNameInput)
+        listOf(startInput, endInput, overlayInput, contrastInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
         muteOriginalButton = actionButton("Original audio: ON") {
@@ -261,7 +283,8 @@ class MainActivity : Activity() {
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
-            outputNameTitle, outputNameInput, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -409,6 +432,8 @@ class MainActivity : Activity() {
             .putBoolean("mute_original_audio", muteOriginalAudio)
             .putString("clip_speed", speedInput.text.toString())
             .putString("output_name", outputNameInput.text.toString())
+            .putString("original_volume", originalVolumeInput.text.toString())
+            .putString("music_volume", musicVolumeInput.text.toString())
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -429,6 +454,8 @@ class MainActivity : Activity() {
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
+        originalVolumeInput.setText(prefs.getString("original_volume", "1.0"))
+        musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -526,6 +553,12 @@ class MainActivity : Activity() {
             toast("Speed must be between 0.25x and 4x.")
             return
         }
+        val originalVolume = originalVolumeInput.text.toString().toFloatOrNull()
+        val musicVolume = musicVolumeInput.text.toString().toFloatOrNull()
+        if (originalVolume == null || originalVolume !in 0f..1f || musicVolume == null || musicVolume !in 0f..1f) {
+            toast("Audio volumes must be between 0.0 and 1.0.")
+            return
+        }
 
         val editedClips = videoClips.map { uri ->
             var mediaItem = MediaItem.fromUri(uri)
@@ -552,8 +585,13 @@ class MainActivity : Activity() {
                 return
             }
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
+            val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
+                listOf(GainProcessor(DefaultGainProvider.Builder(originalVolume).build()))
+            } else {
+                emptyList()
+            }
             val itemBuilder = EditedMediaItem.Builder(mediaItem)
-                .setEffects(Effects(emptyList(), videoEffects))
+                .setEffects(Effects(audioEffects, videoEffects))
             if (muteOriginalAudio) itemBuilder.setRemoveAudio(true)
             if (speed != 1f) {
                 itemBuilder.setSpeed(object : SpeedProvider {
@@ -566,7 +604,12 @@ class MainActivity : Activity() {
         val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedClips)
         val musicUri = backgroundMusic
         val composition = if (musicUri != null) {
-            val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri)).build()
+            val musicGain = DefaultGainProvider.Builder(musicVolume)
+                .addFadeAt(0L, 1_000_000L, DefaultGainProvider.FADE_IN_LINEAR)
+                .build()
+            val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
+                .setEffects(Effects(listOf(GainProcessor(musicGain)), emptyList()))
+                .build()
             val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
                 .buildUpon()
                 .setIsLooping(true)
