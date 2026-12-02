@@ -40,3 +40,7 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 
 - Duplicate the selected timeline clip while retaining its per-clip trim settings.
 - Clear the timeline with an undoable clip-list operation.
+
+- Set clip speed from 0.25x to 4x for export and selected-clip preview.
+- Toggle original clip audio off while retaining the separate background music track.
+- Remove incomplete pending MediaStore entries if publishing an export fails.
