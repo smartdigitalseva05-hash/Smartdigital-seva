@@ -11,7 +11,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
 - Add a text watermark and one image/sticker overlay across exported clips (image/sticker positionable in any corner with three size presets; position text in any corner and adjust shared overlay opacity.
-- Apply adjustable brightness, contrast (-1.0 to 1.0) and saturation (-100 to 100), grayscale, inverted color and optional Gaussian blur filters during export.
+- Apply adjustable brightness, contrast (-1.0 to 1.0), saturation/lightness (-100 to 100) and hue rotation (-180° to 180°), grayscale, inverted color and optional Gaussian blur filters during export.
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
 - Fade background music in at the beginning of the composition.
@@ -94,3 +94,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added persisted image/sticker corner placement and small/medium/large sizing controls.
 
 - Added a persisted 0–100% opacity control for text and image overlays.
+
+- Extended HSL controls with independently adjustable hue rotation and lightness, saved in the project draft.
