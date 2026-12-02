@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
     private var exportCancelledByUser = false
+    private var restoringProject = false
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -236,7 +237,7 @@ class MainActivity : Activity() {
         val autosaveWatcher = object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
-                saveProject()
+                if (!restoringProject) saveProject()
             }
             override fun afterTextChanged(editable: Editable?) {}
         }
@@ -417,6 +418,7 @@ class MainActivity : Activity() {
     }
 
     private fun restoreProject() {
+        restoringProject = true
         val prefs = getSharedPreferences("video_editor_project", MODE_PRIVATE)
         prefs.getString("clips", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw ->
             runCatching { videoClips.add(Uri.parse(raw)) }
@@ -439,6 +441,7 @@ class MainActivity : Activity() {
         }
         refreshClipList()
         loadSelectedTrim()
+        restoringProject = false
         previewSelectedClip()
         if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
