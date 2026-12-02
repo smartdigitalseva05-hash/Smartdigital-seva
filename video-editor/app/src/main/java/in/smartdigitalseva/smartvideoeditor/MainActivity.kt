@@ -83,6 +83,8 @@ class MainActivity : Activity() {
     private lateinit var aspectRatioButton: Button
     private lateinit var rotationButton: Button
     private lateinit var cropButton: Button
+    private lateinit var watermarkPositionButton: Button
+    private var watermarkPosition = 0
     private var cropLevel = 0
     private var exportHeight = 0
     private var exportAspect = 0
@@ -240,6 +242,16 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        watermarkPositionButton = actionButton("Text position: Top-left") {
+            watermarkPosition = (watermarkPosition + 1) % 4
+            watermarkPositionButton.text = when (watermarkPosition) {
+                1 -> "Text position: Top-right"
+                2 -> "Text position: Bottom-left"
+                3 -> "Text position: Bottom-right"
+                else -> "Text position: Top-left"
+            }
+            saveProject()
+        }
         val contrastTitle = label("CONTRAST FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
         contrastInput = EditText(this).apply {
             hint = "0 = original"
@@ -344,7 +356,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -525,6 +537,7 @@ class MainActivity : Activity() {
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
+            .putInt("watermark_position", watermarkPosition)
             .putString("overlay_text", overlayInput.text.toString())
             .putString("contrast", contrastInput.text.toString())
             .putInt("selected", selectedClipIndex)
@@ -565,6 +578,13 @@ class MainActivity : Activity() {
             1 -> "Crop / Zoom: 10%"
             2 -> "Crop / Zoom: 25%"
             else -> "Crop / Zoom: Full frame"
+        }
+        watermarkPosition = prefs.getInt("watermark_position", 0).takeIf { it in 0..3 } ?: 0
+        watermarkPositionButton.text = when (watermarkPosition) {
+            1 -> "Text position: Top-right"
+            2 -> "Text position: Bottom-left"
+            3 -> "Text position: Bottom-right"
+            else -> "Text position: Top-left"
         }
         overlayInput.setText(prefs.getString("overlay_text", ""))
         contrastInput.setText(prefs.getString("contrast", "0"))
@@ -732,7 +752,18 @@ class MainActivity : Activity() {
             }
             val overlayText = overlayInput.text.toString().trim()
             if (overlayText.isNotEmpty()) {
-                overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))
+                val anchor = when (watermarkPosition) {
+                    1 -> Pair(0.85f, 0.85f)
+                    2 -> Pair(-0.85f, -0.85f)
+                    3 -> Pair(0.85f, -0.85f)
+                    else -> Pair(-0.85f, 0.85f)
+                }
+                val textSettings = StaticOverlaySettings.Builder()
+                    .setBackgroundFrameAnchor(anchor.first, anchor.second)
+                    .setOverlayFrameAnchor(if (anchor.first < 0) -1f else 1f, if (anchor.second < 0) -1f else 1f)
+                    .setAlphaScale(0.9f)
+                    .build()
+                overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText), textSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             val contrast = contrastInput.text.toString().toFloatOrNull() ?: 0f
