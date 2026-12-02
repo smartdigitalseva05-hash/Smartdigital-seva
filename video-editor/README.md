@@ -18,6 +18,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Choose Original, 480p, 720p or 1080p output height.
 - Choose Original, 16:9 landscape, 9:16 portrait or 1:1 square framing (fit mode).
 - Rotate the exported video in 90° steps (0°, 90°, 180°, 270°).
+- Apply center crop/zoom presets: full frame, 10% crop or 25% crop.
 - Export the composed project as MP4 with progress reporting.
 - Save completed exports to Movies/SmartVideoEditor on Android 10+.
 - Uses the system document picker; no broad storage permission is requested.
@@ -69,3 +70,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added selectable 480p/720p/1080p output height and original/landscape/portrait/square aspect-ratio presets using Media3 Presentation effects.
 
 - Added a saved 90-degree rotation preset control using Media3 ScaleAndRotateTransformation.
+
+- Added persistent center crop/zoom presets using Media3 Crop effects.
