@@ -66,6 +66,7 @@ class MainActivity : Activity() {
     private lateinit var cancelExportButton: Button
     private lateinit var shareExportButton: Button
     private var lastPublishedExport: Uri? = null
+    private var exportCancelledByUser = false
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -599,13 +600,19 @@ class MainActivity : Activity() {
                     handler.removeCallbacks(progressTask)
                     transformer = null
                     cancelExportButton.isEnabled = false
-                    status.text = "Export failed: ${exportException.errorCodeName}"
-                    toast("Export failed. Check source formats and free storage.")
+                    if (exportCancelledByUser) {
+                        status.text = "Export cancelled."
+                        exportCancelledByUser = false
+                    } else {
+                        status.text = "Export failed: ${exportException.errorCodeName}"
+                        toast("Export failed. Check source formats and free storage.")
+                    }
                 }
             })
             .build()
 
         try {
+            exportCancelledByUser = false
             transformer?.start(composition, destination.absolutePath)
             cancelExportButton.isEnabled = true
             handler.post(progressTask)
@@ -624,11 +631,10 @@ class MainActivity : Activity() {
             return
         }
         handler.removeCallbacks(progressTask)
-        active.cancel()
-        transformer = null
+        exportCancelledByUser = true
         cancelExportButton.isEnabled = false
-        status.text = "Export cancelled. No completed video was published."
-        toast("Export cancelled.")
+        status.text = "Cancelling export…"
+        active.cancel()
     }
 
     private fun shareLastExport() {
