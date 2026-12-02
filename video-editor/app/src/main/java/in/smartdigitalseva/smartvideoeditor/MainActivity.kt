@@ -1,4 +1,4 @@
-package in.smartdigitalseva.smartvideoeditor
+package com.smartdigitalseva.smartvideoeditor
 
 import android.app.Activity
 import android.content.ContentValues
