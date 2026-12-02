@@ -7,7 +7,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Display an ordered clip timeline list.
 - Select, reorder and remove individual timeline clips.
 - Undo and redo recent timeline clip changes.
-- Trim each clip independently with its own start/end values.
+- Trim each clip independently with its own start/end values; split a selected clip at the preview playhead.
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
 - Add a text watermark and one image/sticker overlay across exported clips (image positioned near the bottom-right); position text in any corner.
@@ -84,3 +84,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added an independently adjustable brightness effect with autosaved settings.
 
 - Added optional light and strong Gaussian blur presets; these are export-time effects and may increase render time on lower-end phones.
+
+- Added split-at-playhead: the selected clip is divided into two timeline segments with independent trim keys; undo/redo snapshots now include trim metadata so split can be reversed safely.
