@@ -55,3 +55,4 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - The share action remains disabled until a completed export is available in the public Movies collection.
 
 - Autosave trim values, watermark text, contrast, speed and output filename as the editor fields change; watermark and contrast are restored with the draft.
+- Cancelled or failed renders now attempt to delete the incomplete temporary MP4 so abandoned exports do not accumulate in app storage.
