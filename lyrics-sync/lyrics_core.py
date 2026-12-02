@@ -56,6 +56,14 @@ def parse_allowed_origins(value=None):
     return origins
 
 
+def redact_log_path(path):
+    """Hide job IDs from logs because they grant access to private job results."""
+    value = str(path or "")
+    if value.startswith("/api/jobs/"):
+        return "/api/jobs/{job_id}"
+    return value
+
+
 def active_job_count(jobs):
     """Count queued/processing jobs in an in-memory job registry."""
     return sum(
