@@ -104,8 +104,11 @@ class MainActivity : Activity() {
         val remove = actionButton("Remove selected clip") {
             if (selectedClipIndex in videoClips.indices) {
                 saveSelectedTrim()
-                videoClips.removeAt(selectedClipIndex)
+                val removed = videoClips.removeAt(selectedClipIndex)
+                trimStarts.remove(removed.toString())
+                trimEnds.remove(removed.toString())
                 selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
+                loadSelectedTrim()
                 saveProject()
                 refreshClipList()
                 previewSelectedClip()
