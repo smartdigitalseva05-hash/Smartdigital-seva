@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +22,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.effect.Contrast
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.TextOverlay
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -43,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
+    private lateinit var overlayInput: EditText
+    private lateinit var contrastInput: EditText
     private lateinit var clipList: TextView
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -115,6 +122,23 @@ class MainActivity : Activity() {
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+
+        val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
+        overlayInput = EditText(this).apply {
+            hint = "Optional text to place on every clip"
+            setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        val contrastTitle = label("CONTRAST FILTER (-1.0 to 1.0)", 14f, 0xFFFFFFFF.toInt())
+        contrastInput = EditText(this).apply {
+            hint = "0 = original"
+            inputType = 8194
+            setSingleLine(true)
+            setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
         val export = actionButton("Export complete project as MP4") { exportProject() }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
@@ -123,7 +147,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, reorder, remove,
-            musicButton, trimTitle, trimRow, export, progress, status).forEach { root.addView(it) }
+            musicButton, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
         scroll.addView(root)
         setContentView(scroll)
     }
@@ -250,7 +274,19 @@ class MainActivity : Activity() {
                     .setClippingConfiguration(builder.build())
                     .build()
             }
-            EditedMediaItem.Builder(mediaItem).build()
+
+            val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+            val overlayText = overlayInput.text.toString().trim()
+            if (overlayText.isNotEmpty()) {
+                videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))))
+            }
+            val contrast = contrastInput.text.toString().toFloatOrNull() ?: 0f
+            if (contrast !in -1f..1f) {
+                toast("Contrast must be between -1 and 1.")
+                return
+            }
+            if (contrast != 0f) videoEffects.add(Contrast(contrast))
+            EditedMediaItem.Builder(mediaItem).setEffects(Effects(emptyList(), videoEffects)).build()
         }
         val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedClips)
         val musicUri = backgroundMusic
