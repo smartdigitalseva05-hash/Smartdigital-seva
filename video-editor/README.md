@@ -37,3 +37,6 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Tap any timeline row to select and preview that clip; the selected row is highlighted.
 - Remove the selected clip's background music with the dedicated Remove music control.
 - These changes are source updates; the latest Android build must pass before distributing an APK.
+
+- Duplicate the selected timeline clip while retaining its per-clip trim settings.
+- Clear the timeline with an undoable clip-list operation.
