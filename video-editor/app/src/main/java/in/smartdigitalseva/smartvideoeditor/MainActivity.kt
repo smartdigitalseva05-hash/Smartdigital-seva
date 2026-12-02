@@ -62,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var contrastInput: EditText
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
+    private lateinit var outputNameInput: EditText
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -118,8 +119,6 @@ class MainActivity : Activity() {
                 saveSelectedTrim()
                 pushHistory()
                 val removed = videoClips.removeAt(selectedClipIndex)
-                trimStarts.remove(removed.toString())
-                trimEnds.remove(removed.toString())
                 selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
                 loadSelectedTrim()
                 saveProject()
@@ -181,6 +180,19 @@ class MainActivity : Activity() {
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+        val resetTrim = actionButton("Reset selected trim") {
+            val uri = videoClips.getOrNull(selectedClipIndex)
+            if (uri == null) {
+                toast("Select a clip first.")
+            } else {
+                trimStarts.remove(uri.toString())
+                trimEnds.remove(uri.toString())
+                startInput.setText("0")
+                endInput.setText("")
+                saveProject()
+                status.text = "Selected clip trim reset to full length."
+            }
+        }
 
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         overlayInput = EditText(this).apply {
@@ -195,6 +207,14 @@ class MainActivity : Activity() {
             inputType = 8194
             setSingleLine(true)
             setText("0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        val outputNameTitle = label("EXPORT FILE NAME", 14f, 0xFFFFFFFF.toInt())
+        outputNameInput = EditText(this).apply {
+            hint = "SmartVideoProject"
+            setSingleLine(true)
+            setText("SmartVideoProject")
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
@@ -221,8 +241,8 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput,
-            speedTitle, speedInput, muteOriginalButton, export, progress, status).forEach { root.addView(it) }
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
+            outputNameTitle, outputNameInput, speedTitle, speedInput, muteOriginalButton, export, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -369,6 +389,7 @@ class MainActivity : Activity() {
             .putString("music", backgroundMusic?.toString())
             .putBoolean("mute_original_audio", muteOriginalAudio)
             .putString("clip_speed", speedInput.text.toString())
+            .putString("output_name", outputNameInput.text.toString())
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
@@ -383,6 +404,7 @@ class MainActivity : Activity() {
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
+        outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
@@ -532,7 +554,11 @@ class MainActivity : Activity() {
             toast("Cannot create export folder.")
             return
         }
-        val destination = File(folder, "SmartVideoPro_${System.currentTimeMillis()}.mp4")
+        val safeBaseName = outputNameInput.text.toString().trim()
+            .filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+            .take(48)
+            .ifBlank { "SmartVideoProject" }
+        val destination = File(folder, safeBaseName + "_" + System.currentTimeMillis() + ".mp4")
         outputFile = destination
         progress.progress = 0
         status.text = "Preparing project export…"
