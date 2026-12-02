@@ -35,11 +35,14 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.FileInputStream
+import org.json.JSONObject
 
 @UnstableApi
 class MainActivity : Activity() {
     private val videoClips = mutableListOf<Uri>()
     private var selectedClipIndex = 0
+    private val trimStarts = mutableMapOf<String, Long>()
+    private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
@@ -238,14 +241,28 @@ class MainActivity : Activity() {
 
     private fun selectClip(delta: Int) {
         if (videoClips.isEmpty()) return
+        saveSelectedTrim()
         selectedClipIndex = (selectedClipIndex + delta).coerceIn(0, videoClips.lastIndex)
+        loadSelectedTrim()
+        saveProject()
         refreshClipList()
         previewSelectedClip()
-        startInput.setText("0")
-        endInput.setText("")
         status.text = "Selected clip ${selectedClipIndex + 1}. Trim values apply to this clip only."
     }
 
+    private fun saveSelectedTrim() {
+        val uri = videoClips.getOrNull(selectedClipIndex)?.toString() ?: return
+        val start = startInput.text.toString().toLongOrNull() ?: 0L
+        val end = endInput.text.toString().toLongOrNull()
+        if (start >= 0) trimStarts[uri] = start
+        if (end != null && end > start) trimEnds[uri] = end else trimEnds.remove(uri)
+    }
+
+    private fun loadSelectedTrim() {
+        val uri = videoClips.getOrNull(selectedClipIndex)?.toString() ?: return
+        startInput.setText((trimStarts[uri] ?: 0L).toString())
+        endInput.setText(trimEnds[uri]?.toString() ?: "")
+    }
     private fun previewSelectedClip() {
         val uri = videoClips.getOrNull(selectedClipIndex) ?: return
         player?.setMediaItem(MediaItem.fromUri(uri))
@@ -258,6 +275,8 @@ class MainActivity : Activity() {
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("music", backgroundMusic?.toString())
             .putInt("selected", selectedClipIndex)
+            .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
+            .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
             .apply()
     }
 
@@ -268,7 +287,14 @@ class MainActivity : Activity() {
         }
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
+        runCatching {
+            val starts = JSONObject(prefs.getString("trim_starts", "{}") ?: "{}")
+            starts.keys().forEach { key -> trimStarts[key] = starts.getLong(key) }
+            val ends = JSONObject(prefs.getString("trim_ends", "{}") ?: "{}")
+            ends.keys().forEach { key -> trimEnds[key] = ends.getLong(key) }
+        }
         refreshClipList()
+        loadSelectedTrim()
         previewSelectedClip()
         if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
