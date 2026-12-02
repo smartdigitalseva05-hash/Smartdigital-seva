@@ -31,3 +31,9 @@ Run `gradle assembleDebug` from this directory. The debug APK is generated at `a
 
 ## Compatibility and limitations
 Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Device-level playback and export testing is required before production release.
+
+
+### Latest timeline improvements
+- Tap any timeline row to select and preview that clip; the selected row is highlighted.
+- Remove the selected clip's background music with the dedicated Remove music control.
+- These changes are source updates; the latest Android build must pass before distributing an APK.
