@@ -36,7 +36,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 Run `gradle assembleDebug` from this directory. The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Compatibility and limitations
-Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Split position is currently recorded to whole-second precision. The latest source changes still require a successful Android CI build and device-level playback/export testing before production release.
+Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Trim and split positions are stored at millisecond precision. The latest source changes still require a successful Android CI build and device-level playback/export testing before production release.
 
 
 ### Implementation notes
@@ -88,3 +88,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added split-at-playhead: the selected clip is divided into two timeline segments with independent trim keys; undo/redo snapshots now include trim metadata so split can be reversed safely.
 
 - Added adjustable saturation using Media3 HSL effects, with project autosave and restore.
+
+- Upgraded trim fields and split-at-playhead to millisecond precision; existing saved drafts are migrated from second-based trim values automatically.
