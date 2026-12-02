@@ -15,6 +15,8 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
 - Fade background music in at the beginning of the composition.
+- Choose Original, 480p, 720p or 1080p output height.
+- Choose Original, 16:9 landscape, 9:16 portrait or 1:1 square framing (fit mode).
 - Export the composed project as MP4 with progress reporting.
 - Save completed exports to Movies/SmartVideoEditor on Android 10+.
 - Uses the system document picker; no broad storage permission is requested.
@@ -62,3 +64,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Corrected autosave watcher placement and prevented field watchers from overwriting saved trim metadata while a draft is being restored.
 - Remove the app-private duplicate export after a successful copy to the public Movies collection, reducing storage use.
 - Added independent original-audio/music gain controls and a background music fade-in using Media3 audio processing.
+
+- Added selectable 480p/720p/1080p output height and original/landscape/portrait/square aspect-ratio presets using Media3 Presentation effects.
