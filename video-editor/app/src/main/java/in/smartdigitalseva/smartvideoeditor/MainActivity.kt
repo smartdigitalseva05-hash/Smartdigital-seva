@@ -704,12 +704,16 @@ class MainActivity : Activity() {
 
     private fun redoEdit() {
         if (redoStack.isEmpty()) { toast("Nothing to redo."); return }
-        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
+        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
         val snapshot = redoStack.removeLast()
         videoClips.clear()
         videoClips.addAll(snapshot.clips)
         clipKeys.clear()
         clipKeys.addAll(snapshot.keys)
+        trimStarts.clear()
+        trimStarts.putAll(snapshot.starts)
+        trimEnds.clear()
+        trimEnds.putAll(snapshot.ends)
         selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         loadSelectedTrim()
         saveProject()
@@ -771,9 +775,11 @@ class MainActivity : Activity() {
         videoClips.add(index + 1, uri)
         clipKeys.add(index + 1, secondKey)
         selectedClipIndex = index + 1
+        restoringProject = true
+        loadSelectedTrim()
+        restoringProject = false
         saveProject()
         refreshClipList()
-        loadSelectedTrim()
         previewSelectedClip()
         status.text = "Clip split at approximately " + splitAtSeconds + " seconds. Both parts can be trimmed independently."
     }
