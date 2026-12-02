@@ -1,4 +1,4 @@
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks, Response
 from fastapi.middleware.cors import CORSMiddleware
 from faster_whisper import WhisperModel
 from difflib import SequenceMatcher
@@ -6,7 +6,7 @@ import tempfile, os, re, uuid, threading, time, resource, platform, requests, lo
 from lyrics_core import (
     tokens, timed_tokens, validate_lyrics, validate_audio_size,
     select_transcription_provider, parse_allowed_origins, active_job_count,
-    interpolate_unmatched_lines,
+    interpolate_unmatched_lines, redact_log_path,
 )
 from request_limits import RequestBodyLimitMiddleware
 
@@ -30,9 +30,10 @@ app.add_middleware(
 @app.middleware("http")
 async def request_trace(request, call_next):
     started = time.time()
+    log_path = redact_log_path(request.url.path)
     if request.url.path.startswith("/api/"):
         logger.info("API_REQUEST method=%s path=%s origin=%s content_length=%s",
-                    request.method, request.url.path,
+                    request.method, log_path,
                     request.headers.get("origin", "-"),
                     request.headers.get("content-length", "unknown"))
     try:
@@ -43,7 +44,7 @@ async def request_trace(request, call_next):
         raise
     if request.url.path.startswith("/api/"):
         logger.info("API_RESPONSE method=%s path=%s status=%s elapsed_seconds=%.2f",
-                    request.method, request.url.path, response.status_code,
+                    request.method, log_path, response.status_code,
                     time.time() - started)
     return response
 
@@ -389,7 +390,11 @@ def diagnostics():
     }
 
 @app.get("/api/jobs/{job_id}")
-def job_status(job_id: str):
+def job_status(job_id: str, response: Response):
+    # Job results contain user-supplied lyrics and transcripts; never let
+    # browsers or intermediary caches persist these responses.
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
     with _jobs_lock:
         job = _jobs.get(job_id)
         if not job:
@@ -519,9 +524,8 @@ async def sync(
 
     path = None
     upload_started = time.time()
-    logger.info("SYNC_UPLOAD_RECEIVED filename=%s language=%s content_length=%s",
-                os.path.basename(audio.filename or "audio"), language,
-                audio.headers.get("content-length", "unknown"))
+    logger.info("SYNC_UPLOAD_RECEIVED language=%s content_length=%s",
+                language, audio.headers.get("content-length", "unknown"))
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             path = tmp.name
@@ -552,8 +556,8 @@ async def sync(
                             break
         background_tasks.add_task(process_job, job_id, path, lyrics, language)
         path = None
-        logger.info("SYNC_UPLOAD_RESPONSE job_id=%s status=queued audio_bytes=%s lyric_lines=%s elapsed_seconds=%.2f",
-                    job_id, total, lyric_line_count, time.time() - upload_started)
+        logger.info("SYNC_UPLOAD_RESPONSE status=queued audio_bytes=%s lyric_lines=%s elapsed_seconds=%.2f",
+                    total, lyric_line_count, time.time() - upload_started)
         return {"job_id": job_id, "status": "queued"}
     finally:
         await audio.close()
