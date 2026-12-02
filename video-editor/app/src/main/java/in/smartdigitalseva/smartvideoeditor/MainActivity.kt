@@ -69,6 +69,10 @@ class MainActivity : Activity() {
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
     private var imageOverlayUri: Uri? = null
+    private lateinit var imagePositionButton: Button
+    private lateinit var imageSizeButton: Button
+    private var imageOverlayPosition = 3
+    private var imageOverlaySize = 1
     private var muteOriginalAudio = false
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
@@ -248,6 +252,25 @@ class MainActivity : Activity() {
             saveProject()
             status.text = "Image / sticker overlay removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        imagePositionButton = actionButton("Sticker position: Bottom-right") {
+            imageOverlayPosition = (imageOverlayPosition + 1) % 4
+            imagePositionButton.text = when (imageOverlayPosition) {
+                0 -> "Sticker position: Top-left"
+                1 -> "Sticker position: Top-right"
+                2 -> "Sticker position: Bottom-left"
+                else -> "Sticker position: Bottom-right"
+            }
+            saveProject()
+        }
+        imageSizeButton = actionButton("Sticker size: Medium") {
+            imageOverlaySize = (imageOverlaySize + 1) % 3
+            imageSizeButton.text = when (imageOverlaySize) {
+                0 -> "Sticker size: Small"
+                2 -> "Sticker size: Large"
+                else -> "Sticker size: Medium"
+            }
+            saveProject()
+        }
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
@@ -405,7 +428,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, filterButton, blurButton, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -587,6 +610,8 @@ class MainActivity : Activity() {
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
             .putString("image_overlay", imageOverlayUri?.toString())
+            .putInt("image_overlay_position", imageOverlayPosition)
+            .putInt("image_overlay_size", imageOverlaySize)
             .putBoolean("mute_original_audio", muteOriginalAudio)
             .putString("clip_speed", speedInput.text.toString())
             .putString("output_name", outputNameInput.text.toString())
@@ -619,6 +644,19 @@ class MainActivity : Activity() {
         val savedClipKeys = prefs.getString("clip_keys", null)?.lineSequence()?.filter { it.isNotBlank() }?.toList()
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         imageOverlayUri = prefs.getString("image_overlay", null)?.let { Uri.parse(it) }
+        imageOverlayPosition = prefs.getInt("image_overlay_position", 3).takeIf { it in 0..3 } ?: 3
+        imagePositionButton.text = when (imageOverlayPosition) {
+            0 -> "Sticker position: Top-left"
+            1 -> "Sticker position: Top-right"
+            2 -> "Sticker position: Bottom-left"
+            else -> "Sticker position: Bottom-right"
+        }
+        imageOverlaySize = prefs.getInt("image_overlay_size", 1).takeIf { it in 0..2 } ?: 1
+        imageSizeButton.text = when (imageOverlaySize) {
+            0 -> "Sticker size: Small"
+            2 -> "Sticker size: Large"
+            else -> "Sticker size: Medium"
+        }
         lastPublishedExport = prefs.getString("last_published_export", null)?.let { Uri.parse(it) }
         shareExportButton.isEnabled = lastPublishedExport != null
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
@@ -887,10 +925,23 @@ class MainActivity : Activity() {
             }
             val overlays = mutableListOf<TextureOverlay>()
             imageOverlayUri?.let { imageUri ->
+                val imageAnchor = when (imageOverlayPosition) {
+                    0 -> Pair(-0.82f, 0.82f)
+                    1 -> Pair(0.82f, 0.82f)
+                    2 -> Pair(-0.82f, -0.82f)
+                    else -> Pair(0.82f, -0.82f)
+                }
+                val imageAnchorX = if (imageAnchor.first < 0) -1f else 1f
+                val imageAnchorY = if (imageAnchor.second < 0) -1f else 1f
+                val imageScale = when (imageOverlaySize) {
+                    0 -> 0.18f
+                    2 -> 0.38f
+                    else -> 0.28f
+                }
                 val imageSettings = StaticOverlaySettings.Builder()
-                    .setScale(0.28f, 0.28f)
-                    .setBackgroundFrameAnchor(0.82f, -0.82f)
-                    .setOverlayFrameAnchor(1f, -1f)
+                    .setScale(imageScale, imageScale)
+                    .setBackgroundFrameAnchor(imageAnchor.first, imageAnchor.second)
+                    .setOverlayFrameAnchor(imageAnchorX, imageAnchorY)
                     .setAlphaScale(0.95f)
                     .build()
                 overlays.add(BitmapOverlay.createStaticBitmapOverlay(this, imageUri, imageSettings))
