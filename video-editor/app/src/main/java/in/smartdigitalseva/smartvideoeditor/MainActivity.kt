@@ -39,6 +39,7 @@ import java.io.FileInputStream
 @UnstableApi
 class MainActivity : Activity() {
     private val videoClips = mutableListOf<Uri>()
+    private var selectedClipIndex = 0
     private var backgroundMusic: Uri? = null
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
@@ -71,6 +72,7 @@ class MainActivity : Activity() {
         buildInterface()
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
+        restoreProject()
     }
 
     private fun buildInterface() {
@@ -90,16 +92,19 @@ class MainActivity : Activity() {
         }
         val importVideos = actionButton("＋ Add video clips") { openVideoPicker() }
         clipList = label("Timeline is empty. Add two or more clips to create a montage.", 13f, 0xFFD6E0EF.toInt())
+        val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        reorder.addView(actionButton("Move first clip ↑") { moveClip(0, -1) },
-            LinearLayout.LayoutParams(0, dp(48), 1f))
-        reorder.addView(actionButton("Move first clip ↓") { moveClip(0, 1) },
-            LinearLayout.LayoutParams(0, dp(48), 1f))
-        val remove = actionButton("Remove last clip") {
-            if (videoClips.isNotEmpty()) {
-                videoClips.removeAt(videoClips.lastIndex)
+        reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val remove = actionButton("Remove selected clip") {
+            if (selectedClipIndex in videoClips.indices) {
+                videoClips.removeAt(selectedClipIndex)
+                selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
+                saveProject()
                 refreshClipList()
-                previewFirstClip()
+                previewSelectedClip()
             }
         }
         val musicButton = actionButton("♫ Add background music") { openMusicPicker() }
@@ -146,7 +151,7 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, clipList, reorder, remove,
+        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, reorder, remove,
             musicButton, trimTitle, trimRow, overlayTitle, overlayInput, contrastTitle, contrastInput, export, progress, status).forEach { root.addView(it) }
         scroll.addView(root)
         setContentView(scroll)
@@ -202,8 +207,9 @@ class MainActivity : Activity() {
                     } catch (_: SecurityException) { }
                     if (!videoClips.contains(uri)) videoClips.add(uri)
                 }
+                saveProject()
                 refreshClipList()
-                previewFirstClip()
+                previewSelectedClip()
                 status.text = "${added.size} clip(s) added. Total timeline clips: ${videoClips.size}."
             }
             REQUEST_MUSIC -> {
@@ -213,6 +219,7 @@ class MainActivity : Activity() {
                         contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     } catch (_: SecurityException) { }
                 }
+                saveProject()
                 status.text = "Background music selected. It will loop to match the video duration."
             }
         }
@@ -236,8 +243,10 @@ class MainActivity : Activity() {
         }
         val item = videoClips.removeAt(index)
         videoClips.add(target, item)
+        selectedClipIndex = target
+        saveProject()
         refreshClipList()
-        previewFirstClip()
+        previewSelectedClip()
         status.text = "Timeline order updated."
     }
 
@@ -266,7 +275,7 @@ class MainActivity : Activity() {
 
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
-            if (index == 0 && (startSeconds > 0 || endSeconds != null)) {
+            if (index == selectedClipIndex && (startSeconds > 0 || endSeconds != null)) {
                 val builder = MediaItem.ClippingConfiguration.Builder()
                     .setStartPositionMs(startSeconds * 1000L)
                 if (endSeconds != null) builder.setEndPositionMs(endSeconds * 1000L)
