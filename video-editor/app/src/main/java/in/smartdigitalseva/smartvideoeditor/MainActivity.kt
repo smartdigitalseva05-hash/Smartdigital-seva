@@ -48,13 +48,16 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.FileInputStream
+import java.util.UUID
 import org.json.JSONObject
 
 @UnstableApi
 class MainActivity : Activity() {
+    private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>)
     private val videoClips = mutableListOf<Uri>()
-    private val undoStack = ArrayDeque<List<Uri>>()
-    private val redoStack = ArrayDeque<List<Uri>>()
+    private val clipKeys = mutableListOf<String>()
+    private val undoStack = ArrayDeque<TimelineSnapshot>()
+    private val redoStack = ArrayDeque<TimelineSnapshot>()
     private var selectedClipIndex = 0
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
@@ -144,7 +147,8 @@ class MainActivity : Activity() {
             if (selectedClipIndex in videoClips.indices) {
                 saveSelectedTrim()
                 pushHistory()
-                val removed = videoClips.removeAt(selectedClipIndex)
+                videoClips.removeAt(selectedClipIndex)
+                clipKeys.removeAt(selectedClipIndex)
                 selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
                 loadSelectedTrim()
                 saveProject()
@@ -161,6 +165,7 @@ class MainActivity : Activity() {
                 saveSelectedTrim()
                 pushHistory()
                 videoClips.add(selectedClipIndex + 1, uri)
+                clipKeys.add(selectedClipIndex + 1, UUID.randomUUID().toString())
                 selectedClipIndex += 1
                 saveProject()
                 refreshClipList()
@@ -172,6 +177,7 @@ class MainActivity : Activity() {
             if (videoClips.isNotEmpty()) {
                 pushHistory()
                 videoClips.clear()
+                clipKeys.clear()
                 selectedClipIndex = 0
                 loadSelectedTrim()
                 saveProject()
@@ -405,7 +411,10 @@ class MainActivity : Activity() {
                     try {
                         contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     } catch (_: SecurityException) { }
-                    if (!videoClips.contains(uri)) videoClips.add(uri)
+                    if (!videoClips.contains(uri)) {
+                        videoClips.add(uri)
+                        clipKeys.add(UUID.randomUUID().toString())
+                    }
                 }
                 saveProject()
                 refreshClipList()
@@ -474,22 +483,22 @@ class MainActivity : Activity() {
     }
 
     private fun saveSelectedTrim() {
-        val uri = videoClips.getOrNull(selectedClipIndex)?.toString() ?: return
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
         val start = startInput.text.toString().toLongOrNull() ?: 0L
         val end = endInput.text.toString().toLongOrNull()
-        if (start >= 0) trimStarts[uri] = start
-        if (end != null) trimEnds[uri] = end else trimEnds.remove(uri)
+        if (start >= 0) trimStarts[key] = start
+        if (end != null) trimEnds[key] = end else trimEnds.remove(key)
     }
 
     private fun loadSelectedTrim() {
-        val uri = videoClips.getOrNull(selectedClipIndex)?.toString()
-        if (uri == null) {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) {
             startInput.setText("0")
             endInput.setText("")
             return
         }
-        startInput.setText((trimStarts[uri] ?: 0L).toString())
-        endInput.setText(trimEnds[uri]?.toString() ?: "")
+        startInput.setText((trimStarts[key] ?: 0L).toString())
+        endInput.setText(trimEnds[key]?.toString() ?: "")
     }
     private fun previewSelectedClip() {
         val uri = videoClips.getOrNull(selectedClipIndex) ?: return
@@ -504,6 +513,7 @@ class MainActivity : Activity() {
         saveSelectedTrim()
         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
+            .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
             .putString("image_overlay", imageOverlayUri?.toString())
             .putBoolean("mute_original_audio", muteOriginalAudio)
@@ -529,6 +539,7 @@ class MainActivity : Activity() {
         prefs.getString("clips", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw ->
             runCatching { videoClips.add(Uri.parse(raw)) }
         }
+        val savedClipKeys = prefs.getString("clip_keys", null)?.lineSequence()?.filter { it.isNotBlank() }?.toList()
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         imageOverlayUri = prefs.getString("image_overlay", null)?.let { Uri.parse(it) }
         lastPublishedExport = prefs.getString("last_published_export", null)?.let { Uri.parse(it) }
@@ -565,6 +576,20 @@ class MainActivity : Activity() {
             val ends = JSONObject(prefs.getString("trim_ends", "{}") ?: "{}")
             ends.keys().forEach { key -> trimEnds[key] = ends.getLong(key) }
         }
+        if (savedClipKeys != null && savedClipKeys.size == videoClips.size) {
+            clipKeys.addAll(savedClipKeys)
+        } else {
+            val seenLegacyUris = mutableSetOf<String>()
+            videoClips.forEach { uri ->
+                val legacyKey = uri.toString()
+                val key = if (seenLegacyUris.add(legacyKey)) legacyKey else UUID.randomUUID().toString()
+                if (key != legacyKey) {
+                    trimStarts[legacyKey]?.let { trimStarts[key] = it }
+                    trimEnds[legacyKey]?.let { trimEnds[key] = it }
+                }
+                clipKeys.add(key)
+            }
+        }
         refreshClipList()
         loadSelectedTrim()
         restoringProject = false
@@ -573,16 +598,19 @@ class MainActivity : Activity() {
     }
 
     private fun pushHistory() {
-        undoStack.addLast(videoClips.toList())
+        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
         while (undoStack.size > 30) undoStack.removeFirst()
         redoStack.clear()
     }
 
     private fun undoEdit() {
         if (undoStack.isEmpty()) { toast("Nothing to undo."); return }
-        redoStack.addLast(videoClips.toList())
+        redoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
+        val snapshot = undoStack.removeLast()
         videoClips.clear()
-        videoClips.addAll(undoStack.removeLast())
+        videoClips.addAll(snapshot.clips)
+        clipKeys.clear()
+        clipKeys.addAll(snapshot.keys)
         selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         loadSelectedTrim()
         saveProject()
@@ -593,9 +621,12 @@ class MainActivity : Activity() {
 
     private fun redoEdit() {
         if (redoStack.isEmpty()) { toast("Nothing to redo."); return }
-        undoStack.addLast(videoClips.toList())
+        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList()))
+        val snapshot = redoStack.removeLast()
         videoClips.clear()
-        videoClips.addAll(redoStack.removeLast())
+        videoClips.addAll(snapshot.clips)
+        clipKeys.clear()
+        clipKeys.addAll(snapshot.keys)
         selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         loadSelectedTrim()
         saveProject()
@@ -612,7 +643,9 @@ class MainActivity : Activity() {
         }
         pushHistory()
         val item = videoClips.removeAt(index)
+        val itemKey = clipKeys.removeAt(index)
         videoClips.add(target, item)
+        clipKeys.add(target, itemKey)
         selectedClipIndex = target
         saveProject()
         refreshClipList()
@@ -637,8 +670,8 @@ class MainActivity : Activity() {
             return
         }
         saveSelectedTrim()
-        val invalidTrim = videoClips.any { uri ->
-            val key = uri.toString()
+        val invalidTrim = videoClips.indices.any { index ->
+            val key = clipKeys[index]
             val start = trimStarts[key] ?: 0L
             val end = trimEnds[key]
             start < 0 || (end != null && end <= start)
@@ -659,9 +692,9 @@ class MainActivity : Activity() {
             return
         }
 
-        val editedClips = videoClips.map { uri ->
+        val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
-            val key = uri.toString()
+            val key = clipKeys[index]
             val startSeconds = trimStarts[key] ?: 0L
             val endSeconds = trimEnds[key]
             if (startSeconds > 0 || endSeconds != null) {
