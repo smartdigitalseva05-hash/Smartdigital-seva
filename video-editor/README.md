@@ -10,7 +10,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Trim each clip independently with its own start/end values; split a selected clip at the preview playhead.
 - Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the selected clip.
-- Add a text watermark and one image/sticker overlay across exported clips (image/sticker positionable in any corner with three size presets; position text in any corner.
+- Add a text watermark and one image/sticker overlay across exported clips (image/sticker positionable in any corner with three size presets; position text in any corner and adjust shared overlay opacity.
 - Apply adjustable brightness, contrast (-1.0 to 1.0) and saturation (-100 to 100), grayscale, inverted color and optional Gaussian blur filters during export.
 - Add a background audio file and loop it to the project duration.
 - Set original clip audio and background music volume independently (0–100%).
@@ -92,3 +92,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Upgraded trim fields and split-at-playhead to millisecond precision; existing saved drafts are migrated from second-based trim values automatically.
 
 - Added persisted image/sticker corner placement and small/medium/large sizing controls.
+
+- Added a persisted 0–100% opacity control for text and image overlays.
