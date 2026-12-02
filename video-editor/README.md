@@ -1,21 +1,29 @@
-# Smart Video Editor
+# Smart Video Editor Pro
 
-An isolated Android-native video editing prototype. It does not modify the Smart Digital Seva website or its main-branch files.
+An isolated Android-native video editing project. It does not modify the Smart Digital Seva website or its main branch.
 
-## Current prototype scope
-- Pick a video using Android's document picker (no broad storage permission).
-- Preview the selected video.
-- Set start/end trim points in seconds.
-- Export the trimmed clip as MP4 using AndroidX Media3 Transformer.
-- Save the completed MP4 to the device Movies collection.
+## Current implemented scope
+- Import multiple video clips from Android's document picker.
+- Display an ordered clip timeline list.
+- Move the first clip up/down and remove the last clip.
+- Preview the first clip.
+- Trim the first clip by start/end seconds.
+- Add a background audio file and loop it to the project duration.
+- Export the composed project as MP4 with progress reporting.
+- Save completed exports to Movies/SmartVideoEditor on Android 10+.
+- Uses the system document picker; no broad storage permission is requested.
+
+## Planned advanced modules (not yet implemented)
+- Per-clip trim handles and multi-track timeline editing.
+- Text, titles, captions, stickers, image overlays and watermark layers.
+- Filters, color grading, blur, chroma key and speed ramps.
+- Voice-over recording, audio volume controls, fade in/out and audio ducking.
+- Transitions, keyframes, picture-in-picture and split-screen.
+- Project save/restore, undo/redo, proxy media and export presets.
+- AI-assisted captions, background removal and smart reframing (device/cloud capability dependent).
 
 ## Build
-Open this folder in Android Studio, or run:
-`gradle assembleDebug`
+Run `gradle assembleDebug` from this directory. The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Compatibility
-Requires Android 6.0 (API 23) or later. Encoding speed, supported formats, HDR behavior, and maximum practical resolution depend on the phone's hardware and Android media codecs.
-
-This is an initial functional editor, not yet a KineMaster-equivalent multi-track editor. Device-level testing is required before calling it production-ready.
+## Compatibility and limitations
+Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR and practical project size depend on the phone. This is an evolving multi-clip editor, not yet feature-equivalent to KineMaster. Device-level playback and export testing is required before production release.
