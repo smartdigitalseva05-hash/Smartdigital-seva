@@ -5,7 +5,9 @@ An isolated Android-native video editing project. It does not modify the Smart D
 ## Current implemented scope
 - Import multiple video clips from Android's document picker.
 - Display an ordered clip timeline list.
-- Move the first clip up/down and remove the last clip.
+- Select, reorder and remove individual timeline clips.
+- Trim each clip independently with its own start/end values.
+- Automatically save and restore the current draft, selected clip and trim settings.
 - Preview the first clip.
 - Trim the first clip by start/end seconds.
 - Add a text watermark overlay across exported clips.
@@ -16,7 +18,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Uses the system document picker; no broad storage permission is requested.
 
 ## Planned advanced modules (not yet implemented)
-- Per-clip trim handles and multi-track timeline editing.
+- Multi-track timeline editing with visual drag handles.
 - Editable text/title layers, captions, stickers and image overlays.
 - More filters, color grading, blur, chroma key and speed ramps.
 - Voice-over recording, audio volume controls, fade in/out and audio ducking.
