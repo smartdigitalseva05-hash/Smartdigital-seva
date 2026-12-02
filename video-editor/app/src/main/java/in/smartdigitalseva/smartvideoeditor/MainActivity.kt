@@ -63,6 +63,9 @@ class MainActivity : Activity() {
     private lateinit var speedInput: EditText
     private lateinit var muteOriginalButton: Button
     private lateinit var outputNameInput: EditText
+    private lateinit var cancelExportButton: Button
+    private lateinit var shareExportButton: Button
+    private var lastPublishedExport: Uri? = null
     private lateinit var clipList: LinearLayout
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -234,6 +237,8 @@ class MainActivity : Activity() {
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
         val export = actionButton("Export complete project as MP4") { exportProject() }
+        cancelExportButton = actionButton("Cancel export") { cancelExport() }.apply { isEnabled = false }
+        shareExportButton = actionButton("Share last exported video") { shareLastExport() }.apply { isEnabled = false }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
@@ -242,7 +247,7 @@ class MainActivity : Activity() {
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
             clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
-            outputNameTitle, outputNameInput, speedTitle, speedInput, muteOriginalButton, export, progress, status).forEach { root.addView(it) }
+            outputNameTitle, outputNameInput, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -571,6 +576,8 @@ class MainActivity : Activity() {
                     val file = outputFile
                     if (file != null && file.exists() && file.length() > 0L) {
                         val published = publishToMovies(file)
+                        lastPublishedExport = published
+                        shareExportButton.isEnabled = published != null
                         status.text = if (published != null) {
                             "Export complete • Saved in Movies/SmartVideoEditor."
                         } else {
@@ -581,6 +588,7 @@ class MainActivity : Activity() {
                         status.text = "Export ended but output file was not found."
                     }
                     transformer = null
+                    cancelExportButton.isEnabled = false
                 }
 
                 override fun onError(
@@ -590,6 +598,7 @@ class MainActivity : Activity() {
                 ) {
                     handler.removeCallbacks(progressTask)
                     transformer = null
+                    cancelExportButton.isEnabled = false
                     status.text = "Export failed: ${exportException.errorCodeName}"
                     toast("Export failed. Check source formats and free storage.")
                 }
@@ -598,11 +607,45 @@ class MainActivity : Activity() {
 
         try {
             transformer?.start(composition, destination.absolutePath)
+            cancelExportButton.isEnabled = true
             handler.post(progressTask)
         } catch (e: Exception) {
             transformer = null
+            cancelExportButton.isEnabled = false
             status.text = "Could not start export: ${e.message ?: "unknown error"}"
             toast("Could not start project export.")
+        }
+    }
+
+    private fun cancelExport() {
+        val active = transformer
+        if (active == null) {
+            toast("No export is running.")
+            return
+        }
+        handler.removeCallbacks(progressTask)
+        active.cancel()
+        transformer = null
+        cancelExportButton.isEnabled = false
+        status.text = "Export cancelled. No completed video was published."
+        toast("Export cancelled.")
+    }
+
+    private fun shareLastExport() {
+        val uri = lastPublishedExport
+        if (uri == null) {
+            toast("Export a video to Movies first. Sharing is available after publishing.")
+            return
+        }
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "video/mp4"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(shareIntent, "Share exported video"))
+        } catch (_: Exception) {
+            toast("No compatible sharing app was found.")
         }
     }
 
