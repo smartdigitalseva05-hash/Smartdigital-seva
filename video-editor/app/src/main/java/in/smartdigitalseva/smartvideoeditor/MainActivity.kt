@@ -186,8 +186,12 @@ class MainActivity : Activity() {
             } else {
                 saveSelectedTrim()
                 pushHistory()
+                val sourceKey = clipKeys[selectedClipIndex]
+                val duplicateKey = UUID.randomUUID().toString()
+                trimStarts[sourceKey]?.let { trimStarts[duplicateKey] = it }
+                trimEnds[sourceKey]?.let { trimEnds[duplicateKey] = it }
                 videoClips.add(selectedClipIndex + 1, uri)
-                clipKeys.add(selectedClipIndex + 1, UUID.randomUUID().toString())
+                clipKeys.add(selectedClipIndex + 1, duplicateKey)
                 selectedClipIndex += 1
                 saveProject()
                 refreshClipList()
