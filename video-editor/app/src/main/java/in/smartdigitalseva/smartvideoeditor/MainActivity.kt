@@ -29,6 +29,9 @@ import androidx.media3.common.audio.DefaultGainProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
@@ -56,6 +59,7 @@ class MainActivity : Activity() {
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
+    private var imageOverlayUri: Uri? = null
     private var muteOriginalAudio = false
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
@@ -216,6 +220,13 @@ class MainActivity : Activity() {
             }
         }
 
+        val imageOverlayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        imageOverlayRow.addView(actionButton("Remove image") {
+            imageOverlayUri = null
+            saveProject()
+            status.text = "Image / sticker overlay removed."
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
@@ -327,7 +338,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, overlayTitle, overlayInput, contrastTitle, contrastInput,
+            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, overlayTitle, overlayInput, contrastTitle, contrastInput,
             outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -356,6 +367,16 @@ class MainActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, REQUEST_VIDEOS)
+    }
+
+    private fun openImagePicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_IMAGE)
     }
 
     private fun openMusicPicker() {
@@ -390,6 +411,16 @@ class MainActivity : Activity() {
                 refreshClipList()
                 previewSelectedClip()
                 status.text = "${added.size} clip(s) added. Total timeline clips: ${videoClips.size}."
+            }
+            REQUEST_IMAGE -> {
+                imageOverlayUri = data.data
+                imageOverlayUri?.let {
+                    try {
+                        contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    } catch (_: SecurityException) { }
+                }
+                saveProject()
+                status.text = "Image / sticker overlay selected. It will appear near the bottom-right of exported clips."
             }
             REQUEST_MUSIC -> {
                 backgroundMusic = data.data
@@ -474,6 +505,7 @@ class MainActivity : Activity() {
         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("music", backgroundMusic?.toString())
+            .putString("image_overlay", imageOverlayUri?.toString())
             .putBoolean("mute_original_audio", muteOriginalAudio)
             .putString("clip_speed", speedInput.text.toString())
             .putString("output_name", outputNameInput.text.toString())
@@ -498,6 +530,7 @@ class MainActivity : Activity() {
             runCatching { videoClips.add(Uri.parse(raw)) }
         }
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
+        imageOverlayUri = prefs.getString("image_overlay", null)?.let { Uri.parse(it) }
         lastPublishedExport = prefs.getString("last_published_export", null)?.let { Uri.parse(it) }
         shareExportButton.isEnabled = lastPublishedExport != null
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
@@ -654,10 +687,21 @@ class MainActivity : Activity() {
                 2 -> videoEffects.add(Presentation.createForAspectRatio(9f / 16f, Presentation.LAYOUT_SCALE_TO_FIT))
                 3 -> videoEffects.add(Presentation.createForAspectRatio(1f, Presentation.LAYOUT_SCALE_TO_FIT))
             }
+            val overlays = mutableListOf<TextureOverlay>()
+            imageOverlayUri?.let { imageUri ->
+                val imageSettings = StaticOverlaySettings.Builder()
+                    .setScale(0.28f, 0.28f)
+                    .setBackgroundFrameAnchor(0.82f, -0.82f)
+                    .setOverlayFrameAnchor(1f, -1f)
+                    .setAlphaScale(0.95f)
+                    .build()
+                overlays.add(BitmapOverlay.createStaticBitmapOverlay(this, imageUri, imageSettings))
+            }
             val overlayText = overlayInput.text.toString().trim()
             if (overlayText.isNotEmpty()) {
-                videoEffects.add(OverlayEffect(listOf(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))))
+                overlays.add(TextOverlay.createStaticTextOverlay(SpannableString(overlayText)))
             }
+            if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             val contrast = contrastInput.text.toString().toFloatOrNull() ?: 0f
             if (contrast !in -1f..1f) {
                 toast("Contrast must be between -1 and 1.")
@@ -855,5 +899,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_VIDEOS = 42
         private const val REQUEST_MUSIC = 43
+        private const val REQUEST_IMAGE = 44
     }
 }
