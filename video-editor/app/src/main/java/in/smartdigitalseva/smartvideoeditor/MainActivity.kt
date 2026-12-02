@@ -53,6 +53,8 @@ import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.FileInputStream
 import java.util.UUID
+import java.util.Locale
+import kotlin.math.roundToLong
 import org.json.JSONObject
 
 @UnstableApi
@@ -543,10 +545,10 @@ class MainActivity : Activity() {
 
     private fun saveSelectedTrim() {
         val key = clipKeys.getOrNull(selectedClipIndex) ?: return
-        val start = startInput.text.toString().toLongOrNull() ?: 0L
-        val end = endInput.text.toString().toLongOrNull()
-        if (start >= 0) trimStarts[key] = start
-        if (end != null) trimEnds[key] = end else trimEnds.remove(key)
+        val startMs = ((startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0).roundToLong()
+        val endMs = endInput.text.toString().toDoubleOrNull()?.let { (it * 1000.0).roundToLong() }
+        if (startMs >= 0) trimStarts[key] = startMs
+        if (endMs != null) trimEnds[key] = endMs else trimEnds.remove(key)
     }
 
     private fun loadSelectedTrim() {
@@ -556,14 +558,17 @@ class MainActivity : Activity() {
             endInput.setText("")
             return
         }
-        startInput.setText((trimStarts[key] ?: 0L).toString())
-        endInput.setText(trimEnds[key]?.toString() ?: "")
+        startInput.setText(formatSeconds(trimStarts[key] ?: 0L))
+        endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
     }
+    private fun formatSeconds(milliseconds: Long): String =
+        String.format(Locale.US, "%.3f", milliseconds / 1000.0).trimEnd('0').trimEnd('.').ifBlank { "0" }
+
     private fun previewSelectedClip() {
         val uri = videoClips.getOrNull(selectedClipIndex) ?: return
         val key = clipKeys.getOrNull(selectedClipIndex) ?: return
-        val startMs = (trimStarts[key] ?: 0L) * 1000L
-        val endMs = trimEnds[key]?.times(1000L)
+        val startMs = trimStarts[key] ?: 0L
+        val endMs = trimEnds[key]
         val clipping = MediaItem.ClippingConfiguration.Builder()
             .setStartPositionMs(startMs)
         if (endMs != null) clipping.setEndPositionMs(endMs)
@@ -591,6 +596,7 @@ class MainActivity : Activity() {
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
+            .putInt("trim_unit_version", 2)
             .putInt("watermark_position", watermarkPosition)
             .putInt("filter_preset", filterPreset)
             .putInt("blur_preset", blurPreset)
@@ -668,6 +674,10 @@ class MainActivity : Activity() {
             val ends = JSONObject(prefs.getString("trim_ends", "{}") ?: "{}")
             ends.keys().forEach { key -> trimEnds[key] = ends.getLong(key) }
         }
+        if (prefs.getInt("trim_unit_version", 1) < 2) {
+            trimStarts.keys.toList().forEach { key -> trimStarts[key] = (trimStarts[key] ?: 0L) * 1000L }
+            trimEnds.keys.toList().forEach { key -> trimEnds[key] = (trimEnds[key] ?: 0L) * 1000L }
+        }
         if (savedClipKeys != null && savedClipKeys.size == videoClips.size) {
             clipKeys.addAll(savedClipKeys)
         } else {
@@ -685,6 +695,7 @@ class MainActivity : Activity() {
         refreshClipList()
         loadSelectedTrim()
         restoringProject = false
+        saveProject()
         previewSelectedClip()
         if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
@@ -774,18 +785,18 @@ class MainActivity : Activity() {
             toast("Play the selected clip, pause at the split point, then tap Split.")
             return
         }
-        val originalStart = trimStarts[key] ?: 0L
-        val originalEnd = trimEnds[key]
-        val splitAtSeconds = (originalStart * 1000L + playheadMs) / 1000L
-        if (splitAtSeconds <= originalStart || (originalEnd != null && splitAtSeconds >= originalEnd)) {
+        val originalStartMs = trimStarts[key] ?: 0L
+        val originalEndMs = trimEnds[key]
+        val splitAtMs = originalStartMs + playheadMs
+        if (splitAtMs <= originalStartMs || (originalEndMs != null && splitAtMs >= originalEndMs)) {
             toast("Split point must be inside the selected clip.")
             return
         }
         pushHistory()
         val secondKey = UUID.randomUUID().toString()
-        trimEnds[key] = splitAtSeconds
-        trimStarts[secondKey] = splitAtSeconds
-        if (originalEnd != null) trimEnds[secondKey] = originalEnd
+        trimEnds[key] = splitAtMs
+        trimStarts[secondKey] = splitAtMs
+        if (originalEndMs != null) trimEnds[secondKey] = originalEndMs
         videoClips.add(index + 1, uri)
         clipKeys.add(index + 1, secondKey)
         selectedClipIndex = index + 1
@@ -795,7 +806,7 @@ class MainActivity : Activity() {
         saveProject()
         refreshClipList()
         previewSelectedClip()
-        status.text = "Clip split at approximately " + splitAtSeconds + " seconds. Both parts can be trimmed independently."
+        status.text = "Clip split at " + formatSeconds(splitAtMs) + " seconds. Both parts can be trimmed independently."
     }
 
 
@@ -849,12 +860,12 @@ class MainActivity : Activity() {
         val editedClips = videoClips.mapIndexed { index, uri ->
             var mediaItem = MediaItem.fromUri(uri)
             val key = clipKeys[index]
-            val startSeconds = trimStarts[key] ?: 0L
-            val endSeconds = trimEnds[key]
-            if (startSeconds > 0 || endSeconds != null) {
+            val startMs = trimStarts[key] ?: 0L
+            val endMs = trimEnds[key]
+            if (startMs > 0 || endMs != null) {
                 val builder = MediaItem.ClippingConfiguration.Builder()
-                    .setStartPositionMs(startSeconds * 1000L)
-                if (endSeconds != null) builder.setEndPositionMs(endSeconds * 1000L)
+                    .setStartPositionMs(startMs)
+                if (endMs != null) builder.setEndPositionMs(endMs)
                 mediaItem = mediaItem.buildUpon()
                     .setClippingConfiguration(builder.build())
                     .build()
