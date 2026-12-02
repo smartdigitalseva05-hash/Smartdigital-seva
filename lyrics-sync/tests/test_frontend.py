@@ -135,6 +135,20 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("$('now').textContent=x?x.text:'♪'", self.page)
         self.assertIn("$('heard').textContent=d.transcript", self.page)
 
+    def test_job_status_responses_are_not_cacheable(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        backend = app_path.read_text(encoding="utf-8")
+        self.assertIn('response.headers["Cache-Control"] = "no-store"', backend)
+        self.assertIn('response.headers["Pragma"] = "no-cache"', backend)
+
+    def test_request_logs_redact_job_ids_and_omit_uploaded_filenames(self):
+        app_path = Path(__file__).resolve().parents[1] / "app.py"
+        backend = app_path.read_text(encoding="utf-8")
+        self.assertIn("redact_log_path(request.url.path)", backend)
+        self.assertIn('"/api/jobs/{job_id}"', backend)
+        self.assertNotIn("filename=%s language=%s", backend)
+        self.assertNotIn("job_id=%s status=queued", backend)
+
     def test_api_server_url_uses_shared_https_origin_validator(self):
         helper_path = Path(__file__).resolve().parents[1] / "api-url.js"
         helper = helper_path.read_text(encoding="utf-8")
