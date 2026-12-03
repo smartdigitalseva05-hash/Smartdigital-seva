@@ -24,6 +24,7 @@ import android.view.DragEvent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
@@ -135,6 +136,7 @@ class MainActivity : Activity() {
     private var exportCancelledByUser = false
     private var restoringProject = false
     private lateinit var clipList: LinearLayout
+    private var timelineZoom = 1.0f
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
 
@@ -174,8 +176,28 @@ class MainActivity : Activity() {
             )
         }
         val importVideos = actionButton("＋ Add video clips") { openVideoPicker() }
-        clipList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        clipList.addView(label("Timeline is empty. Add video clips to start.", 13f, 0xFFD6E0EF.toInt()))
+        clipList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        clipList.addView(label("Add clips →", 13f, 0xFFD6E0EF.toInt()))
+        val timelineScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            addView(clipList)
+        }
+        val zoomRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val zoomOut = actionButton("− Zoom") {
+            timelineZoom = (timelineZoom - 0.5f).coerceAtLeast(0.5f)
+            refreshClipList()
+        }
+        val zoomIn = actionButton("＋ Zoom") {
+            timelineZoom = (timelineZoom + 0.5f).coerceAtMost(4f)
+            refreshClipList()
+        }
+        val zoomReset = actionButton("Reset zoom") {
+            timelineZoom = 1f
+            refreshClipList()
+        }
+        zoomRow.addView(zoomOut, LinearLayout.LayoutParams(0, dp(48), 1f))
+        zoomRow.addView(zoomIn, LinearLayout.LayoutParams(0, dp(48), 1f))
+        zoomRow.addView(zoomReset, LinearLayout.LayoutParams(0, dp(48), 1f))
         val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -265,6 +287,12 @@ class MainActivity : Activity() {
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+        val framePrecisionTitle = label("FRAME PRECISION • 30 FPS • 1 FRAME = 33.3 ms", 12f, 0xFFB7C5D8.toInt())
+        val frameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        frameRow.addView(actionButton("Start −1 frame") { nudgeTrimFrame(true, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        frameRow.addView(actionButton("Start +1 frame") { nudgeTrimFrame(true, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        frameRow.addView(actionButton("End −1 frame") { nudgeTrimFrame(false, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        frameRow.addView(actionButton("End +1 frame") { nudgeTrimFrame(false, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val clipAudioTitle = label("SELECTED CLIP AUDIO LEVEL (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
         clipAudioGainInput = EditText(this).apply {
             hint = "1.0 = full clip audio"
@@ -497,8 +525,7 @@ class MainActivity : Activity() {
         }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
-            hint = "1.0 = normal speed"
-            inputType = 8194
+            hint = "1.0 = normal speed"            inputType = 8194
             setSingleLine(true)
             setText("1.0")
             setTextColor(0xFFFFFFFF.toInt())
@@ -554,8 +581,8 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, selectionRow, historyRow, reorder, split, remove,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -912,9 +939,9 @@ class MainActivity : Activity() {
 
     private fun refreshClipList() {
         clipList.removeAllViews()
-        clipList.addView(label("TIMELINE • ${videoClips.size} clip(s) • Tap a clip to select", 13f, 0xFFD6E0EF.toInt()))
+        clipList.addView(label("${videoClips.size} clips", 13f, 0xFFD6E0EF.toInt()))
         if (videoClips.isEmpty()) {
-            clipList.addView(label("Timeline is empty. Add video clips to start.", 13f, 0xFFD6E0EF.toInt()))
+            clipList.addView(label("Add video clips to start", 13f, 0xFFD6E0EF.toInt()))
             return
         }
         videoClips.forEachIndexed { index, uri ->
@@ -932,6 +959,11 @@ class MainActivity : Activity() {
             }
             button.isAllCaps = false
             button.setBackgroundColor(if (selected) 0xFF245B80.toInt() else 0xFF263449.toInt())
+            button.minWidth = 0
+            button.minimumWidth = 0
+            button.layoutParams = LinearLayout.LayoutParams(dp((140f * timelineZoom).roundToInt()), dp(68)).apply {
+                rightMargin = dp(6)
+            }
             button.contentDescription = "Clip ${index + 1}. Long press and drag to reorder."
             button.setOnLongClickListener {
                 val dragData = ClipData.newPlainText("video-clip-index", index.toString())
@@ -950,7 +982,7 @@ class MainActivity : Activity() {
                     if (from != null && from in videoClips.indices) {
                         val targetViewIndex = (1 until clipList.childCount).firstOrNull { childIndex ->
                             val child = clipList.getChildAt(childIndex)
-                            event.y < child.top + child.height / 2f
+                            event.x < child.left + child.width / 2f
                         } ?: (clipList.childCount - 1)
                         val target = (targetViewIndex - 1).coerceIn(videoClips.indices)
                         if (target != from) moveClip(from, target - from)
@@ -975,6 +1007,28 @@ class MainActivity : Activity() {
         status.text = "Selected clip ${selectedClipIndex + 1}. Trim values apply to this clip only."
     }
 
+    private fun nudgeTrimFrame(isStart: Boolean, direction: Int) {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) { toast("Select a clip first."); return }
+        val frameMs = 1000.0 / 30.0
+        if (isStart) {
+            val current = (startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0
+            val next = (current + direction * frameMs).coerceAtLeast(0.0)
+            startInput.setText(formatSeconds(next.roundToLong()))
+            status.text = "Start trim moved by one 30 FPS frame."
+        } else {
+            val current = endInput.text.toString().toDoubleOrNull()
+            if (current == null) { toast("Set an End time first, then use frame controls."); return }
+            val next = current * 1000.0 + direction * frameMs
+            val start = (startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0
+            if (next <= start) { toast("End must remain after Start."); return }
+            endInput.setText(formatSeconds(next.roundToLong()))
+            status.text = "End trim moved by one 30 FPS frame."
+        }
+        saveSelectedTrim()
+        saveProject()
+    }
+
     private fun saveSelectedTrim() {
         val key = clipKeys.getOrNull(selectedClipIndex) ?: return
         val startMs = ((startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0).roundToLong()
@@ -997,8 +1051,7 @@ class MainActivity : Activity() {
         val key = clipKeys.getOrNull(selectedClipIndex)
         if (key == null) {
             startInput.setText("0")
-            endInput.setText("")
-            return
+            endInput.setText("")            return
         }
         startInput.setText(formatSeconds(trimStarts[key] ?: 0L))
         endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
@@ -1497,8 +1550,7 @@ class MainActivity : Activity() {
                     3 -> 0xFF40C4FF.toInt()
                     else -> 0xFFFFFFFF.toInt()
                 }
-                val textSizeSp = when (watermarkSizePreset) {
-                    0 -> 14
+                val textSizeSp = when (watermarkSizePreset) {                    0 -> 14
                     2 -> 28
                     else -> 20
                 }
