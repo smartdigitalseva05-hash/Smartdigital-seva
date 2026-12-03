@@ -391,6 +391,8 @@ class MainActivity : Activity() {
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         val captionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
@@ -956,6 +958,88 @@ class MainActivity : Activity() {
             }.show()
     }
 
+    private fun openSrtImportPicker() {
+        if (clipKeys.getOrNull(selectedClipIndex) == null) {
+            toast("Select a video clip before importing subtitles.")
+            return
+        }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/x-subrip"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/x-subrip", "text/plain", "application/octet-stream"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_SRT_IMPORT)
+    }
+
+    private fun openSrtExportPicker() {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) { toast("Select a video clip first."); return }
+        val selected = timedCaptions.filter { it.clipKey == key }.sortedBy { it.startUs }
+        if (selected.isEmpty()) { toast("No subtitles exist for the selected clip."); return }
+        val srt = selected.mapIndexed { index, item ->
+            "${index + 1}\n${formatSrtTime(item.startUs)} --> ${formatSrtTime(item.endUs)}\n${item.text}"
+        }.joinToString("\n\n") + "\n"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/x-subrip"
+            putExtra(Intent.EXTRA_TITLE, "SmartVideoEditor_Clip${selectedClipIndex + 1}.srt")
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        pendingSrtExport = srt
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_SRT_EXPORT)
+    }
+
+    private var pendingSrtExport: String? = null
+
+    private fun formatSrtTime(timeUs: Long): String {
+        val totalMs = (timeUs / 1000L).coerceAtLeast(0L)
+        val hours = totalMs / 3_600_000L
+        val minutes = (totalMs / 60_000L) % 60L
+        val seconds = (totalMs / 1000L) % 60L
+        val millis = totalMs % 1000L
+        return String.format(Locale.US, "%02d:%02d:%02d,%03d", hours, minutes, seconds, millis)
+    }
+
+    private fun parseSrtTime(value: String): Long? {
+        val match = Regex("""^(\\d{2}):(\\d{2}):(\\d{2})[,\\.](\\d{1,3})$""").matchEntire(value.trim()) ?: return null
+        val h = match.groupValues[1].toLongOrNull() ?: return null
+        val m = match.groupValues[2].toLongOrNull() ?: return null
+        val s = match.groupValues[3].toLongOrNull() ?: return null
+        val ms = match.groupValues[4].padEnd(3, '0').take(3).toLongOrNull() ?: return null
+        if (m > 59 || s > 59) return null
+        return (((h * 60 + m) * 60 + s) * 1000 + ms) * 1000L
+    }
+
+    private fun importSrt(uri: Uri) {
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
+        val source = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            ?: throw IllegalStateException("Cannot read selected subtitle file")
+        val blocks = source.replace("\r", "").trim().split(Regex("\\n\\s*\\n"))
+        val parsed = mutableListOf<CaptionSegment>()
+        blocks.forEach { block ->
+            val lines = block.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
+            val timingIndex = lines.indexOfFirst { it.contains("-->") }
+            if (timingIndex < 0 || timingIndex + 1 >= lines.size) return@forEach
+            val times = lines[timingIndex].split("-->")
+            if (times.size != 2) return@forEach
+            val start = parseSrtTime(times[0].trim().substringBefore(" "))
+            val end = parseSrtTime(times[1].trim().substringBefore(" "))
+            val textValue = lines.drop(timingIndex + 1).joinToString("\n").trim()
+            if (start != null && end != null && end > start && textValue.isNotBlank()) {
+                parsed.add(CaptionSegment(key, textValue, start, end))
+            }
+        }
+        if (parsed.isEmpty()) throw IllegalArgumentException("No valid SRT subtitle entries were found")
+        timedCaptions.removeAll { it.clipKey == key }
+        timedCaptions.addAll(parsed.sortedBy { it.startUs })
+        saveProject()
+        status.text = "${parsed.size} SRT subtitle(s) imported for clip ${selectedClipIndex + 1}."
+        toast("SRT subtitles imported.")
+    }
+
     private fun manageTimedCaptions() {
         if (timedCaptions.isEmpty()) { toast("No timed subtitles yet."); return }
         val entries = timedCaptions.mapIndexed { index, item ->
@@ -1081,6 +1165,28 @@ class MainActivity : Activity() {
                 }
                 saveProject()
                 status.text = "Background music selected. It will loop to match the video duration."
+            }
+            REQUEST_SRT_IMPORT -> {
+                val uri = data.data ?: return
+                try {
+                    importSrt(uri)
+                } catch (error: Exception) {
+                    toast("SRT import failed: ${error.message ?: "invalid file"}")
+                }
+            }
+            REQUEST_SRT_EXPORT -> {
+                val uri = data.data ?: return
+                val content = pendingSrtExport
+                pendingSrtExport = null
+                if (content != null) {
+                    try {
+                        contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(content) }
+                            ?: throw IllegalStateException("Cannot create subtitle output")
+                        toast("SRT file exported successfully.")
+                    } catch (error: Exception) {
+                        toast("SRT export failed: ${error.message ?: "storage error"}")
+                    }
+                }
             }
             REQUEST_AUDIO_TRACKS -> {
                 val selected = mutableListOf<Uri>()
@@ -2196,5 +2302,7 @@ class MainActivity : Activity() {
         private const val REQUEST_IMAGE = 44
         private const val REQUEST_AUDIO_TRACKS = 45
         private const val REQUEST_MICROPHONE = 46
+        private const val REQUEST_SRT_IMPORT = 47
+        private const val REQUEST_SRT_EXPORT = 48
     }
 }
