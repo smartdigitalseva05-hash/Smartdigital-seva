@@ -72,7 +72,7 @@ class MainActivity : Activity() {
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
-    private var imageOverlayUri: Uri? = null
+    private val imageOverlayUris = mutableListOf<Uri>()
     private lateinit var imagePositionButton: Button
     private lateinit var imageSizeButton: Button
     private var imageOverlayPosition = 3
@@ -283,10 +283,10 @@ class MainActivity : Activity() {
 
         val imageOverlayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        imageOverlayRow.addView(actionButton("Remove image") {
-            imageOverlayUri = null
+        imageOverlayRow.addView(actionButton("Remove all images") {
+            imageOverlayUris.clear()
             saveProject()
-            status.text = "Image / sticker overlay removed."
+            status.text = "All image / sticker overlays removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         imagePositionButton = actionButton("Sticker position: Bottom-right") {
             imageOverlayPosition = (imageOverlayPosition + 1) % 4
@@ -680,6 +680,7 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         @Suppress("DEPRECATION")
@@ -723,14 +724,17 @@ class MainActivity : Activity() {
                 status.text = "${added.size} clip(s) added. Total timeline clips: ${videoClips.size}."
             }
             REQUEST_IMAGE -> {
-                imageOverlayUri = data.data
-                imageOverlayUri?.let {
-                    try {
-                        contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    } catch (_: SecurityException) { }
+                val selectedImages = mutableListOf<Uri>()
+                data.clipData?.let { clips ->
+                    for (index in 0 until clips.itemCount) selectedImages.add(clips.getItemAt(index).uri)
+                } ?: data.data?.let { selectedImages.add(it) }
+                selectedImages.forEach { uri ->
+                    try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    catch (_: SecurityException) { }
+                    if (uri !in imageOverlayUris) imageOverlayUris.add(uri)
                 }
                 saveProject()
-                status.text = "Image / sticker overlay selected. It will appear near the bottom-right of exported clips."
+                status.text = "${imageOverlayUris.size} image / sticker layer(s) selected. All are included in export."
             }
             REQUEST_MUSIC -> {
                 backgroundMusic = data.data
@@ -828,7 +832,8 @@ class MainActivity : Activity() {
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
-            .putString("image_overlay", imageOverlayUri?.toString())
+            .putString("image_overlays", imageOverlayUris.joinToString("\n") { it.toString() })
+            .putString("image_overlay", imageOverlayUris.firstOrNull()?.toString())
             .putInt("image_overlay_position", imageOverlayPosition)
             .putInt("image_overlay_size", imageOverlaySize)
             .putBoolean("mute_original_audio", muteOriginalAudio)
@@ -868,7 +873,13 @@ class MainActivity : Activity() {
         }
         val savedClipKeys = prefs.getString("clip_keys", null)?.lineSequence()?.filter { it.isNotBlank() }?.toList()
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
-        imageOverlayUri = prefs.getString("image_overlay", null)?.let { Uri.parse(it) }
+        imageOverlayUris.clear()
+        val savedImageUris = prefs.getString("image_overlays", null)
+        if (!savedImageUris.isNullOrBlank()) {
+            savedImageUris.lineSequence().filter { it.isNotBlank() }.forEach { raw -> runCatching { imageOverlayUris.add(Uri.parse(raw)) } }
+        } else {
+            prefs.getString("image_overlay", null)?.let { runCatching { imageOverlayUris.add(Uri.parse(it)) } }
+        }
         imageOverlayPosition = prefs.getInt("image_overlay_position", 3).takeIf { it in 0..3 } ?: 3
         imagePositionButton.text = when (imageOverlayPosition) {
             0 -> "Sticker position: Top-left"
@@ -1109,8 +1120,9 @@ class MainActivity : Activity() {
             toast("Cannot access the selected music. Re-import the audio file.")
             return
         }
-        if (imageOverlayUri?.let { !canReadMediaUri(it) } == true) {
-            toast("Cannot access the selected sticker image. Re-select the image.")
+        val unreadableImage = imageOverlayUris.indexOfFirst { !canReadMediaUri(it) }
+        if (unreadableImage >= 0) {
+            toast("Cannot access sticker image ${unreadableImage + 1}. Re-select that image.")
             return
         }
         if (transformer != null) {
@@ -1204,8 +1216,8 @@ class MainActivity : Activity() {
                 3 -> videoEffects.add(Presentation.createForAspectRatio(1f, Presentation.LAYOUT_SCALE_TO_FIT))
             }
             val overlays = mutableListOf<TextureOverlay>()
-            imageOverlayUri?.let { imageUri ->
-                val imageAnchor = when (imageOverlayPosition) {
+            imageOverlayUris.forEachIndexed { imageIndex, imageUri ->
+                val imageAnchor = when ((imageOverlayPosition + imageIndex) % 4) {
                     0 -> Pair(-0.82f, 0.82f)
                     1 -> Pair(0.82f, 0.82f)
                     2 -> Pair(-0.82f, -0.82f)
