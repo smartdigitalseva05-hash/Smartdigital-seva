@@ -12,6 +12,7 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -55,6 +56,7 @@ import androidx.media3.effect.Presentation
 import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.TextOverlay
 import androidx.media3.transformer.Effects
 import androidx.media3.transformer.Composition
@@ -78,10 +80,15 @@ class MainActivity : Activity() {
     private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
     private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings) : TextOverlay() {
         override fun getText(presentationTimeUs: Long): SpannableString {
-            val caption = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }?.text.orEmpty()
+            val segment = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
+            val caption = segment?.text.orEmpty()
             return SpannableString(caption).apply {
-                if (isNotEmpty()) {
-                    setSpan(ForegroundColorSpan(0xFFFFFFFF.toInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (isNotEmpty() && segment != null) {
+                    val fadeUs = 300_000L
+                    val fadeIn = ((presentationTimeUs - segment.startUs).toFloat() / fadeUs).coerceIn(0f, 1f)
+                    val fadeOut = ((segment.endUs - presentationTimeUs).toFloat() / fadeUs).coerceIn(0f, 1f)
+                    val alpha = (255f * minOf(fadeIn, fadeOut)).toInt().coerceIn(0, 255)
+                    setSpan(ForegroundColorSpan((alpha shl 24) or 0x00FFFFFF), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(AbsoluteSizeSpan(22, true), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
@@ -145,6 +152,8 @@ class MainActivity : Activity() {
     private lateinit var aspectRatioButton: Button
     private lateinit var rotationButton: Button
     private lateinit var cropButton: Button
+    private lateinit var kenBurnsButton: Button
+    private var kenBurnsMode = 0
     private lateinit var watermarkPositionButton: Button
     private lateinit var watermarkColorButton: Button
     private lateinit var watermarkSizeButton: Button
@@ -568,6 +577,16 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        kenBurnsButton = actionButton("Ken Burns: Off") {
+            kenBurnsMode = (kenBurnsMode + 1) % 4
+            kenBurnsButton.text = when (kenBurnsMode) {
+                1 -> "Ken Burns: Zoom in"
+                2 -> "Ken Burns: Zoom out"
+                3 -> "Ken Burns: Pan"
+                else -> "Ken Burns: Off"
+            }
+            saveProject()
+        }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
             hint = "1.0 = normal speed"
@@ -630,7 +649,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, captionsRow, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -1443,6 +1462,7 @@ class MainActivity : Activity() {
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
+            .putInt("ken_burns_mode", kenBurnsMode)
             .putInt("trim_unit_version", 2)
             .putBoolean("frame_snap_enabled", frameSnapEnabled)
             .putInt("watermark_position", watermarkPosition)
@@ -1632,6 +1652,13 @@ class MainActivity : Activity() {
             1 -> "Crop / Zoom: 10%"
             2 -> "Crop / Zoom: 25%"
             else -> "Crop / Zoom: Full frame"
+        }
+        kenBurnsMode = prefs.getInt("ken_burns_mode", 0).takeIf { it in 0..3 } ?: 0
+        kenBurnsButton.text = when (kenBurnsMode) {
+            1 -> "Ken Burns: Zoom in"
+            2 -> "Ken Burns: Zoom out"
+            3 -> "Ken Burns: Pan"
+            else -> "Ken Burns: Off"
         }
         watermarkPosition = prefs.getInt("watermark_position", 0).takeIf { it in 0..3 } ?: 0
         watermarkPositionButton.text = when (watermarkPosition) {
@@ -1938,6 +1965,28 @@ class MainActivity : Activity() {
             }
 
             val videoEffects = mutableListOf<androidx.media3.common.Effect>()
+            if (kenBurnsMode != 0) {
+                val mode = kenBurnsMode
+                videoEffects.add(MatrixTransformation { presentationTimeUs ->
+                    val progress = (presentationTimeUs / 5_000_000f).coerceIn(0f, 1f)
+                    val matrix = Matrix()
+                    when (mode) {
+                        1 -> {
+                            val scale = 1.0f + 0.18f * progress
+                            matrix.postScale(scale, scale)
+                        }
+                        2 -> {
+                            val scale = 1.18f - 0.18f * progress
+                            matrix.postScale(scale, scale)
+                        }
+                        3 -> {
+                            matrix.postScale(1.16f, 1.16f)
+                            matrix.postTranslate(-0.12f + 0.24f * progress, 0f)
+                        }
+                    }
+                    matrix
+                })
+            }
             if (rotationDegrees != 0f) {
                 videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees).build())
             }
