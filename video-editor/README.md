@@ -110,3 +110,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Export now checks that each imported video, background-audio file, and sticker image can still be opened before starting a render, and identifies the missing media category when access has expired.
 
 - Added independent per-clip original-audio level control (0–100%), persisted per clip and combined with the project-wide original-audio volume during export.
+
+- Named-project saves now ask before replacing an existing project with the same name; deleting a saved project also requires a confirmation step to prevent accidental loss.
