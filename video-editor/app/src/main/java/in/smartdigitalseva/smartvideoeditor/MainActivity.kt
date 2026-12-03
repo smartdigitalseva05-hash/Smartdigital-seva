@@ -728,13 +728,23 @@ class MainActivity : Activity() {
                 data.clipData?.let { clips ->
                     for (index in 0 until clips.itemCount) selectedImages.add(clips.getItemAt(index).uri)
                 } ?: data.data?.let { selectedImages.add(it) }
+                var skippedImages = 0
                 selectedImages.forEach { uri ->
+                    if (uri in imageOverlayUris) return@forEach
+                    if (imageOverlayUris.size >= 8) {
+                        skippedImages++
+                        return@forEach
+                    }
                     try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     catch (_: SecurityException) { }
-                    if (uri !in imageOverlayUris) imageOverlayUris.add(uri)
+                    imageOverlayUris.add(uri)
                 }
                 saveProject()
-                status.text = "${imageOverlayUris.size} image / sticker layer(s) selected. All are included in export."
+                status.text = if (skippedImages > 0) {
+                    "${imageOverlayUris.size} image layer(s) saved. ${skippedImages} skipped; maximum is 8 to protect memory."
+                } else {
+                    "${imageOverlayUris.size} image / sticker layer(s) selected. All are included in export."
+                }
             }
             REQUEST_MUSIC -> {
                 backgroundMusic = data.data
