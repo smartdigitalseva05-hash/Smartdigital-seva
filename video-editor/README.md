@@ -10,6 +10,7 @@ An isolated Android-native video editing project. It does not modify the Smart D
 - Capture trim-edit history when the start/end fields are focused, allowing Undo to restore previous trim values.
 - Trim each clip independently with its own start/end values; split a selected clip at the preview playhead.
 - Automatically save and restore the current draft, selected clip and trim settings.
+- Save multiple named project snapshots, reopen them, or delete old snapshots from the in-app project manager.
 - Preview the selected clip.
 - Add a text watermark and one image/sticker overlay across exported clips (image/sticker positionable in any corner with three size presets; position text in any corner, choose white/yellow/red/cyan text, choose small/medium/large text size and adjust shared overlay opacity.
 - Apply adjustable brightness, contrast (-1.0 to 1.0), saturation/lightness (-100 to 100) and hue rotation (-180° to 180°), grayscale, inverted color and optional Gaussian blur filters during export.
@@ -103,3 +104,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added small/medium/large text watermark size presets.
 
 - Added trim-field focus snapshots so start/end adjustments can be reverted through the timeline Undo history.
+
+- Added a local named-project manager. Project snapshots are stored in app-private preferences and can be reopened or deleted without cloud upload.
