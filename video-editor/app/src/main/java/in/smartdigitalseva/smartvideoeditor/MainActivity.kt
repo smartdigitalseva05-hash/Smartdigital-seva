@@ -631,6 +631,7 @@ class MainActivity : Activity() {
             saveProject()
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
+        val resetAudioMixButton = actionButton("Reset all audio levels") { resetAudioMix() }
         val export = actionButton("Export complete project as MP4") { exportProject() }
         val autoComplete = actionButton("⚡ AUTO COMPLETE • Save + Export") {
             if (videoClips.isEmpty()) {
@@ -653,7 +654,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -682,6 +683,24 @@ class MainActivity : Activity() {
         restoringProject = false
         saveProject()
         status.text = "Visual adjustments reset. Text, stickers, audio, trims and project media were kept."
+    }
+
+    private fun resetAudioMix() {
+        restoringProject = true
+        originalVolumeInput.setText("1.0")
+        musicVolumeInput.setText("0.8")
+        clipAudioGainInput.setText("1.0")
+        clipAudioGains.clear()
+        extraAudioGains.clear()
+        extraAudioTracks.forEach { extraAudioGains[it.toString()] = 1f }
+        mutedClipKeys.clear()
+        muteOriginalAudio = false
+        muteOriginalButton.text = "Original audio: ON"
+        perClipMuteButton.text = "Selected clip audio: ON"
+        restoringProject = false
+        saveProject()
+        status.text = "Audio mix reset: original clips 100%, background music 80%, extra tracks 100%. Your clips and audio files were kept."
+        toast("All audio levels reset to defaults.")
     }
 
     private fun saveNamedProject() {
