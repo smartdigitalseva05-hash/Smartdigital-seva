@@ -48,6 +48,7 @@ import androidx.media3.effect.Brightness
 import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.StaticOverlaySettings
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
@@ -75,6 +76,19 @@ import org.json.JSONObject
 @UnstableApi
 class MainActivity : Activity() {
     private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
+    private data class CaptionSegment(val text: String, val startUs: Long, val endUs: Long)
+    private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings) : TextOverlay() {
+        override fun getText(presentationTimeUs: Long): SpannableString {
+            val caption = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }?.text.orEmpty()
+            return SpannableString(caption).apply {
+                if (isNotEmpty()) {
+                    setSpan(ForegroundColorSpan(0xFFFFFFFF.toInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(AbsoluteSizeSpan(22, true), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            }
+        }
+        override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = settings
+    }
     private val videoClips = mutableListOf<Uri>()
     private val clipKeys = mutableListOf<String>()
     private val undoStack = ArrayDeque<TimelineSnapshot>()
@@ -88,6 +102,7 @@ class MainActivity : Activity() {
     private var isVoiceRecording = false
     private lateinit var voiceoverButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
+    private val timedCaptions = mutableListOf<CaptionSegment>()
     private val extraAudioGains = mutableMapOf<String, Float>()
     private val imageOverlayUris = mutableListOf<Uri>()
     private data class StickerSettings(var position: Int = 3, var size: Int = 1, var opacity: Float = 0.9f)
@@ -126,6 +141,8 @@ class MainActivity : Activity() {
     private lateinit var originalVolumeInput: EditText
     private lateinit var musicVolumeInput: EditText
     private lateinit var resolutionButton: Button
+    private lateinit var frameRateButton: Button
+    private var exportFrameRate = 0
     private lateinit var aspectRatioButton: Button
     private lateinit var rotationButton: Button
     private lateinit var cropButton: Button
@@ -373,6 +390,9 @@ class MainActivity : Activity() {
             saveProject()
         }
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
+        val captionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
             setSingleLine(true)
@@ -506,6 +526,11 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        frameRateButton = actionButton("Export frame rate: Source") {
+            exportFrameRate = when (exportFrameRate) { 0 -> 30; 30 -> 60; else -> 0 }
+            frameRateButton.text = if (exportFrameRate == 0) "Export frame rate: Source" else "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
+            saveProject()
+        }
         resolutionButton = actionButton("Export resolution: Original") {
             exportHeight = when (exportHeight) {
                 0 -> 480
@@ -604,7 +629,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, captionsRow, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -907,6 +932,37 @@ class MainActivity : Activity() {
                 toast("Microphone permission denied. Voice-over recording is unavailable.")
             }
         }
+    }
+
+    private fun addTimedCaption() {
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        val captionText = EditText(this).apply { hint = "Subtitle text"; setTextColor(0xFF101827.toInt()) }
+        val startSeconds = EditText(this).apply { hint = "Start time (seconds)"; setText("0"); inputType = 8194; setTextColor(0xFF101827.toInt()) }
+        val endSeconds = EditText(this).apply { hint = "End time (seconds)"; setText("5"); inputType = 8194; setTextColor(0xFF101827.toInt()) }
+        panel.addView(captionText); panel.addView(startSeconds); panel.addView(endSeconds)
+        AlertDialog.Builder(this).setTitle("Add timed subtitle").setView(panel).setNegativeButton("Cancel", null)
+            .setPositiveButton("Add") { _, _ ->
+                val textValue = captionText.text.toString().trim()
+                val start = startSeconds.text.toString().toDoubleOrNull()
+                val end = endSeconds.text.toString().toDoubleOrNull()
+                if (textValue.isBlank() || start == null || end == null || start < 0.0 || end <= start || end > 86400.0) {
+                    toast("Enter subtitle text and a valid start/end time."); return@setPositiveButton
+                }
+                timedCaptions.add(CaptionSegment(textValue, (start * 1_000_000).toLong(), (end * 1_000_000).toLong()))
+                timedCaptions.sortBy { it.startUs }
+                saveProject()
+                toast("Timed subtitle added for export.")
+            }.show()
+    }
+
+    private fun manageTimedCaptions() {
+        if (timedCaptions.isEmpty()) { toast("No timed subtitles yet."); return }
+        val entries = timedCaptions.mapIndexed { index, item ->
+            (index + 1).toString() + ". " + (item.startUs / 1_000_000.0) + "s–" + (item.endUs / 1_000_000.0) + "s • " + item.text
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Timed subtitles • tap to remove").setItems(entries) { _, which ->
+            if (which in timedCaptions.indices) { timedCaptions.removeAt(which); saveProject(); toast("Subtitle removed.") }
+        }.setNegativeButton("Close", null).show()
     }
 
     private fun openExtraAudioPicker() {
@@ -1275,6 +1331,8 @@ class MainActivity : Activity() {
             .putString("original_volume", originalVolumeInput.text.toString())
             .putString("music_volume", musicVolumeInput.text.toString())
             .putInt("export_height", exportHeight)
+            .putInt("export_frame_rate", exportFrameRate)
+            .putString("timed_captions", org.json.JSONArray().apply { timedCaptions.forEach { put(JSONObject().put("text", it.text).put("start_us", it.startUs).put("end_us", it.endUs)) } }.toString())
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
@@ -1340,10 +1398,10 @@ class MainActivity : Activity() {
             }
         }, "No image overlays")
         val textValue = overlayInput.text.toString().trim()
-        val textEntries = if (textValue.isEmpty()) emptyList() else listOf(
-            Pair("Text • $textValue") { overlayInput.requestFocus(); status.text = "Edit the selected text overlay below." }
-        )
-        addTimelineLane("TEXT", textEntries, "No text overlay")
+        val textEntries = mutableListOf<Pair<String, () -> Unit>>()
+        if (textValue.isNotEmpty()) textEntries.add(Pair("Text • $textValue") { overlayInput.requestFocus(); status.text = "Edit the selected text overlay below." })
+        timedCaptions.forEachIndexed { index, caption -> textEntries.add(Pair("Subtitle " + (index + 1) + " • " + caption.text.take(18)) { manageTimedCaptions() }) }
+        addTimelineLane("TEXT", textEntries, "No text overlay or subtitles")
     }
 
     private fun addTimelineLane(
@@ -1437,6 +1495,19 @@ class MainActivity : Activity() {
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
         originalVolumeInput.setText(prefs.getString("original_volume", "1.0"))
         musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
+        exportFrameRate = prefs.getInt("export_frame_rate", 0).takeIf { it in listOf(0, 30, 60) } ?: 0
+        frameRateButton.text = if (exportFrameRate == 0) "Export frame rate: Source" else "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
+        timedCaptions.clear()
+        runCatching {
+            val savedCaptions = org.json.JSONArray(prefs.getString("timed_captions", "[]") ?: "[]")
+            for (i in 0 until savedCaptions.length()) {
+                val item = savedCaptions.optJSONObject(i) ?: continue
+                val textValue = item.optString("text", "").trim()
+                val start = item.optLong("start_us", -1L)
+                val end = item.optLong("end_us", -1L)
+                if (textValue.isNotBlank() && start >= 0L && end > start) timedCaptions.add(CaptionSegment(textValue, start, end))
+            }
+        }
         exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080, 1440, 2160) } ?: 0
         resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
         exportAspect = prefs.getInt("export_aspect", 0).takeIf { it in 0..3 } ?: 0
@@ -1654,9 +1725,10 @@ class MainActivity : Activity() {
         }
     }.getOrDefault(0L)
 
-    private fun canReadMediaUri(uri: Uri): Boolean = runCatching {
-        contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
-    }.getOrDefault(false)
+    private fun canReadMediaUri(uri: Uri): Boolean {
+        if (uri.scheme == "file") return uri.path?.let { File(it).isFile && File(it).canRead() } == true
+        return runCatching { contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
+    }
 
     private fun exportProject() {
         if (videoClips.isEmpty()) {
@@ -1823,6 +1895,10 @@ class MainActivity : Activity() {
                 }
                 overlays.add(TextOverlay.createStaticTextOverlay(styledText, textSettings))
             }
+            if (timedCaptions.isNotEmpty()) {
+                val captionSettings = StaticOverlaySettings.Builder().setBackgroundFrameAnchor(0f, -0.82f).setOverlayFrameAnchor(0f, -1f).build()
+                overlays.add(TimedCaptionOverlay(timedCaptions.toList(), captionSettings))
+            }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
             if (blurPreset == 2) videoEffects.add(GaussianBlur(8f))
@@ -1848,6 +1924,7 @@ class MainActivity : Activity() {
             }
             val itemBuilder = EditedMediaItem.Builder(mediaItem)
                 .setEffects(Effects(audioEffects, videoEffects))
+            if (exportFrameRate > 0) itemBuilder.setFrameRate(exportFrameRate)
             if (muteOriginalAudio || clipKeys[index] in mutedClipKeys) itemBuilder.setRemoveAudio(true)
             if (speed != 1f) {
                 itemBuilder.setSpeed(object : SpeedProvider {
