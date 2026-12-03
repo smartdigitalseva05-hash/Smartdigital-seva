@@ -3,6 +3,8 @@ package com.smartdigitalseva.smartvideoeditor
 import android.app.Activity
 import android.app.AlertDialog
 import android.media.MediaMetadataRetriever
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import android.content.ContentValues
 import android.content.ClipData
 import android.content.Intent
@@ -96,6 +98,8 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
+    private lateinit var framePrecisionTitle: TextView
+    private val frameRateCache = mutableMapOf<String, Double>()
     private lateinit var clipAudioGainInput: EditText
     private val clipAudioGains = mutableMapOf<String, Float>()
     private val mutedClipKeys = mutableSetOf<String>()
@@ -283,7 +287,7 @@ class MainActivity : Activity() {
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
-        val framePrecisionTitle = label("FRAME PRECISION • 30 FPS • 1 FRAME = 33.3 ms", 12f, 0xFFB7C5D8.toInt())
+        framePrecisionTitle = label("FRAME PRECISION • Detecting source FPS…", 12f, 0xFFB7C5D8.toInt())
         val frameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         frameRow.addView(actionButton("Start −1 frame") { nudgeTrimFrame(true, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         frameRow.addView(actionButton("Start +1 frame") { nudgeTrimFrame(true, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1022,15 +1026,61 @@ class MainActivity : Activity() {
         status.text = "Selected clip ${selectedClipIndex + 1}. Trim values apply to this clip only."
     }
 
+    private fun sourceFrameRate(uri: Uri, key: String): Double {
+        frameRateCache[key]?.let { return it }
+        val metadataRate = runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(this, uri)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
+                    ?.toDoubleOrNull()?.takeIf { it in 1.0..240.0 }
+            } finally { retriever.release() }
+        }.getOrNull()
+        val extractorRate = if (metadataRate == null) runCatching {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(this, uri, null)
+                (0 until extractor.trackCount).asSequence()
+                    .map { extractor.getTrackFormat(it) }
+                    .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                    ?.let { format ->
+                        if (format.containsKey(MediaFormat.KEY_FRAME_RATE))
+                            format.getInteger(MediaFormat.KEY_FRAME_RATE).toDouble()
+                        else null
+                    }?.takeIf { it in 1.0..240.0 }
+            } finally { extractor.release() }
+        }.getOrNull() else null
+        val rate = metadataRate ?: extractorRate ?: 30.0
+        frameRateCache[key] = rate
+        return rate
+    }
+
+    private fun updateFramePrecisionLabel() {
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (uri == null || key == null) {
+            framePrecisionTitle.text = "FRAME PRECISION • Add/select a video"
+            return
+        }
+        val fps = sourceFrameRate(uri, key)
+        val frameMs = 1000.0 / fps
+        val rateText = String.format(Locale.US, "%.3f", fps).trimEnd('0').trimEnd('.')
+        val frameText = String.format(Locale.US, "%.2f", frameMs)
+        framePrecisionTitle.text = "FRAME PRECISION • " + rateText + " FPS • " + frameText + " ms/frame" +
+            if (fps == 30.0) " (30 FPS fallback if metadata unavailable)" else " (source FPS)"
+    }
+
     private fun nudgeTrimFrame(isStart: Boolean, direction: Int) {
         val key = clipKeys.getOrNull(selectedClipIndex)
-        if (key == null) { toast("Select a clip first."); return }
-        val frameMs = 1000.0 / 30.0
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        if (key == null || uri == null) { toast("Select a clip first."); return }
+        val fps = sourceFrameRate(uri, key)
+        val frameMs = 1000.0 / fps
         if (isStart) {
             val current = (startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0
             val next = (current + direction * frameMs).coerceAtLeast(0.0)
             startInput.setText(formatSeconds(next.roundToLong()))
-            status.text = "Start trim moved by one 30 FPS frame."
+            status.text = "Start trim moved by one source frame (" + String.format(Locale.US, "%.3f", fps) + " FPS)."
         } else {
             val current = endInput.text.toString().toDoubleOrNull()
             if (current == null) { toast("Set an End time first, then use frame controls."); return }
@@ -1038,7 +1088,7 @@ class MainActivity : Activity() {
             val start = (startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0
             if (next <= start) { toast("End must remain after Start."); return }
             endInput.setText(formatSeconds(next.roundToLong()))
-            status.text = "End trim moved by one 30 FPS frame."
+            status.text = "End trim moved by one source frame (" + String.format(Locale.US, "%.3f", fps) + " FPS)."
         }
         saveSelectedTrim()
         saveProject()
@@ -1073,6 +1123,7 @@ class MainActivity : Activity() {
         endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
         clipAudioGainInput.setText((clipAudioGains[key] ?: 1f).toString())
         perClipMuteButton.text = if (key in mutedClipKeys) "Selected clip audio: MUTED" else "Selected clip audio: ON"
+        updateFramePrecisionLabel()
     }
     private fun formatSeconds(milliseconds: Long): String =
         String.format(Locale.US, "%.3f", milliseconds / 1000.0).trimEnd('0').trimEnd('.').ifBlank { "0" }
