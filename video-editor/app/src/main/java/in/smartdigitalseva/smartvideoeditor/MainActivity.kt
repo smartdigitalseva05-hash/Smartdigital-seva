@@ -73,6 +73,8 @@ class MainActivity : Activity() {
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
     private val imageOverlayUris = mutableListOf<Uri>()
+    private data class StickerSettings(var position: Int = 3, var size: Int = 1, var opacity: Float = 0.9f)
+    private val stickerSettings = mutableMapOf<String, StickerSettings>()
     private lateinit var imagePositionButton: Button
     private lateinit var imageSizeButton: Button
     private var imageOverlayPosition = 3
@@ -283,11 +285,13 @@ class MainActivity : Activity() {
 
         val imageOverlayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        imageOverlayRow.addView(actionButton("Edit sticker settings") { editStickerSettings() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         imageOverlayRow.addView(actionButton("Remove one sticker") {
             removeSingleImageOverlay()
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         imageOverlayRow.addView(actionButton("Remove all images") {
             imageOverlayUris.clear()
+            stickerSettings.clear()
             saveProject()
             status.text = "All image / sticker overlays removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -689,7 +693,8 @@ class MainActivity : Activity() {
             .setTitle("Choose a sticker to remove")
             .setItems(labels) { dialog, which ->
                 if (which in imageOverlayUris.indices) {
-                    imageOverlayUris.removeAt(which)
+                    val removed = imageOverlayUris.removeAt(which)
+                    stickerSettings.remove(removed.toString())
                     saveProject()
                     status.text = "Sticker ${which + 1} removed. Other stickers are kept."
                 }
@@ -697,6 +702,37 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun editStickerSettings() {
+        if (imageOverlayUris.isEmpty()) { toast("Add a sticker image first."); return }
+        val labels = imageOverlayUris.mapIndexed { index, uri ->
+            val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
+            "Sticker ${index + 1} • ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]} • ${listOf("Small", "Medium", "Large")[v.size]} • ${(v.opacity * 100).roundToInt()}%"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Choose sticker to edit").setItems(labels) { dialog, which ->
+            if (which in imageOverlayUris.indices) showStickerSettings(imageOverlayUris[which])
+            dialog.dismiss()
+        }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showStickerSettings(uri: Uri) {
+        val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
+        val choices = arrayOf("Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%")
+        AlertDialog.Builder(this).setTitle("Sticker settings").setItems(choices) { dialog, which ->
+            dialog.dismiss()
+            when (which) {
+                0 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
+                1 -> AlertDialog.Builder(this).setTitle("Sticker position").setSingleChoiceItems(arrayOf("Top-left", "Top-right", "Bottom-left", "Bottom-right"), v.position) { d, n -> v.position = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
+                2 -> {
+                    val input = EditText(this).apply { hint = "0 to 100"; inputType = 2; setText((v.opacity * 100).roundToInt().toString()) }
+                    AlertDialog.Builder(this).setTitle("Sticker opacity (%)").setView(input).setPositiveButton("Save") { _, _ ->
+                        val n = input.text.toString().toIntOrNull()
+                        if (n == null || n !in 0..100) toast("Enter a value from 0 to 100.") else { v.opacity = n / 100f; saveProject(); showStickerSettings(uri) }
+                    }.setNegativeButton("Cancel", null).show()
+                }
+            }
+        }.setPositiveButton("Done", null).show()
     }
 
     private fun openImagePicker() {
@@ -761,6 +797,7 @@ class MainActivity : Activity() {
                     try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     catch (_: SecurityException) { }
                     imageOverlayUris.add(uri)
+                    stickerSettings[uri.toString()] = StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f)
                 }
                 saveProject()
                 status.text = if (skippedImages > 0) {
@@ -866,6 +903,7 @@ class MainActivity : Activity() {
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
             .putString("image_overlays", imageOverlayUris.joinToString("\n") { it.toString() })
+            .putString("image_overlay_settings", JSONObject(stickerSettings.mapValues { (_, v) -> JSONObject().put("position", v.position).put("size", v.size).put("opacity", v.opacity.toDouble()) }).toString())
             .putString("image_overlay", imageOverlayUris.firstOrNull()?.toString())
             .putInt("image_overlay_position", imageOverlayPosition)
             .putInt("image_overlay_size", imageOverlaySize)
@@ -914,6 +952,14 @@ class MainActivity : Activity() {
             prefs.getString("image_overlay", null)?.let { runCatching { imageOverlayUris.add(Uri.parse(it)) } }
         }
         imageOverlayPosition = prefs.getInt("image_overlay_position", 3).takeIf { it in 0..3 } ?: 3
+        stickerSettings.clear()
+        runCatching {
+            val saved = JSONObject(prefs.getString("image_overlay_settings", "{}") ?: "{}")
+            imageOverlayUris.forEach { uri ->
+                val item = saved.optJSONObject(uri.toString())
+                stickerSettings[uri.toString()] = StickerSettings(item?.optInt("position", imageOverlayPosition)?.takeIf { it in 0..3 } ?: imageOverlayPosition, item?.optInt("size", imageOverlaySize)?.takeIf { it in 0..2 } ?: imageOverlaySize, item?.optDouble("opacity", 0.9)?.toFloat()?.coerceIn(0f, 1f) ?: 0.9f)
+            }
+        }
         imagePositionButton.text = when (imageOverlayPosition) {
             0 -> "Sticker position: Top-left"
             1 -> "Sticker position: Top-right"
@@ -1250,7 +1296,8 @@ class MainActivity : Activity() {
             }
             val overlays = mutableListOf<TextureOverlay>()
             imageOverlayUris.forEachIndexed { imageIndex, imageUri ->
-                val imageAnchor = when ((imageOverlayPosition + imageIndex) % 4) {
+                val sticker = stickerSettings.getOrPut(imageUri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacity) }
+                val imageAnchor = when (sticker.position) {
                     0 -> Pair(-0.82f, 0.82f)
                     1 -> Pair(0.82f, 0.82f)
                     2 -> Pair(-0.82f, -0.82f)
@@ -1258,7 +1305,7 @@ class MainActivity : Activity() {
                 }
                 val imageAnchorX = if (imageAnchor.first < 0) -1f else 1f
                 val imageAnchorY = if (imageAnchor.second < 0) -1f else 1f
-                val imageScale = when (imageOverlaySize) {
+                val imageScale = when (sticker.size) {
                     0 -> 0.18f
                     2 -> 0.38f
                     else -> 0.28f
@@ -1267,7 +1314,7 @@ class MainActivity : Activity() {
                     .setScale(imageScale, imageScale)
                     .setBackgroundFrameAnchor(imageAnchor.first, imageAnchor.second)
                     .setOverlayFrameAnchor(imageAnchorX, imageAnchorY)
-                    .setAlphaScale(overlayOpacity)
+                    .setAlphaScale(sticker.opacity)
                     .build()
                 overlays.add(BitmapOverlay.createStaticBitmapOverlay(this, imageUri, imageSettings))
             }
