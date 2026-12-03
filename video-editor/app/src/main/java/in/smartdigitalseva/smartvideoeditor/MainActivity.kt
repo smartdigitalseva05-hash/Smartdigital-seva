@@ -1045,9 +1045,26 @@ class MainActivity : Activity() {
     }
 
 
+    private fun canReadMediaUri(uri: Uri): Boolean = runCatching {
+        contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+    }.getOrDefault(false)
+
     private fun exportProject() {
         if (videoClips.isEmpty()) {
             toast("Add at least one video clip first.")
+            return
+        }
+        val unreadableClip = videoClips.indexOfFirst { !canReadMediaUri(it) }
+        if (unreadableClip >= 0) {
+            toast("Cannot access clip ${unreadableClip + 1}. Re-import that video and try again.")
+            return
+        }
+        if (backgroundMusic?.let { !canReadMediaUri(it) } == true) {
+            toast("Cannot access the selected music. Re-import the audio file.")
+            return
+        }
+        if (imageOverlayUri?.let { !canReadMediaUri(it) } == true) {
+            toast("Cannot access the selected sticker image. Re-select the image.")
             return
         }
         if (transformer != null) {
