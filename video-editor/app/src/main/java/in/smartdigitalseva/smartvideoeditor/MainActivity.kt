@@ -97,6 +97,8 @@ class MainActivity : Activity() {
     private lateinit var endInput: EditText
     private lateinit var clipAudioGainInput: EditText
     private val clipAudioGains = mutableMapOf<String, Float>()
+    private val mutedClipKeys = mutableSetOf<String>()
+    private lateinit var perClipMuteButton: Button
     private lateinit var overlayInput: EditText
     private lateinit var overlayOpacityInput: EditText
     private lateinit var contrastInput: EditText
@@ -279,6 +281,7 @@ class MainActivity : Activity() {
                 status.text = "Selected clip audio level saved."
             }
         }
+        perClipMuteButton = actionButton("Selected clip audio: ON") { toggleSelectedClipMute() }
         val resetTrim = actionButton("Reset selected trim") {
             val key = clipKeys.getOrNull(selectedClipIndex)
             if (key == null) {
@@ -552,7 +555,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -981,6 +984,15 @@ class MainActivity : Activity() {
         clipAudioGainInput.text.toString().toFloatOrNull()?.takeIf { it in 0f..1f }?.let { clipAudioGains[key] = it }
     }
 
+    private fun toggleSelectedClipMute() {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) { toast("Select a clip first."); return }
+        if (!mutedClipKeys.add(key)) mutedClipKeys.remove(key)
+        perClipMuteButton.text = if (key in mutedClipKeys) "Selected clip audio: MUTED" else "Selected clip audio: ON"
+        saveProject()
+        status.text = if (key in mutedClipKeys) "Audio muted for this clip only." else "Audio restored for this clip."
+    }
+
     private fun loadSelectedTrim() {
         val key = clipKeys.getOrNull(selectedClipIndex)
         if (key == null) {
@@ -991,6 +1003,7 @@ class MainActivity : Activity() {
         startInput.setText(formatSeconds(trimStarts[key] ?: 0L))
         endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
         clipAudioGainInput.setText((clipAudioGains[key] ?: 1f).toString())
+        perClipMuteButton.text = if (key in mutedClipKeys) "Selected clip audio: MUTED" else "Selected clip audio: ON"
     }
     private fun formatSeconds(milliseconds: Long): String =
         String.format(Locale.US, "%.3f", milliseconds / 1000.0).trimEnd('0').trimEnd('.').ifBlank { "0" }
@@ -1050,6 +1063,7 @@ class MainActivity : Activity() {
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
             .putString("clip_audio_gains", JSONObject(clipAudioGains.mapValues { it.value.toDouble() }).toString())
+            .putString("muted_clip_keys", mutedClipKeys.joinToString("\n"))
             .apply()
     }
 
@@ -1163,6 +1177,8 @@ class MainActivity : Activity() {
         hueInput.setText(prefs.getString("hue", "0"))
         lightnessInput.setText(prefs.getString("lightness", "0"))
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
+        mutedClipKeys.clear()
+        prefs.getString("muted_clip_keys", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { mutedClipKeys.add(it) }
         selectedClipIndex = prefs.getInt("selected", 0).coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
         runCatching {
             val starts = JSONObject(prefs.getString("trim_starts", "{}") ?: "{}")
@@ -1517,7 +1533,7 @@ class MainActivity : Activity() {
             }
             val itemBuilder = EditedMediaItem.Builder(mediaItem)
                 .setEffects(Effects(audioEffects, videoEffects))
-            if (muteOriginalAudio) itemBuilder.setRemoveAudio(true)
+            if (muteOriginalAudio || clipKeys[index] in mutedClipKeys) itemBuilder.setRemoveAudio(true)
             if (speed != 1f) {
                 itemBuilder.setSpeed(object : SpeedProvider {
                     override fun getSpeed(timeUs: Long): Float = speed
