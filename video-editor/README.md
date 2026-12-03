@@ -106,3 +106,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added trim-field focus snapshots so start/end adjustments can be reverted through the timeline Undo history.
 
 - Added a local named-project manager. Project snapshots are stored in app-private preferences and can be reopened or deleted without cloud upload.
+
+- Export now checks that each imported video, background-audio file, and sticker image can still be opened before starting a render, and identifies the missing media category when access has expired.
