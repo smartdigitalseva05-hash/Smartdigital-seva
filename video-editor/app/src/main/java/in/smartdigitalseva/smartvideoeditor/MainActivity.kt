@@ -1004,7 +1004,7 @@ class MainActivity : Activity() {
     }
 
     private fun parseSrtTime(value: String): Long? {
-        val match = Regex("""^(\\d{2}):(\\d{2}):(\\d{2})[,\\.](\\d{1,3})$""").matchEntire(value.trim()) ?: return null
+        val match = Regex("""^(\d{2}):(\d{2}):(\d{2})[,\.](\d{1,3})$""").matchEntire(value.trim()) ?: return null
         val h = match.groupValues[1].toLongOrNull() ?: return null
         val m = match.groupValues[2].toLongOrNull() ?: return null
         val s = match.groupValues[3].toLongOrNull() ?: return null
