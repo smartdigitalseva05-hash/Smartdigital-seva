@@ -86,6 +86,8 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
+    private lateinit var clipAudioGainInput: EditText
+    private val clipAudioGains = mutableMapOf<String, Float>()
     private lateinit var overlayInput: EditText
     private lateinit var overlayOpacityInput: EditText
     private lateinit var contrastInput: EditText
@@ -249,6 +251,22 @@ class MainActivity : Activity() {
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, dp(54), 1f))
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
+        val clipAudioTitle = label("SELECTED CLIP AUDIO LEVEL (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
+        clipAudioGainInput = EditText(this).apply {
+            hint = "1.0 = full clip audio"
+            inputType = 8194
+            setSingleLine(true)
+            setText("1.0")
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFF9AA9BD.toInt())
+        }
+        clipAudioGainInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus && !restoringProject) {
+                saveSelectedTrim()
+                saveProject()
+                status.text = "Selected clip audio level saved."
+            }
+        }
         val resetTrim = actionButton("Reset selected trim") {
             val key = clipKeys.getOrNull(selectedClipIndex)
             if (key == null) {
@@ -507,7 +525,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -748,6 +766,7 @@ class MainActivity : Activity() {
         val endMs = endInput.text.toString().toDoubleOrNull()?.let { (it * 1000.0).roundToLong() }
         if (startMs >= 0) trimStarts[key] = startMs
         if (endMs != null) trimEnds[key] = endMs else trimEnds.remove(key)
+        clipAudioGainInput.text.toString().toFloatOrNull()?.takeIf { it in 0f..1f }?.let { clipAudioGains[key] = it }
     }
 
     private fun loadSelectedTrim() {
@@ -759,6 +778,7 @@ class MainActivity : Activity() {
         }
         startInput.setText(formatSeconds(trimStarts[key] ?: 0L))
         endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
+        clipAudioGainInput.setText((clipAudioGains[key] ?: 1f).toString())
     }
     private fun formatSeconds(milliseconds: Long): String =
         String.format(Locale.US, "%.3f", milliseconds / 1000.0).trimEnd('0').trimEnd('.').ifBlank { "0" }
@@ -813,6 +833,7 @@ class MainActivity : Activity() {
             .putInt("selected", selectedClipIndex)
             .putString("trim_starts", JSONObject(trimStarts as Map<*, *>).toString())
             .putString("trim_ends", JSONObject(trimEnds as Map<*, *>).toString())
+            .putString("clip_audio_gains", JSONObject(clipAudioGains.mapValues { it.value.toDouble() }).toString())
             .apply()
     }
 
@@ -908,6 +929,8 @@ class MainActivity : Activity() {
             starts.keys().forEach { key -> trimStarts[key] = starts.getLong(key) }
             val ends = JSONObject(prefs.getString("trim_ends", "{}") ?: "{}")
             ends.keys().forEach { key -> trimEnds[key] = ends.getLong(key) }
+            val gains = JSONObject(prefs.getString("clip_audio_gains", "{}") ?: "{}")
+            gains.keys().forEach { key -> gains.optDouble(key, 1.0).toFloat().takeIf { it in 0f..1f }?.let { clipAudioGains[key] = it } }
         }
         if (prefs.getInt("trim_unit_version", 1) < 2) {
             trimStarts.keys.toList().forEach { key -> trimStarts[key] = (trimStarts[key] ?: 0L) * 1000L }
@@ -1221,8 +1244,10 @@ class MainActivity : Activity() {
             }
             if (brightness != 0f) videoEffects.add(Brightness(brightness))
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
-            val audioEffects = if (!muteOriginalAudio && originalVolume != 1f) {
-                listOf(GainProcessor(DefaultGainProvider.Builder(originalVolume).build()))
+            val clipGain = clipAudioGains[clipKeys[editedClips.indexOfFirst { it.mediaItem.localConfiguration?.uri == uri }.coerceAtLeast(0)]] ?: 1f
+            val effectiveClipGain = originalVolume * clipGain
+            val audioEffects = if (!muteOriginalAudio && effectiveClipGain != 1f) {
+                listOf(GainProcessor(DefaultGainProvider.Builder(effectiveClipGain).build()))
             } else {
                 emptyList()
             }
