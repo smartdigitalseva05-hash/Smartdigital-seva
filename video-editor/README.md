@@ -113,4 +113,4 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 
 - Named-project saves now ask before replacing an existing project with the same name; deleting a saved project also requires a confirmation step to prevent accidental loss.
 
-- Image/sticker picker supports selecting multiple images in one action. Selected image layers are saved/restored with the project, exported together at alternating corner anchors, and can be cleared as a group. Older single-image project saves are migrated automatically.
+- Image/sticker picker supports selecting multiple images in one action. Selected image layers are saved/restored with the project, exported together, and can be cleared as a group. Each sticker now has independent position (four corners), size (small/medium/large) and opacity (0–100%) settings, persisted by image URI; legacy projects migrate using the previous shared defaults.
