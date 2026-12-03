@@ -211,18 +211,8 @@ class MainActivity : Activity() {
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val split = actionButton("Split at preview position") { splitSelectedClip() }
-        val remove = actionButton("Remove selected clip") {
-            if (selectedClipIndex in videoClips.indices) {
-                saveSelectedTrim()
-                pushHistory()
-                videoClips.removeAt(selectedClipIndex)
-                clipKeys.removeAt(selectedClipIndex)
-                selectedClipIndex = (selectedClipIndex - 1).coerceAtLeast(0)
-                loadSelectedTrim()
-                saveProject()
-                refreshClipList()
-                previewSelectedClip()
-            }
+        val remove = actionButton("Ripple delete selected clip") {
+            rippleDeleteSelectedClip()
         }
         val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         clipToolsRow.addView(actionButton("Duplicate selected") {
@@ -995,6 +985,26 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun rippleDeleteSelectedClip() {
+        if (selectedClipIndex !in videoClips.indices) {
+            toast("Select a clip to ripple-delete.")
+            return
+        }
+        saveSelectedTrim()
+        val removedIndex = selectedClipIndex
+        pushHistory()
+        videoClips.removeAt(removedIndex)
+        clipKeys.removeAt(removedIndex)
+        // Video clips are exported as one sequential sequence; removing this item
+        // closes the gap automatically while preserving the remaining clip order.
+        selectedClipIndex = if (videoClips.isEmpty()) 0 else removedIndex.coerceAtMost(videoClips.lastIndex)
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        if (videoClips.isEmpty()) player?.stop() else previewSelectedClip()
+        status.text = "Ripple delete complete. Following clips shifted left; Undo can restore the removed clip."
+    }
 
     private fun selectClip(delta: Int) {
         if (videoClips.isEmpty()) return        saveSelectedTrim()
