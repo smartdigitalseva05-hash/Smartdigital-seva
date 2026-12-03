@@ -99,6 +99,8 @@ class MainActivity : Activity() {
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
     private lateinit var framePrecisionTitle: TextView
+    private lateinit var frameSnapButton: Button
+    private var frameSnapEnabled = true
     private val frameRateCache = mutableMapOf<String, Double>()
     private lateinit var clipAudioGainInput: EditText
     private val clipAudioGains = mutableMapOf<String, Float>()
@@ -293,6 +295,13 @@ class MainActivity : Activity() {
         frameRow.addView(actionButton("Start +1 frame") { nudgeTrimFrame(true, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         frameRow.addView(actionButton("End −1 frame") { nudgeTrimFrame(false, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         frameRow.addView(actionButton("End +1 frame") { nudgeTrimFrame(false, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        frameSnapButton = actionButton("Frame snap: ON") {
+            frameSnapEnabled = !frameSnapEnabled
+            frameSnapButton.text = if (frameSnapEnabled) "Frame snap: ON" else "Frame snap: OFF"
+            saveSelectedTrim()
+            saveProject()
+            status.text = if (frameSnapEnabled) "Frame snapping enabled: trim points align to source frame boundaries." else "Frame snapping disabled: trim points use millisecond precision."
+        }
         val clipAudioTitle = label("SELECTED CLIP AUDIO LEVEL (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
         clipAudioGainInput = EditText(this).apply {
             hint = "1.0 = full clip audio"
@@ -582,7 +591,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -1098,8 +1107,17 @@ class MainActivity : Activity() {
         val key = clipKeys.getOrNull(selectedClipIndex) ?: return
         val startMs = ((startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0).roundToLong()
         val endMs = endInput.text.toString().toDoubleOrNull()?.let { (it * 1000.0).roundToLong() }
-        if (startMs >= 0) trimStarts[key] = startMs
-        if (endMs != null) trimEnds[key] = endMs else trimEnds.remove(key)
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        val fps = if (frameSnapEnabled && uri != null) sourceFrameRate(uri, key) else null
+        val frameMs = fps?.let { 1000.0 / it }
+        val snappedStart = if (frameMs != null) (startMs / frameMs).roundToLong().times(frameMs).roundToLong() else startMs
+        val snappedEnd = if (endMs != null && frameMs != null) (endMs / frameMs).roundToLong().times(frameMs).roundToLong() else endMs
+        if (snappedStart >= 0) trimStarts[key] = snappedStart
+        if (snappedEnd != null) trimEnds[key] = snappedEnd else trimEnds.remove(key)
+        if (frameSnapEnabled && frameMs != null) {
+            startInput.setText(formatSeconds(snappedStart))
+            endInput.setText(snappedEnd?.let { formatSeconds(it) } ?: "")
+        }
         clipAudioGainInput.text.toString().toFloatOrNull()?.takeIf { it in 0f..1f }?.let { clipAudioGains[key] = it }
     }
 
@@ -1167,6 +1185,7 @@ class MainActivity : Activity() {
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
             .putInt("trim_unit_version", 2)
+            .putBoolean("frame_snap_enabled", frameSnapEnabled)
             .putInt("watermark_position", watermarkPosition)
             .putInt("watermark_color", watermarkColorPreset)
             .putInt("watermark_size", watermarkSizePreset)
@@ -1317,6 +1336,8 @@ class MainActivity : Activity() {
         }
         lastPublishedExport = prefs.getString("last_published_export", null)?.let { Uri.parse(it) }
         shareExportButton.isEnabled = lastPublishedExport != null
+        frameSnapEnabled = prefs.getBoolean("frame_snap_enabled", true)
+        frameSnapButton.text = if (frameSnapEnabled) "Frame snap: ON" else "Frame snap: OFF"
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
