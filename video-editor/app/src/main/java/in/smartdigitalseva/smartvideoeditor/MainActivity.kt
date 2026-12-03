@@ -3,6 +3,8 @@ package com.smartdigitalseva.smartvideoeditor
 import android.app.Activity
 import android.app.AlertDialog
 import android.media.MediaMetadataRetriever
+import android.media.MediaRecorder
+import android.content.pm.PackageManager
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.content.ContentValues
@@ -81,6 +83,10 @@ class MainActivity : Activity() {
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
+    private var voiceRecorder: MediaRecorder? = null
+    private var voiceRecordingFile: File? = null
+    private var isVoiceRecording = false
+    private lateinit var voiceoverButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
     private val extraAudioGains = mutableMapOf<String, Float>()
     private val imageOverlayUris = mutableListOf<Uri>()
@@ -269,6 +275,7 @@ class MainActivity : Activity() {
             status.text = "Background music removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val audioTracksRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        voiceoverButton = actionButton("● Record voice-over") { toggleVoiceoverRecording() }
         audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
@@ -595,7 +602,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -817,6 +824,89 @@ class MainActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, REQUEST_MUSIC)
+    }
+
+    private fun toggleVoiceoverRecording() {
+        if (isVoiceRecording) {
+            stopVoiceoverRecording()
+            return
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQUEST_MICROPHONE)
+            status.text = "Microphone permission is required to record a voice-over."
+            return
+        }
+        startVoiceoverRecording()
+    }
+
+    private fun startVoiceoverRecording() {
+        val file = File(filesDir, "voiceover_" + System.currentTimeMillis() + ".m4a")
+        val recorder = try {
+            @Suppress("DEPRECATION")
+            MediaRecorder().apply {
+                setAudioSource(MediaRecorder.AudioSource.MIC)
+                setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                setAudioEncodingBitRate(128000)
+                setAudioSamplingRate(44100)
+                setOutputFile(file.absolutePath)
+                prepare()
+                start()
+            }
+        } catch (error: Exception) {
+            runCatching { file.delete() }
+            status.text = "Voice-over could not start: " + (error.message ?: "microphone unavailable")
+            toast("Voice-over recording failed to start.")
+            return
+        }
+        voiceRecorder = recorder
+        voiceRecordingFile = file
+        isVoiceRecording = true
+        voiceoverButton.text = "■ Stop voice-over recording"
+        status.text = "Recording voice-over… Speak clearly, then tap Stop."
+    }
+
+    private fun stopVoiceoverRecording() {
+        val recorder = voiceRecorder
+        voiceRecorder = null
+        isVoiceRecording = false
+        voiceoverButton.text = "● Record voice-over"
+        val file = voiceRecordingFile
+        voiceRecordingFile = null
+        val valid = try {
+            recorder?.stop()
+            true
+        } catch (_: RuntimeException) {
+            false
+        } finally {
+            runCatching { recorder?.reset() }
+            runCatching { recorder?.release() }
+        }
+        if (!valid || file == null || !file.exists() || file.length() < 1024L) {
+            file?.let { runCatching { it.delete() } }
+            status.text = "Voice-over was too short or recording failed. Try again."
+            toast("No usable voice-over was saved.")
+            return
+        }
+        val uri = Uri.fromFile(file)
+        if (uri !in extraAudioTracks) {
+            extraAudioTracks.add(uri)
+            extraAudioGains[uri.toString()] = 1f
+        }
+        saveProject()
+        status.text = "Voice-over saved and added as an audio track. It starts at the beginning of the export."
+        toast("Voice-over added to the audio timeline.")
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_MICROPHONE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startVoiceoverRecording()
+            } else {
+                toast("Microphone permission denied. Voice-over recording is unavailable.")
+            }
+        }
     }
 
     private fun openExtraAudioPicker() {
@@ -2013,6 +2103,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(progressTask)
+        if (isVoiceRecording) stopVoiceoverRecording()
         transformer?.cancel()
         player?.release()
         player = null
@@ -2024,5 +2115,6 @@ class MainActivity : Activity() {
         private const val REQUEST_MUSIC = 43
         private const val REQUEST_IMAGE = 44
         private const val REQUEST_AUDIO_TRACKS = 45
+        private const val REQUEST_MICROPHONE = 46
     }
 }
