@@ -1,6 +1,7 @@
 package com.smartdigitalseva.smartvideoeditor
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
@@ -168,6 +169,9 @@ class MainActivity : Activity() {
         val historyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         historyRow.addView(actionButton("Undo") { undoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         historyRow.addView(actionButton("Redo") { redoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val projectRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        projectRow.addView(actionButton("Save named project") { saveNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -503,12 +507,109 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, trimTitle, trimRow, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
+    }
+
+
+    private fun saveNamedProject() {
+        val nameInput = EditText(this).apply {
+            hint = "Project name"
+            setSingleLine(true)
+            setTextColor(0xFF101827.toInt())
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Save project copy")
+            .setMessage("Save the current complete edit as a named project.")
+            .setView(nameInput)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val name = nameInput.text.toString().trim().take(48)
+                if (name.isBlank()) {
+                    toast("Enter a project name.")
+                    return@setPositiveButton
+                }
+                saveSelectedTrim()
+                saveProject()
+                val prefs = getSharedPreferences("video_editor_project", MODE_PRIVATE)
+                val snapshot = JSONObject()
+                prefs.all.forEach { (key, value) ->
+                    when (value) {
+                        is String -> snapshot.put(key, value)
+                        is Int -> snapshot.put(key, value)
+                        is Long -> snapshot.put(key, value)
+                        is Float -> snapshot.put(key, value.toDouble())
+                        is Boolean -> snapshot.put(key, value)
+                    }
+                }
+                val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+                val projects = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+                projects.add(name)
+                library.edit().putStringSet("names", projects).putString("project_$name", snapshot.toString()).apply()
+                toast("Project '$name' saved.")
+            }
+            .show()
+    }
+
+    private fun openNamedProject() {
+        val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+        val names = library.getStringSet("names", emptySet())?.toList()?.sorted().orEmpty()
+        if (names.isEmpty()) {
+            toast("No named projects saved yet.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Open saved project")
+            .setItems(names.toTypedArray()) { _, which ->
+                val name = names[which]
+                val raw = library.getString("project_$name", null)
+                if (raw.isNullOrBlank()) {
+                    toast("Saved project data is unavailable.")
+                    return@setItems
+                }
+                try {
+                    val snapshot = JSONObject(raw)
+                    val editor = getSharedPreferences("video_editor_project", MODE_PRIVATE).edit().clear()
+                    val keys = snapshot.keys()
+                    while (keys.hasNext()) {
+                        val key = keys.next()
+                        when (val value = snapshot.get(key)) {
+                            is String -> editor.putString(key, value)
+                            is Int -> editor.putInt(key, value)
+                            is Long -> editor.putLong(key, value)
+                            is Double -> editor.putFloat(key, value.toFloat())
+                            is Boolean -> editor.putBoolean(key, value)
+                        }
+                    }
+                    editor.apply()
+                    recreate()
+                } catch (_: Exception) {
+                    toast("Could not open this saved project.")
+                }
+            }
+            .setNegativeButton("Close", null)
+            .setNeutralButton("Delete saved project") { _, _ -> deleteNamedProject(names) }
+            .show()
+    }
+
+    private fun deleteNamedProject(names: List<String>) {
+        if (names.isEmpty()) return
+        AlertDialog.Builder(this)
+            .setTitle("Delete a saved project")
+            .setItems(names.toTypedArray()) { _, which ->
+                val name = names[which]
+                val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+                val updated = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+                updated.remove(name)
+                library.edit().putStringSet("names", updated).remove("project_$name").apply()
+                toast("Saved project '$name' deleted.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun label(textValue: String, size: Float, color: Int) = TextView(this).apply {
