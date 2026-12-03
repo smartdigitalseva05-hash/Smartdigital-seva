@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
+    private val extraAudioTracks = mutableListOf<Uri>()
     private val imageOverlayUris = mutableListOf<Uri>()
     private data class StickerSettings(var position: Int = 3, var size: Int = 1, var opacity: Float = 0.9f)
     private val stickerSettings = mutableMapOf<String, StickerSettings>()
@@ -238,6 +239,9 @@ class MainActivity : Activity() {
             saveProject()
             status.text = "Background music removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val audioTracksRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
@@ -546,7 +550,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -770,6 +774,30 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_MUSIC)
     }
 
+    private fun openExtraAudioPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "audio/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_AUDIO_TRACKS)
+    }
+
+    private fun manageExtraAudioTracks() {
+        if (extraAudioTracks.isEmpty()) { toast("No extra audio tracks added yet."); return }
+        val labels = extraAudioTracks.mapIndexed { index, uri -> "Track ${index + 1} • ${uri.lastPathSegment ?: "Audio"}" }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Remove an audio / SFX track").setItems(labels) { dialog, which ->
+            if (which in extraAudioTracks.indices) {
+                extraAudioTracks.removeAt(which)
+                saveProject()
+                status.text = "Audio track removed. ${extraAudioTracks.size} extra track(s) remain."
+            }
+            dialog.dismiss()
+        }.setNegativeButton("Close", null).show()
+    }
+
     @Deprecated("Deprecated by Android; kept for compatibility with the minimum SDK")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -823,12 +851,23 @@ class MainActivity : Activity() {
             REQUEST_MUSIC -> {
                 backgroundMusic = data.data
                 backgroundMusic?.let {
-                    try {
-                        contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    } catch (_: SecurityException) { }
+                    try { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    catch (_: SecurityException) { }
                 }
                 saveProject()
                 status.text = "Background music selected. It will loop to match the video duration."
+            }
+            REQUEST_AUDIO_TRACKS -> {
+                val selected = mutableListOf<Uri>()
+                data.clipData?.let { clips -> for (index in 0 until clips.itemCount) selected.add(clips.getItemAt(index).uri) }
+                    ?: data.data?.let { selected.add(it) }
+                selected.forEach { uri ->
+                    try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                    catch (_: SecurityException) { }
+                    if (uri !in extraAudioTracks) extraAudioTracks.add(uri)
+                }
+                saveProject()
+                status.text = "${extraAudioTracks.size} extra audio / SFX track(s) saved. All tracks are mixed into MP4 export."
             }
         }
     }
@@ -943,6 +982,7 @@ class MainActivity : Activity() {
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
+            .putString("extra_audio_tracks", extraAudioTracks.joinToString("\\n") { it.toString() })
             .putString("image_overlays", imageOverlayUris.joinToString("\n") { it.toString() })
             .putString("image_overlay_settings", JSONObject(stickerSettings.mapValues { (_, v) -> JSONObject().put("position", v.position).put("size", v.size).put("opacity", v.opacity.toDouble()) }).toString())
             .putString("image_overlay", imageOverlayUris.firstOrNull()?.toString())
@@ -985,6 +1025,8 @@ class MainActivity : Activity() {
         }
         val savedClipKeys = prefs.getString("clip_keys", null)?.lineSequence()?.filter { it.isNotBlank() }?.toList()
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
+        extraAudioTracks.clear()
+        prefs.getString("extra_audio_tracks", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw -> runCatching { extraAudioTracks.add(Uri.parse(raw)) } }
         imageOverlayUris.clear()
         val savedImageUris = prefs.getString("image_overlays", null)
         if (!savedImageUris.isNullOrBlank()) {
@@ -1240,6 +1282,10 @@ class MainActivity : Activity() {
             toast("Cannot access the selected music. Re-import the audio file.")
             return
         }
+        if (extraAudioTracks.any { !canReadMediaUri(it) }) {
+            toast("Cannot access an audio / SFX track. Re-import the missing track.")
+            return
+        }
         val unreadableImage = imageOverlayUris.indexOfFirst { !canReadMediaUri(it) }
         if (unreadableImage >= 0) {
             toast("Cannot access sticker image ${unreadableImage + 1}. Re-select that image.")
@@ -1425,21 +1471,24 @@ class MainActivity : Activity() {
         }
         val videoSequence = EditedMediaItemSequence.withAudioAndVideoFrom(editedClips)
         val musicUri = backgroundMusic
-        val composition = if (musicUri != null) {
+        val compositionSequences = mutableListOf(videoSequence)
+        if (musicUri != null) {
             val musicGain = DefaultGainProvider.Builder(musicVolume)
                 .addFadeAt(0L, 1_000_000L, DefaultGainProvider.FADE_IN_LINEAR)
                 .build()
             val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
                 .setEffects(Effects(listOf(GainProcessor(musicGain)), emptyList()))
                 .build()
-            val musicSequence = EditedMediaItemSequence.withAudioFrom(listOf(musicItem))
-                .buildUpon()
-                .setIsLooping(true)
-                .build()
-            Composition.Builder(listOf(videoSequence, musicSequence)).build()
-        } else {
-            Composition.Builder(listOf(videoSequence)).build()
+            compositionSequences.add(EditedMediaItemSequence.withAudioFrom(listOf(musicItem)).buildUpon().setIsLooping(true).build())
         }
+        extraAudioTracks.forEach { trackUri ->
+            val trackGain = DefaultGainProvider.Builder(musicVolume).build()
+            val trackItem = EditedMediaItem.Builder(MediaItem.fromUri(trackUri))
+                .setEffects(Effects(listOf(GainProcessor(trackGain)), emptyList()))
+                .build()
+            compositionSequences.add(EditedMediaItemSequence.withAudioFrom(listOf(trackItem)).buildUpon().setIsLooping(true).build())
+        }
+        val composition = Composition.Builder(compositionSequences).build()
 
         val folder = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
         if (!folder.exists() && !folder.mkdirs()) {
@@ -1599,5 +1648,6 @@ class MainActivity : Activity() {
         private const val REQUEST_VIDEOS = 42
         private const val REQUEST_MUSIC = 43
         private const val REQUEST_IMAGE = 44
+        private const val REQUEST_AUDIO_TRACKS = 45
     }
 }
