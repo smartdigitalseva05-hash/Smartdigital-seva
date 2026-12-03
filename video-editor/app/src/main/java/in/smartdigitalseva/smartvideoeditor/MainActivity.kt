@@ -1526,7 +1526,9 @@ class MainActivity : Activity() {
         }
         extraAudioTracks.forEach { trackUri ->
             val trackVolume = (extraAudioGains[trackUri.toString()] ?: 1f) * musicVolume
-            val trackGain = DefaultGainProvider.Builder(trackVolume.coerceIn(0f, 1f)).build()
+            val trackGain = DefaultGainProvider.Builder(trackVolume.coerceIn(0f, 1f))
+                .addFadeAt(0L, 500_000L, DefaultGainProvider.FADE_IN_LINEAR)
+                .build()
             val trackItem = EditedMediaItem.Builder(MediaItem.fromUri(trackUri))
                 .setEffects(Effects(listOf(GainProcessor(trackGain)), emptyList()))
                 .build()
