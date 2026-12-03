@@ -497,8 +497,7 @@ class MainActivity : Activity() {
                 else -> 0
             }
             resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
-            saveProject()
-        }
+            saveProject()        }
         aspectRatioButton = actionButton("Aspect ratio: Original") {
             exportAspect = (exportAspect + 1) % 4
             aspectRatioButton.text = when (exportAspect) {
@@ -525,7 +524,8 @@ class MainActivity : Activity() {
         }
         val speedTitle = label("CLIP SPEED (0.25x TO 4x)", 14f, 0xFFFFFFFF.toInt())
         speedInput = EditText(this).apply {
-            hint = "1.0 = normal speed"            inputType = 8194
+            hint = "1.0 = normal speed"
+            inputType = 8194
             setSingleLine(true)
             setText("1.0")
             setTextColor(0xFFFFFFFF.toInt())
@@ -997,8 +997,7 @@ class MainActivity : Activity() {
 
 
     private fun selectClip(delta: Int) {
-        if (videoClips.isEmpty()) return
-        saveSelectedTrim()
+        if (videoClips.isEmpty()) return        saveSelectedTrim()
         selectedClipIndex = (selectedClipIndex + delta).coerceIn(0, videoClips.lastIndex)
         loadSelectedTrim()
         saveProject()
@@ -1051,7 +1050,8 @@ class MainActivity : Activity() {
         val key = clipKeys.getOrNull(selectedClipIndex)
         if (key == null) {
             startInput.setText("0")
-            endInput.setText("")            return
+            endInput.setText("")
+            return
         }
         startInput.setText(formatSeconds(trimStarts[key] ?: 0L))
         endInput.setText(trimEnds[key]?.let { formatSeconds(it) } ?: "")
@@ -1497,8 +1497,7 @@ class MainActivity : Activity() {
             if (rotationDegrees != 0f) {
                 videoEffects.add(ScaleAndRotateTransformation.Builder().setRotationDegrees(rotationDegrees).build())
             }
-            when (cropLevel) {
-                1 -> videoEffects.add(Crop(-0.9f, 0.9f, -0.9f, 0.9f))
+            when (cropLevel) {                1 -> videoEffects.add(Crop(-0.9f, 0.9f, -0.9f, 0.9f))
                 2 -> videoEffects.add(Crop(-0.75f, 0.75f, -0.75f, 0.75f))
             }
             if (exportHeight > 0) videoEffects.add(Presentation.createForHeight(exportHeight))
