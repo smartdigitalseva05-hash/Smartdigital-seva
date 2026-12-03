@@ -1110,6 +1110,11 @@ class MainActivity : Activity() {
             toast("Speed must be between 0.25x and 4x.")
             return
         }
+        val invalidClipGain = clipAudioGainInput.text.toString().toFloatOrNull()?.let { it !in 0f..1f } ?: true
+        if (invalidClipGain || clipAudioGains.values.any { it !in 0f..1f }) {
+            toast("Each clip audio level must be between 0.0 and 1.0.")
+            return
+        }
         val originalVolume = originalVolumeInput.text.toString().toFloatOrNull()
         val musicVolume = musicVolumeInput.text.toString().toFloatOrNull()
         if (originalVolume == null || originalVolume !in 0f..1f || musicVolume == null || musicVolume !in 0f..1f) {
@@ -1244,7 +1249,7 @@ class MainActivity : Activity() {
             }
             if (brightness != 0f) videoEffects.add(Brightness(brightness))
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
-            val clipGain = clipAudioGains[clipKeys[editedClips.indexOfFirst { it.mediaItem.localConfiguration?.uri == uri }.coerceAtLeast(0)]] ?: 1f
+            val clipGain = clipAudioGains[clipKeys[index]] ?: 1f
             val effectiveClipGain = originalVolume * clipGain
             val audioEffects = if (!muteOriginalAudio && effectiveClipGain != 1f) {
                 listOf(GainProcessor(DefaultGainProvider.Builder(effectiveClipGain).build()))
