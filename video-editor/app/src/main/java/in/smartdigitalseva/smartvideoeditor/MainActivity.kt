@@ -2,6 +2,7 @@ package com.smartdigitalseva.smartvideoeditor
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.media.MediaMetadataRetriever
 import android.content.ContentValues
 import android.content.ClipData
 import android.content.Intent
@@ -1307,6 +1308,19 @@ class MainActivity : Activity() {
     }
 
 
+    private fun getAudioDurationUs(uri: Uri): Long = runCatching {
+        val retriever = android.media.MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(this, uri)
+            val durationMs = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+            )?.toLongOrNull() ?: 0L
+            durationMs.coerceAtLeast(0L) * 1_000L
+        } finally {
+            retriever.release()
+        }
+    }.getOrDefault(0L)
+
     private fun canReadMediaUri(uri: Uri): Boolean = runCatching {
         contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
     }.getOrDefault(false)
@@ -1516,9 +1530,17 @@ class MainActivity : Activity() {
         val musicUri = backgroundMusic
         val compositionSequences = mutableListOf(videoSequence)
         if (musicUri != null) {
-            val musicGain = DefaultGainProvider.Builder(musicVolume)
+            val musicDurationUs = getAudioDurationUs(musicUri)
+            val musicGainBuilder = DefaultGainProvider.Builder(musicVolume)
                 .addFadeAt(0L, 1_000_000L, DefaultGainProvider.FADE_IN_LINEAR)
-                .build()
+            if (musicDurationUs > 0L) {
+                musicGainBuilder.addFadeAt(
+                    (musicDurationUs - 1_000_000L).coerceAtLeast(0L),
+                    musicDurationUs,
+                    DefaultGainProvider.FADE_OUT_LINEAR
+                )
+            }
+            val musicGain = musicGainBuilder.build()
             val musicItem = EditedMediaItem.Builder(MediaItem.fromUri(musicUri))
                 .setEffects(Effects(listOf(GainProcessor(musicGain)), emptyList()))
                 .build()
@@ -1526,9 +1548,17 @@ class MainActivity : Activity() {
         }
         extraAudioTracks.forEach { trackUri ->
             val trackVolume = (extraAudioGains[trackUri.toString()] ?: 1f) * musicVolume
-            val trackGain = DefaultGainProvider.Builder(trackVolume.coerceIn(0f, 1f))
+            val trackDurationUs = getAudioDurationUs(trackUri)
+            val trackGainBuilder = DefaultGainProvider.Builder(trackVolume.coerceIn(0f, 1f))
                 .addFadeAt(0L, 500_000L, DefaultGainProvider.FADE_IN_LINEAR)
-                .build()
+            if (trackDurationUs > 0L) {
+                trackGainBuilder.addFadeAt(
+                    (trackDurationUs - 1_000_000L).coerceAtLeast(0L),
+                    trackDurationUs,
+                    DefaultGainProvider.FADE_OUT_LINEAR
+                )
+            }
+            val trackGain = trackGainBuilder.build()
             val trackItem = EditedMediaItem.Builder(MediaItem.fromUri(trackUri))
                 .setEffects(Effects(listOf(GainProcessor(trackGain)), emptyList()))
                 .build()
