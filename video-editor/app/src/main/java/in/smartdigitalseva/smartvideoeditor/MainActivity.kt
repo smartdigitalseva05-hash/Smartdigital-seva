@@ -9,6 +9,7 @@ import android.content.ContentValues
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -503,10 +504,13 @@ class MainActivity : Activity() {
                 0 -> 480
                 480 -> 720
                 720 -> 1080
+                1080 -> 1440
+                1440 -> 2160
                 else -> 0
             }
             resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
             saveProject()        }
+        val thumbnailButton = actionButton("Create thumbnail from selected clip") { createThumbnailFromSelectedClip() }
         aspectRatioButton = actionButton("Aspect ratio: Original") {
             exportAspect = (exportAspect + 1) % 4
             aspectRatioButton.text = when (exportAspect) {
@@ -593,7 +597,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -1343,7 +1347,7 @@ class MainActivity : Activity() {
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
         originalVolumeInput.setText(prefs.getString("original_volume", "1.0"))
         musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
-        exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080) } ?: 0
+        exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080, 1440, 2160) } ?: 0
         resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
         exportAspect = prefs.getInt("export_aspect", 0).takeIf { it in 0..3 } ?: 0
         aspectRatioButton.text = when (exportAspect) {
@@ -1900,6 +1904,64 @@ class MainActivity : Activity() {
         cancelExportButton.isEnabled = false
         status.text = "Cancelling export…"
         active.cancel()
+    }
+
+    private fun createThumbnailFromSelectedClip() {
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (uri == null || key == null) {
+            toast("Select a video clip first.")
+            return
+        }
+        status.text = "Creating thumbnail from selected video frame…"
+        val trimStartUs = (trimStarts[key] ?: 0L) * 1_000L
+        val playheadUs = (player?.currentPosition ?: 0L).coerceAtLeast(0L) * 1_000L
+        val captureTimeUs = if (playheadUs > 0L) playheadUs + trimStartUs else trimStartUs
+        val bitmap = runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(this, uri)
+                retriever.getFrameAtTime(captureTimeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+            } finally {
+                retriever.release()
+            }
+        }.getOrNull()
+        if (bitmap == null) {
+            status.text = "Thumbnail could not be created. Try another video or frame."
+            toast("Could not read a frame from this video.")
+            return
+        }
+        var savedUri: Uri? = null
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "SmartVideoThumbnail_" + System.currentTimeMillis() + ".jpg")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/SmartVideoEditor")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+            }
+            savedUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                ?: throw IllegalStateException("Cannot create image entry")
+            val output = contentResolver.openOutputStream(savedUri!!)
+                ?: throw IllegalStateException("Cannot open thumbnail output")
+            val compressed = output.use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+            if (!compressed) throw IllegalStateException("JPEG compression failed")
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val ready = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
+                if (contentResolver.update(savedUri!!, ready, null, null) <= 0) {
+                    throw IllegalStateException("Cannot publish thumbnail")
+                }
+            }
+            status.text = "Thumbnail saved in Pictures/SmartVideoEditor."
+            toast("Thumbnail saved successfully.")
+        } catch (error: Exception) {
+            savedUri?.let { runCatching { contentResolver.delete(it, null, null) } }
+            status.text = "Thumbnail save failed: " + (error.message ?: "unknown error")
+            toast("Could not save thumbnail.")
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     private fun shareLastExport() {
