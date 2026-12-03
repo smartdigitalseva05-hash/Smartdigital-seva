@@ -77,6 +77,7 @@ class MainActivity : Activity() {
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
     private val extraAudioTracks = mutableListOf<Uri>()
+    private val extraAudioGains = mutableMapOf<String, Float>()
     private val imageOverlayUris = mutableListOf<Uri>()
     private data class StickerSettings(var position: Int = 3, var size: Int = 1, var opacity: Float = 0.9f)
     private val stickerSettings = mutableMapOf<String, StickerSettings>()
@@ -787,15 +788,48 @@ class MainActivity : Activity() {
 
     private fun manageExtraAudioTracks() {
         if (extraAudioTracks.isEmpty()) { toast("No extra audio tracks added yet."); return }
-        val labels = extraAudioTracks.mapIndexed { index, uri -> "Track ${index + 1} • ${uri.lastPathSegment ?: "Audio"}" }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Remove an audio / SFX track").setItems(labels) { dialog, which ->
-            if (which in extraAudioTracks.indices) {
-                extraAudioTracks.removeAt(which)
-                saveProject()
-                status.text = "Audio track removed. ${extraAudioTracks.size} extra track(s) remain."
-            }
-            dialog.dismiss()
-        }.setNegativeButton("Close", null).show()
+        val labels = extraAudioTracks.mapIndexed { index, uri ->
+            val gain = extraAudioGains[uri.toString()] ?: 1f
+            "Track ${index + 1} • ${uri.lastPathSegment ?: "Audio"} • ${(gain * 100).toInt()}%"
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle("Audio / SFX track settings")
+            .setItems(labels) { dialog, which ->
+                if (which in extraAudioTracks.indices) {
+                    val uri = extraAudioTracks[which]
+                    val options = arrayOf("Set track volume", "Remove this track")
+                    AlertDialog.Builder(this).setTitle("Track ${which + 1}")
+                        .setItems(options) { _, action ->
+                            if (action == 0) {
+                                val input = EditText(this).apply {
+                                    hint = "Volume 0.0 to 1.0"
+                                    inputType = 8194
+                                    setSingleLine(true)
+                                    setText((extraAudioGains[uri.toString()] ?: 1f).toString())
+                                }
+                                AlertDialog.Builder(this).setTitle("Track volume")
+                                    .setMessage("0.0 = mute, 1.0 = full volume")
+                                    .setView(input)
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Save") { _, _ ->
+                                        val gain = input.text.toString().toFloatOrNull()
+                                        if (gain == null || gain !in 0f..1f) {
+                                            toast("Enter a volume from 0.0 to 1.0.")
+                                        } else {
+                                            extraAudioGains[uri.toString()] = gain
+                                            saveProject()
+                                            status.text = "Track ${which + 1} volume saved: ${(gain * 100).toInt()}%."
+                                        }
+                                    }.show()
+                            } else {
+                                extraAudioTracks.remove(uri)
+                                extraAudioGains.remove(uri.toString())
+                                saveProject()
+                                status.text = "Audio track removed. ${extraAudioTracks.size} extra track(s) remain."
+                            }
+                        }.setNegativeButton("Cancel", null).show()
+                }
+                dialog.dismiss()
+            }.setNegativeButton("Close", null).show()
     }
 
     @Deprecated("Deprecated by Android; kept for compatibility with the minimum SDK")
@@ -983,6 +1017,7 @@ class MainActivity : Activity() {
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
             .putString("extra_audio_tracks", extraAudioTracks.joinToString("\n") { it.toString() })
+            .putString("extra_audio_gains", JSONObject(extraAudioGains.mapValues { it.value.toDouble() }).toString())
             .putString("image_overlays", imageOverlayUris.joinToString("\n") { it.toString() })
             .putString("image_overlay_settings", JSONObject(stickerSettings.mapValues { (_, v) -> JSONObject().put("position", v.position).put("size", v.size).put("opacity", v.opacity.toDouble()) }).toString())
             .putString("image_overlay", imageOverlayUris.firstOrNull()?.toString())
@@ -1027,6 +1062,14 @@ class MainActivity : Activity() {
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         extraAudioTracks.clear()
         prefs.getString("extra_audio_tracks", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw -> runCatching { extraAudioTracks.add(Uri.parse(raw)) } }
+        extraAudioGains.clear()
+        runCatching {
+            val savedGains = JSONObject(prefs.getString("extra_audio_gains", "{}") ?: "{}")
+            extraAudioTracks.forEach { uri ->
+                val gain = savedGains.optDouble(uri.toString(), 1.0).toFloat()
+                extraAudioGains[uri.toString()] = gain.takeIf { it.isFinite() && it in 0f..1f } ?: 1f
+            }
+        }
         imageOverlayUris.clear()
         val savedImageUris = prefs.getString("image_overlays", null)
         if (!savedImageUris.isNullOrBlank()) {
@@ -1482,7 +1525,8 @@ class MainActivity : Activity() {
             compositionSequences.add(EditedMediaItemSequence.withAudioFrom(listOf(musicItem)).buildUpon().setIsLooping(true).build())
         }
         extraAudioTracks.forEach { trackUri ->
-            val trackGain = DefaultGainProvider.Builder(musicVolume).build()
+            val trackVolume = (extraAudioGains[trackUri.toString()] ?: 1f) * musicVolume
+            val trackGain = DefaultGainProvider.Builder(trackVolume.coerceIn(0f, 1f)).build()
             val trackItem = EditedMediaItem.Builder(MediaItem.fromUri(trackUri))
                 .setEffects(Effects(listOf(GainProcessor(trackGain)), emptyList()))
                 .build()
