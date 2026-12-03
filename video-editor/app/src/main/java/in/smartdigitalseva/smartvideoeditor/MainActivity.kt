@@ -556,6 +556,7 @@ class MainActivity : Activity() {
             }
             resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
             saveProject()        }
+        val exportPresetButton = actionButton("Quick export presets") { chooseExportPreset() }
         val thumbnailButton = actionButton("Create thumbnail from selected clip") { createThumbnailFromSelectedClip() }
         aspectRatioButton = actionButton("Aspect ratio: Original") {
             exportAspect = (exportAspect + 1) % 4
@@ -654,12 +655,44 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, exportPresetButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
     }
 
+
+    private fun chooseExportPreset() {
+        val presets = arrayOf(
+            "Draft • 480p • Source frame rate",
+            "Standard • 720p • 30 FPS",
+            "High quality • 1080p • 30 FPS",
+            "Ultra HD • 2160p • 60 FPS (source-limited)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Quick export preset")
+            .setItems(presets) { _, which ->
+                val settings = when (which) {
+                    0 -> Pair(480, 0)
+                    1 -> Pair(720, 30)
+                    2 -> Pair(1080, 30)
+                    else -> Pair(2160, 60)
+                }
+                exportHeight = settings.first
+                exportFrameRate = settings.second
+                resolutionButton.text = "Export resolution: " + exportHeight + "p"
+                frameRateButton.text = if (exportFrameRate == 0) {
+                    "Export frame rate: Source"
+                } else {
+                    "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
+                }
+                saveProject()
+                status.text = presets[which] + " preset applied. Aspect ratio and other edits were kept."
+                toast("Export preset applied.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
     private fun resetVisualAdjustments() {
         restoringProject = true
