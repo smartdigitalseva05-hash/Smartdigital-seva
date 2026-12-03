@@ -112,3 +112,5 @@ Minimum Android 6.0 (API 23). Codec support, performance, export resolution, HDR
 - Added independent per-clip original-audio level control (0–100%), persisted per clip and combined with the project-wide original-audio volume during export.
 
 - Named-project saves now ask before replacing an existing project with the same name; deleting a saved project also requires a confirmation step to prevent accidental loss.
+
+- Image/sticker picker supports selecting multiple images in one action. Selected image layers are saved/restored with the project, exported together at alternating corner anchors, and can be cleared as a group. Older single-image project saves are migrated automatically.
