@@ -48,7 +48,6 @@ import androidx.media3.effect.Brightness
 import androidx.media3.effect.GaussianBlur
 import androidx.media3.effect.HslAdjustment
 import androidx.media3.effect.StaticOverlaySettings
-import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
@@ -76,7 +75,7 @@ import org.json.JSONObject
 @UnstableApi
 class MainActivity : Activity() {
     private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
-    private data class CaptionSegment(val text: String, val startUs: Long, val endUs: Long)
+    private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
     private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings) : TextOverlay() {
         override fun getText(presentationTimeUs: Long): SpannableString {
             val caption = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }?.text.orEmpty()
@@ -87,7 +86,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        override fun getOverlaySettings(presentationTimeUs: Long): OverlaySettings = settings
+        override fun getOverlaySettings(presentationTimeUs: Long): StaticOverlaySettings = settings
     }
     private val videoClips = mutableListOf<Uri>()
     private val clipKeys = mutableListOf<String>()
@@ -935,12 +934,14 @@ class MainActivity : Activity() {
     }
 
     private fun addTimedCaption() {
+        val selectedKey = clipKeys.getOrNull(selectedClipIndex)
+        if (selectedKey == null) { toast("Select a video clip before adding a subtitle."); return }
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
         val captionText = EditText(this).apply { hint = "Subtitle text"; setTextColor(0xFF101827.toInt()) }
         val startSeconds = EditText(this).apply { hint = "Start time (seconds)"; setText("0"); inputType = 8194; setTextColor(0xFF101827.toInt()) }
         val endSeconds = EditText(this).apply { hint = "End time (seconds)"; setText("5"); inputType = 8194; setTextColor(0xFF101827.toInt()) }
         panel.addView(captionText); panel.addView(startSeconds); panel.addView(endSeconds)
-        AlertDialog.Builder(this).setTitle("Add timed subtitle").setView(panel).setNegativeButton("Cancel", null)
+        AlertDialog.Builder(this).setTitle("Add subtitle • Clip ${selectedClipIndex + 1}").setMessage("Start and end times are relative to this selected clip.").setView(panel).setNegativeButton("Cancel", null)
             .setPositiveButton("Add") { _, _ ->
                 val textValue = captionText.text.toString().trim()
                 val start = startSeconds.text.toString().toDoubleOrNull()
@@ -948,7 +949,7 @@ class MainActivity : Activity() {
                 if (textValue.isBlank() || start == null || end == null || start < 0.0 || end <= start || end > 86400.0) {
                     toast("Enter subtitle text and a valid start/end time."); return@setPositiveButton
                 }
-                timedCaptions.add(CaptionSegment(textValue, (start * 1_000_000).toLong(), (end * 1_000_000).toLong()))
+                timedCaptions.add(CaptionSegment(selectedKey, textValue, (start * 1_000_000).toLong(), (end * 1_000_000).toLong()))
                 timedCaptions.sortBy { it.startUs }
                 saveProject()
                 toast("Timed subtitle added for export.")
@@ -958,7 +959,7 @@ class MainActivity : Activity() {
     private fun manageTimedCaptions() {
         if (timedCaptions.isEmpty()) { toast("No timed subtitles yet."); return }
         val entries = timedCaptions.mapIndexed { index, item ->
-            (index + 1).toString() + ". " + (item.startUs / 1_000_000.0) + "s–" + (item.endUs / 1_000_000.0) + "s • " + item.text
+            "Clip " + ((clipKeys.indexOf(item.clipKey) + 1).coerceAtLeast(1)) + " • " + (item.startUs / 1_000_000.0) + "s–" + (item.endUs / 1_000_000.0) + "s • " + item.text
         }.toTypedArray()
         AlertDialog.Builder(this).setTitle("Timed subtitles • tap to remove").setItems(entries) { _, which ->
             if (which in timedCaptions.indices) { timedCaptions.removeAt(which); saveProject(); toast("Subtitle removed.") }
@@ -1332,7 +1333,7 @@ class MainActivity : Activity() {
             .putString("music_volume", musicVolumeInput.text.toString())
             .putInt("export_height", exportHeight)
             .putInt("export_frame_rate", exportFrameRate)
-            .putString("timed_captions", org.json.JSONArray().apply { timedCaptions.forEach { put(JSONObject().put("text", it.text).put("start_us", it.startUs).put("end_us", it.endUs)) } }.toString())
+            .putString("timed_captions", org.json.JSONArray().apply { timedCaptions.forEach { put(JSONObject().put("clip_key", it.clipKey).put("text", it.text).put("start_us", it.startUs).put("end_us", it.endUs)) } }.toString())
             .putInt("export_aspect", exportAspect)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
@@ -1505,7 +1506,8 @@ class MainActivity : Activity() {
                 val textValue = item.optString("text", "").trim()
                 val start = item.optLong("start_us", -1L)
                 val end = item.optLong("end_us", -1L)
-                if (textValue.isNotBlank() && start >= 0L && end > start) timedCaptions.add(CaptionSegment(textValue, start, end))
+                val clipKey = item.optString("clip_key", clipKeys.firstOrNull().orEmpty())
+                if (clipKey in clipKeys && textValue.isNotBlank() && start >= 0L && end > start) timedCaptions.add(CaptionSegment(clipKey, textValue, start, end))
             }
         }
         exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080, 1440, 2160) } ?: 0
@@ -1895,9 +1897,10 @@ class MainActivity : Activity() {
                 }
                 overlays.add(TextOverlay.createStaticTextOverlay(styledText, textSettings))
             }
-            if (timedCaptions.isNotEmpty()) {
+            val clipCaptions = timedCaptions.filter { it.clipKey == clipKeys[index] }
+            if (clipCaptions.isNotEmpty()) {
                 val captionSettings = StaticOverlaySettings.Builder().setBackgroundFrameAnchor(0f, -0.82f).setOverlayFrameAnchor(0f, -1f).build()
-                overlays.add(TimedCaptionOverlay(timedCaptions.toList(), captionSettings))
+                overlays.add(TimedCaptionOverlay(clipCaptions, captionSettings))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
