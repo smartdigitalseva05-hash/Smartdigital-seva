@@ -551,26 +551,42 @@ class MainActivity : Activity() {
                     toast("Enter a project name.")
                     return@setPositiveButton
                 }
-                saveSelectedTrim()
-                saveProject()
-                val prefs = getSharedPreferences("video_editor_project", MODE_PRIVATE)
-                val snapshot = JSONObject()
-                prefs.all.forEach { (key, value) ->
-                    when (value) {
-                        is String -> snapshot.put(key, value)
-                        is Int -> snapshot.put(key, value)
-                        is Long -> snapshot.put(key, value)
-                        is Float -> snapshot.put(key, value.toDouble())
-                        is Boolean -> snapshot.put(key, value)
-                    }
-                }
                 val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
                 val projects = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
-                projects.add(name)
-                library.edit().putStringSet("names", projects).putString("project_$name", snapshot.toString()).apply()
-                toast("Project '$name' saved.")
+                if (name in projects) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Replace saved project?")
+                        .setMessage("A project named '$name' already exists. Replace its saved contents?")
+                        .setNegativeButton("Keep existing", null)
+                        .setPositiveButton("Replace") { _, _ -> persistNamedProject(name, projects) }
+                        .show()
+                } else {
+                    persistNamedProject(name, projects)
+                }
             }
             .show()
+    }
+
+    private fun persistNamedProject(name: String, projects: MutableSet<String>) {
+        saveSelectedTrim()
+        saveProject()
+        val prefs = getSharedPreferences("video_editor_project", MODE_PRIVATE)
+        val snapshot = JSONObject()
+        prefs.all.forEach { (key, value) ->
+            when (value) {
+                is String -> snapshot.put(key, value)
+                is Int -> snapshot.put(key, value)
+                is Long -> snapshot.put(key, value)
+                is Float -> snapshot.put(key, value.toDouble())
+                is Boolean -> snapshot.put(key, value)
+            }
+        }
+        projects.add(name)
+        getSharedPreferences("video_editor_named_projects", MODE_PRIVATE).edit()
+            .putStringSet("names", projects)
+            .putString("project_$name", snapshot.toString())
+            .apply()
+        toast("Project '$name' saved.")
     }
 
     private fun openNamedProject() {
@@ -620,11 +636,18 @@ class MainActivity : Activity() {
             .setTitle("Delete a saved project")
             .setItems(names.toTypedArray()) { _, which ->
                 val name = names[which]
-                val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
-                val updated = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
-                updated.remove(name)
-                library.edit().putStringSet("names", updated).remove("project_$name").apply()
-                toast("Saved project '$name' deleted.")
+                AlertDialog.Builder(this)
+                    .setTitle("Delete '$name'?")
+                    .setMessage("This permanently removes this saved project from this device.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete") { _, _ ->
+                        val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+                        val updated = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        updated.remove(name)
+                        library.edit().putStringSet("names", updated).remove("project_$name").apply()
+                        toast("Saved project '$name' deleted.")
+                    }
+                    .show()
             }
             .setNegativeButton("Cancel", null)
             .show()
