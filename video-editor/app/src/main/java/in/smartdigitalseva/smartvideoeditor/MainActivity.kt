@@ -982,7 +982,7 @@ class MainActivity : Activity() {
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("clip_keys", clipKeys.joinToString("\n"))
             .putString("music", backgroundMusic?.toString())
-            .putString("extra_audio_tracks", extraAudioTracks.joinToString("\\n") { it.toString() })
+            .putString("extra_audio_tracks", extraAudioTracks.joinToString("\n") { it.toString() })
             .putString("image_overlays", imageOverlayUris.joinToString("\n") { it.toString() })
             .putString("image_overlay_settings", JSONObject(stickerSettings.mapValues { (_, v) -> JSONObject().put("position", v.position).put("size", v.size).put("opacity", v.opacity.toDouble()) }).toString())
             .putString("image_overlay", imageOverlayUris.firstOrNull()?.toString())
