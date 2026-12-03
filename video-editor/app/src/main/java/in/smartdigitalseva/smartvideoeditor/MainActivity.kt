@@ -136,6 +136,7 @@ class MainActivity : Activity() {
     private var exportCancelledByUser = false
     private var restoringProject = false
     private lateinit var clipList: LinearLayout
+    private lateinit var timelineLanesContainer: LinearLayout
     private var timelineZoom = 1.0f
     private lateinit var root: LinearLayout
     private val handler = Handler(Looper.getMainLooper())
@@ -181,6 +182,11 @@ class MainActivity : Activity() {
         val timelineScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = true
             addView(clipList)
+        }
+        timelineLanesContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(0xFF172337.toInt())
         }
         val zoomRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val zoomOut = actionButton("− Zoom") {
@@ -571,7 +577,7 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, selectionRow, historyRow, reorder, split, remove,
+        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, trimTitle, trimRow, framePrecisionTitle, frameRow, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
@@ -1128,6 +1134,88 @@ class MainActivity : Activity() {
             .putString("clip_audio_gains", JSONObject(clipAudioGains.mapValues { it.value.toDouble() }).toString())
             .putString("muted_clip_keys", mutedClipKeys.joinToString("\n"))
             .apply()
+        refreshTimelineLanes()
+    }
+
+    private fun refreshTimelineLanes() {
+        if (!::timelineLanesContainer.isInitialized) return
+        timelineLanesContainer.removeAllViews()
+        timelineLanesContainer.addView(label("MULTI-TRACK TIMELINE", 13f, 0xFFFFFFFF.toInt()))
+        addTimelineLane("VIDEO", videoClips.mapIndexed { index, uri ->
+            Pair("${if (index == selectedClipIndex) "▶ " else ""}${index + 1}. ${uri.lastPathSegment ?: "Video"}") {
+                saveSelectedTrim()
+                selectedClipIndex = index
+                loadSelectedTrim()
+                saveProject()
+                refreshClipList()
+                previewSelectedClip()
+            }
+        }, "No video clips")
+        val audioEntries = mutableListOf<Pair<String, () -> Unit>>()
+        backgroundMusic?.let { uri ->
+            audioEntries.add(Pair("♫ Music • ${uri.lastPathSegment ?: "Background"}") {
+                AlertDialog.Builder(this).setTitle("Background music")
+                    .setItems(arrayOf("Remove background music", "Cancel")) { _, choice ->
+                        if (choice == 0) {
+                            backgroundMusic = null
+                            saveProject()
+                            status.text = "Background music removed from timeline."
+                        }
+                    }.show()
+            })
+        }
+        extraAudioTracks.forEachIndexed { index, uri ->
+            audioEntries.add(Pair("SFX ${index + 1} • ${uri.lastPathSegment ?: "Audio"}") {
+                manageExtraAudioTracks()
+            })
+        }
+        addTimelineLane("AUDIO", audioEntries, "No audio tracks")
+        addTimelineLane("IMAGE", imageOverlayUris.mapIndexed { index, uri ->
+            Pair("Image ${index + 1} • ${uri.lastPathSegment ?: "Sticker"}") {
+                editStickerSettings()
+            }
+        }, "No image overlays")
+        val textValue = overlayInput.text.toString().trim()
+        val textEntries = if (textValue.isEmpty()) emptyList() else listOf(
+            Pair("Text • $textValue") { overlayInput.requestFocus(); status.text = "Edit the selected text overlay below." }
+        )
+        addTimelineLane("TEXT", textEntries, "No text overlay")
+    }
+
+    private fun addTimelineLane(
+        laneName: String,
+        entries: List<Pair<String, () -> Unit>>,
+        emptyMessage: String
+    ) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, dp(3), 0, dp(3))
+        }
+        row.addView(label(laneName, 11f, 0xFF8FC7FF.toInt()), LinearLayout.LayoutParams(dp(58), dp(48)))
+        if (entries.isEmpty()) {
+            row.addView(label(emptyMessage, 12f, 0xFF8292A8.toInt()))
+        } else {
+            val laneScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                val items = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
+                entries.forEach { (caption, action) ->
+                    val item = actionButton(caption, action).apply {
+                        isAllCaps = false
+                        minWidth = 0
+                        minimumWidth = 0
+                        setBackgroundColor(0xFF263449.toInt())
+                        layoutParams = LinearLayout.LayoutParams(dp(150), dp(42)).apply {
+                            rightMargin = dp(5)
+                        }
+                    }
+                    items.addView(item)
+                }
+                addView(items)
+            }
+            row.addView(laneScroll, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }
+        timelineLanesContainer.addView(row)
     }
 
     private fun restoreProject() {
