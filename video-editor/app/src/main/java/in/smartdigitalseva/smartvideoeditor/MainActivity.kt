@@ -457,6 +457,9 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
+        val resetVisualButton = actionButton("Reset visual adjustments") {
+            resetVisualAdjustments()
+        }
         val overlayOpacityTitle = label("TEXT / STICKER OPACITY (0.0 TO 1.0)", 14f, 0xFFFFFFFF.toInt())
         overlayOpacityInput = EditText(this).apply {
             hint = "0.9 = 90% opacity"
@@ -648,7 +651,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -656,6 +659,30 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+
+    private fun resetVisualAdjustments() {
+        restoringProject = true
+        contrastInput.setText("0")
+        brightnessInput.setText("0")
+        saturationInput.setText("0")
+        hueInput.setText("0")
+        lightnessInput.setText("0")
+        filterPreset = 0
+        blurPreset = 0
+        filterButton.text = "Color filter: Original"
+        blurButton.text = "Blur: Off"
+        rotationDegrees = 0f
+        rotationButton.text = "Rotate: 0°"
+        cropLevel = 0
+        cropButton.text = "Crop / Zoom: Full frame"
+        exportAspect = 0
+        aspectRatioButton.text = "Aspect ratio: Original"
+        kenBurnsMode = 0
+        kenBurnsButton.text = "Ken Burns: Off"
+        restoringProject = false
+        saveProject()
+        status.text = "Visual adjustments reset. Text, stickers, audio, trims and project media were kept."
+    }
 
     private fun saveNamedProject() {
         val nameInput = EditText(this).apply {
