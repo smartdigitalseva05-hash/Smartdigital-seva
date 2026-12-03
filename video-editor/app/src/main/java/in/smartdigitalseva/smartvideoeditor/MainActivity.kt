@@ -472,6 +472,21 @@ class MainActivity : Activity() {
         listOf(startInput, endInput, overlayInput, overlayOpacityInput, contrastInput, brightnessInput, saturationInput, hueInput, lightnessInput, speedInput, outputNameInput, originalVolumeInput, musicVolumeInput)
             .forEach { it.addTextChangedListener(autosaveWatcher) }
 
+        // Capture the pre-edit trim state so Undo can restore start/end adjustments too.
+        listOf(startInput, endInput).forEach { field ->
+            field.setOnFocusChangeListener { _, hasFocus ->
+                if (hasFocus && !restoringProject && videoClips.isNotEmpty()) {
+                    saveSelectedTrim()
+                    pushHistory()
+                }
+                if (!hasFocus && !restoringProject) {
+                    saveSelectedTrim()
+                    saveProject()
+                    refreshClipList()
+                }
+            }
+        }
+
         muteOriginalButton = actionButton("Original audio: ON") {
             muteOriginalAudio = !muteOriginalAudio
             muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
