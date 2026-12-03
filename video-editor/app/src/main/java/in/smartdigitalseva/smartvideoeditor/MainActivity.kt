@@ -283,6 +283,9 @@ class MainActivity : Activity() {
 
         val imageOverlayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        imageOverlayRow.addView(actionButton("Remove one sticker") {
+            removeSingleImageOverlay()
+        }, LinearLayout.LayoutParams(0, dp(48), 1f))
         imageOverlayRow.addView(actionButton("Remove all images") {
             imageOverlayUris.clear()
             saveProject()
@@ -674,6 +677,26 @@ class MainActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, REQUEST_VIDEOS)
+    }
+
+    private fun removeSingleImageOverlay() {
+        if (imageOverlayUris.isEmpty()) {
+            toast("There are no sticker images to remove.")
+            return
+        }
+        val labels = imageOverlayUris.indices.map { index -> "Sticker ${index + 1}" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Choose a sticker to remove")
+            .setItems(labels) { dialog, which ->
+                if (which in imageOverlayUris.indices) {
+                    imageOverlayUris.removeAt(which)
+                    saveProject()
+                    status.text = "Sticker ${which + 1} removed. Other stickers are kept."
+                }
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun openImagePicker() {
