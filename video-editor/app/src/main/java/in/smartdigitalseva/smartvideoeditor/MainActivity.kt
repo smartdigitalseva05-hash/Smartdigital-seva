@@ -3,6 +3,7 @@ package com.smartdigitalseva.smartvideoeditor
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentValues
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -17,6 +18,8 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.ViewGroup
+import android.view.View
+import android.view.DragEvent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -842,7 +845,34 @@ class MainActivity : Activity() {
             }
             button.isAllCaps = false
             button.setBackgroundColor(if (selected) 0xFF245B80.toInt() else 0xFF263449.toInt())
+            button.contentDescription = "Clip ${index + 1}. Long press and drag to reorder."
+            button.setOnLongClickListener {
+                val dragData = ClipData.newPlainText("video-clip-index", index.toString())
+                button.startDragAndDrop(dragData, View.DragShadowBuilder(button), null, 0)
+                status.text = "Drag clip ${index + 1} and drop it at the new timeline position."
+                true
+            }
             clipList.addView(button)
+        }
+        clipList.setOnDragListener { _, event ->
+            when (event.action) {
+                DragEvent.ACTION_DRAG_STARTED -> true
+                DragEvent.ACTION_DRAG_ENTERED, DragEvent.ACTION_DRAG_LOCATION, DragEvent.ACTION_DRAG_EXITED -> true
+                DragEvent.ACTION_DROP -> {
+                    val from = event.clipData.getItemAt(0).text?.toString()?.toIntOrNull()
+                    if (from != null && from in videoClips.indices) {
+                        val targetViewIndex = (1 until clipList.childCount).firstOrNull { childIndex ->
+                            val child = clipList.getChildAt(childIndex)
+                            event.y < child.top + child.height / 2f
+                        } ?: (clipList.childCount - 1)
+                        val target = (targetViewIndex - 1).coerceIn(videoClips.indices)
+                        if (target != from) moveClip(from, target - from)
+                    }
+                    true
+                }
+                DragEvent.ACTION_DRAG_ENDED -> true
+                else -> false
+            }
         }
     }
 
