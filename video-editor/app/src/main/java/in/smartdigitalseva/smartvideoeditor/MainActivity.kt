@@ -527,6 +527,16 @@ class MainActivity : Activity() {
             status.text = if (muteOriginalAudio) "Original clip audio will be muted; background music remains." else "Original clip audio will be included."
         }
         val export = actionButton("Export complete project as MP4") { exportProject() }
+        val autoComplete = actionButton("⚡ AUTO COMPLETE • Save + Export") {
+            if (videoClips.isEmpty()) {
+                toast("Add video clips first. Then Auto Complete will save the project and start MP4 export.")
+            } else {
+                saveSelectedTrim()
+                saveProject()
+                status.text = "Auto Complete: project saved. Validating media and starting MP4 export…"
+                exportProject()
+            }
+        }
         cancelExportButton = actionButton("Cancel export") { cancelExport() }.apply { isEnabled = false }
         shareExportButton = actionButton("Share last exported video") { shareLastExport() }.apply { isEnabled = false }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -538,7 +548,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, clipList, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, trimTitle, trimRow, clipAudioTitle, clipAudioGainInput, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, aspectRatioButton, rotationButton, cropButton, speedTitle, speedInput, muteOriginalButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
