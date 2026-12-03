@@ -254,6 +254,7 @@ class MainActivity : Activity() {
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        reorder.addView(actionButton("Reverse all clips") { reverseTimelineOrder() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val split = actionButton("Split at preview position") { splitSelectedClip() }
         val remove = actionButton("Ripple delete selected clip") {
             rippleDeleteSelectedClip()
@@ -1782,6 +1783,24 @@ class MainActivity : Activity() {
         previewSelectedClip()
         status.text = "Timeline change restored."
     }
+    private fun reverseTimelineOrder() {
+        if (videoClips.size < 2) {
+            toast("Add at least two clips to reverse the timeline.")
+            return
+        }
+        saveSelectedTrim()
+        val selectedKey = clipKeys.getOrNull(selectedClipIndex)
+        pushHistory()
+        videoClips.reverse()
+        clipKeys.reverse()
+        selectedClipIndex = selectedKey?.let { clipKeys.indexOf(it) }?.takeIf { it >= 0 } ?: 0
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "Timeline order reversed. Undo can restore the previous order."
+    }
+
     private fun moveClip(index: Int, delta: Int) {
         saveSelectedTrim()
         val target = index + delta
