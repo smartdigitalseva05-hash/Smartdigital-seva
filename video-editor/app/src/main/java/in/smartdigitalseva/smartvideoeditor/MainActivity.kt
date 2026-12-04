@@ -3029,12 +3029,82 @@ class MainActivity : Activity() {
                     .setPositiveButton("Create review cuts") { _, _ ->
                         val boundaries = ranges.flatMap { listOf(it.startMs, it.endMs) }
                         splitSelectedClipAtAbsolutePositions(index, key, uri, clipStart, clipEnd, boundaries)
+                    }.setNeutralButton("Remove silent parts") { _, _ ->
+                        removeDetectedSilence(index, key, uri, clipStart, clipEnd, ranges)
                     }.setNegativeButton("Close", null).show()
                 status.text = "Silence scan complete: ${ranges.size} candidate section(s). Review before deleting."
             }
         }.start()
     }
 
+    private fun removeDetectedSilence(
+        originalIndex: Int,
+        originalKey: String,
+        uri: Uri,
+        clipStartMs: Long,
+        clipEndMs: Long?,
+        detectedRanges: List<SilenceRange>
+    ) {
+        if (selectedClipIndex != originalIndex || clipKeys.getOrNull(originalIndex) != originalKey ||
+            videoClips.getOrNull(originalIndex) != uri) {
+            toast("Selected clip changed. Run silence detection again.")
+            return
+        }
+        val normalized = detectedRanges.mapNotNull { range ->
+            val start = range.startMs.coerceAtLeast(clipStartMs)
+            val end = clipEndMs?.let { range.endMs.coerceAtMost(it) } ?: range.endMs
+            if (end - start >= 250L) SilenceRange(start, end) else null
+        }.sortedBy { it.startMs }
+        if (normalized.isEmpty()) {
+            toast("No valid silent ranges to remove.")
+            return
+        }
+        val merged = mutableListOf<SilenceRange>()
+        normalized.forEach { range ->
+            val previous = merged.lastOrNull()
+            if (previous != null && range.startMs <= previous.endMs) {
+                merged[merged.lastIndex] = SilenceRange(previous.startMs, maxOf(previous.endMs, range.endMs))
+            } else merged.add(range)
+        }
+        val keptSegments = mutableListOf<Pair<Long, Long?>>()
+        var cursor = clipStartMs
+        merged.forEach { silence ->
+            if (silence.startMs - cursor >= 250L) keptSegments.add(cursor to silence.startMs)
+            cursor = maxOf(cursor, silence.endMs)
+        }
+        if (clipEndMs == null || clipEndMs - cursor >= 250L) keptSegments.add(cursor to clipEndMs)
+        if (keptSegments.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("No audible section remains")
+                .setMessage("The detected silence covers the selected trim. The clip was not removed. Adjust the trim or keep the original clip.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        pushHistory()
+        videoClips.removeAt(originalIndex)
+        clipKeys.removeAt(originalIndex)
+        trimStarts.remove(originalKey)
+        trimEnds.remove(originalKey)
+        val newKeys = keptSegments.indices.map { segmentIndex ->
+            if (segmentIndex == 0) originalKey else UUID.randomUUID().toString()
+        }
+        keptSegments.forEachIndexed { segmentIndex, segment ->
+            val segmentKey = newKeys[segmentIndex]
+            trimStarts[segmentKey] = segment.first
+            if (segment.second == null) trimEnds.remove(segmentKey)
+            else trimEnds[segmentKey] = segment.second
+            videoClips.add(originalIndex + segmentIndex, uri)
+            clipKeys.add(originalIndex + segmentIndex, segmentKey)
+        }
+        selectedClipIndex = originalIndex
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        val removedMs = merged.sumOf { it.endMs - it.startMs }
+        status.text = "Removed " + formatSeconds(removedMs) + " seconds of detected silence. Undo restores the original clip."
+        toast("Silent sections removed. One Undo restores the original clip.")
+    }
     private fun scanAudioSilence(
         uri: Uri,
         trimStartMs: Long,
