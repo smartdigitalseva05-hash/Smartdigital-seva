@@ -205,6 +205,7 @@ class MainActivity : Activity() {
     private var imageOverlayPosition = 3
     private var imageOverlaySize = 1
     private var muteOriginalAudio = false
+    private var clipAudioFadeInMs = 0L
     private var player: ExoPlayer? = null
     private var transformer: Transformer? = null
     private var outputFile: File? = null
@@ -457,6 +458,7 @@ class MainActivity : Activity() {
             }
         }
         perClipMuteButton = actionButton("Selected clip audio: ON") { toggleSelectedClipMute() }
+        val clipFadeButton = actionButton("Clip audio fade-in: Off") { cycleClipAudioFadeIn() }
         val copyClipAudioButton = actionButton("Apply selected audio to all clips") { copySelectedClipAudioToAll() }
         val resetTrim = actionButton("Reset selected trim") {
             val key = clipKeys.getOrNull(selectedClipIndex)
@@ -851,7 +853,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, copyClipAudioButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, copyClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -2494,6 +2496,13 @@ class MainActivity : Activity() {
         status.text = if (key in mutedClipKeys) "Audio muted for this clip only." else "Audio restored for this clip."
     }
 
+    private fun cycleClipAudioFadeIn() {
+        clipAudioFadeInMs = when (clipAudioFadeInMs) { 0L -> 250L; 250L -> 500L; 500L -> 1000L; else -> 0L }
+        saveProject()
+        status.text = if (clipAudioFadeInMs == 0L) "Original clip audio fade-in disabled." else "Original clip audio fades in over ${clipAudioFadeInMs} ms on every clip."
+        toast("Clip audio fade-in: " + if (clipAudioFadeInMs == 0L) "Off" else "${clipAudioFadeInMs} ms")
+    }
+
     private fun copySelectedClipAudioToAll() {
         val selectedKey = clipKeys.getOrNull(selectedClipIndex)
         if (selectedKey == null || videoClips.isEmpty()) {
@@ -2562,6 +2571,7 @@ class MainActivity : Activity() {
             .putInt("image_overlay_position", imageOverlayPosition)
             .putInt("image_overlay_size", imageOverlaySize)
             .putBoolean("mute_original_audio", muteOriginalAudio)
+            .putLong("clip_audio_fade_in_ms", clipAudioFadeInMs)
             .putString("clip_speed", speedInput.text.toString())
             .putString("output_name", outputNameInput.text.toString())
             .putString("original_volume", originalVolumeInput.text.toString())
@@ -2735,6 +2745,7 @@ class MainActivity : Activity() {
         frameSnapEnabled = prefs.getBoolean("frame_snap_enabled", true)
         frameSnapButton.text = if (frameSnapEnabled) "Frame snap: ON" else "Frame snap: OFF"
         muteOriginalAudio = prefs.getBoolean("mute_original_audio", false)
+        clipAudioFadeInMs = prefs.getLong("clip_audio_fade_in_ms", 0L).takeIf { it in listOf(0L, 250L, 500L, 1000L) } ?: 0L
         speedInput.setText(prefs.getString("clip_speed", "1.0"))
         outputNameInput.setText(prefs.getString("output_name", "SmartVideoProject"))
         originalVolumeInput.setText(prefs.getString("original_volume", "1.0"))
@@ -3741,8 +3752,12 @@ class MainActivity : Activity() {
             if (contrast != 0f) videoEffects.add(Contrast(contrast))
             val clipGain = clipAudioGains[clipKeys[index]] ?: 1f
             val effectiveClipGain = originalVolume * clipGain
-            val audioEffects = if (!muteOriginalAudio && effectiveClipGain != 1f) {
-                listOf(GainProcessor(DefaultGainProvider.Builder(effectiveClipGain).build()))
+            val clipGainBuilder = DefaultGainProvider.Builder(effectiveClipGain)
+            if (clipAudioFadeInMs > 0L) {
+                clipGainBuilder.addFadeAt(0L, clipAudioFadeInMs * 1000L, DefaultGainProvider.FADE_IN_LINEAR)
+            }
+            val audioEffects = if (!muteOriginalAudio && (effectiveClipGain != 1f || clipAudioFadeInMs > 0L)) {
+                listOf(GainProcessor(clipGainBuilder.build()))
             } else {
                 emptyList()
             }
