@@ -1437,8 +1437,11 @@ class MainActivity : Activity() {
                 is Int -> editor.putInt(key, value)
                 is Long -> editor.putLong(key, value)
                 is Double -> {
-                    if (!value.isFinite()) throw IllegalArgumentException("Backup contains an invalid number.")
-                    editor.putFloat(key, value.toFloat())
+                    val floatValue = value.toFloat()
+                    if (!value.isFinite() || !floatValue.isFinite()) {
+                        throw IllegalArgumentException("Backup contains an invalid number.")
+                    }
+                    editor.putFloat(key, floatValue)
                 }
                 is Boolean -> editor.putBoolean(key, value)
                 else -> throw IllegalArgumentException("Backup contains an unsupported setting value.")
