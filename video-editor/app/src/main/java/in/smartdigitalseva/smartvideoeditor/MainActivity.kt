@@ -945,6 +945,15 @@ class MainActivity : Activity() {
             "Export" to exportHeader
         )
         var navigationRow: LinearLayout? = null
+        val navigationButtons = mutableListOf<Button>()
+        val styleNavigationButton: (Button, Boolean) -> Unit = { button, selected ->
+            button.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(15).toFloat()
+                setColor(if (selected) 0xFF123B62.toInt() else 0xFF1A2D45.toInt())
+                setStroke(dp(if (selected) 2 else 1), if (selected) 0xFF28D7FF.toInt() else 0xFF52749A.toInt())
+            }
+            button.elevation = dp(if (selected) 5 else 2).toFloat()
+        }
         navigationItems.forEachIndexed { index, (caption, target) ->
             if (index % 3 == 0) {
                 navigationRow = LinearLayout(this).apply {
@@ -972,12 +981,19 @@ class MainActivity : Activity() {
                     setStroke(dp(1), 0xFF52749A.toInt())
                 }
             }
+            navigationButtons += navButton
+            navButton.setOnClickListener {
+                navigationButtons.forEach { styleNavigationButton(it, false) }
+                styleNavigationButton(navButton, true)
+                scroll.post { scroll.smoothScrollTo(0, (target.top - dp(10)).coerceAtLeast(0)) }
+            }
             navigationRow?.addView(navButton, LinearLayout.LayoutParams(
                 0, dp(72), 1f
             ).apply {
                 marginEnd = if (index % 3 == 2) 0 else dp(7)
             })
         }
+        navigationButtons.firstOrNull()?.let { styleNavigationButton(it, true) }
         playerView.background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
             setColor(0xFF050A12.toInt())
