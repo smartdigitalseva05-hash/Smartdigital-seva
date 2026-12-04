@@ -404,6 +404,7 @@ class MainActivity : Activity() {
         captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Clear all subtitles") { clearAllTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
             setSingleLine(true)
@@ -1160,6 +1161,25 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Timed subtitles • tap to remove").setItems(entries) { _, which ->
             if (which in timedCaptions.indices) { timedCaptions.removeAt(which); saveProject(); toast("Subtitle removed.") }
         }.setNegativeButton("Close", null).show()
+    }
+
+    private fun clearAllTimedCaptions() {
+        if (timedCaptions.isEmpty()) {
+            toast("No subtitles to clear.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Clear all subtitles?")
+            .setMessage("This removes all timed subtitles from every clip in this project. This cannot be undone.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Clear all") { _, _ ->
+                val removed = timedCaptions.size
+                timedCaptions.clear()
+                saveProject()
+                status.text = "Removed $removed timed subtitle(s) from this project."
+                toast("All subtitles cleared.")
+            }
+            .show()
     }
 
     private fun openExtraAudioPicker() {
