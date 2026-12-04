@@ -2888,14 +2888,14 @@ class MainActivity : Activity() {
             val start = trimStarts[key] ?: 0L
             val end = (trimEnds[key] ?: duration).coerceAtMost(duration)
             val effective = (end - start).coerceAtLeast(0L)
-            val details = "Source duration: \${formatSeconds(duration)} s\n" +
-                "Current trim: \${formatSeconds(start)} – \${formatSeconds(end)} s\n" +
-                "Edited duration: \${formatSeconds(effective)} s\n" +
-                "Resolution: \${width} × \${height}\n" +
-                "Rotation metadata: \${rotation}°\n" +
-                "Frame rate: \${String.format(Locale.US, "%.2f", fps)} FPS\n" +
-                "Audio track: \${if (hasAudio) "Detected" else "Not detected"}"
-            AlertDialog.Builder(this).setTitle("Selected clip • \${selectedClipIndex + 1}")
+            val details = "Source duration: ${formatSeconds(duration)} s\n" +
+                "Current trim: ${formatSeconds(start)} – ${formatSeconds(end)} s\n" +
+                "Edited duration: ${formatSeconds(effective)} s\n" +
+                "Resolution: ${width} × ${height}\n" +
+                "Rotation metadata: ${rotation}°\n" +
+                "Frame rate: ${String.format(Locale.US, "%.2f", fps)} FPS\n" +
+                "Audio track: ${if (hasAudio) "Detected" else "Not detected"}"
+            AlertDialog.Builder(this).setTitle("Selected clip • ${selectedClipIndex + 1}")
                 .setMessage(details).setPositiveButton("OK", null).show()
         } catch (t: Throwable) {
             AlertDialog.Builder(this).setTitle("Clip information unavailable")
@@ -2928,7 +2928,7 @@ class MainActivity : Activity() {
             retriever.setDataSource(this, uri)
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         } catch (t: Throwable) {
-            toast("Could not read video duration: \${t.message ?: "unsupported file"}")
+            toast("Could not read video duration: ${t.message ?: "unsupported file"}")
             return
         } finally { runCatching { retriever.release() } }
         if (duration < 1000L) { toast("This clip is too short for smart trim presets."); return }
@@ -2954,7 +2954,7 @@ class MainActivity : Activity() {
         loadSelectedTrim()
         saveProject()
         previewSelectedClip()
-        status.text = "Smart trim applied: \${formatSeconds(newRange.first)}–\${formatSeconds(newRange.second)} s. Undo is available."
+        status.text = "Smart trim applied: ${formatSeconds(newRange.first)}–${formatSeconds(newRange.second)} s. Undo is available."
     }
 
     private fun splitSelectedClip() {
