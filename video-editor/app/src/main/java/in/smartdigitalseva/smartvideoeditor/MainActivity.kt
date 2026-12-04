@@ -842,12 +842,13 @@ class MainActivity : Activity() {
 
 
     private fun openAutomationCenter() {
-        val actions = arrayOf("Auto-organize subtitles by clip and time", "Run full project health check", "Save project and prepare MP4 export")
+        val actions = arrayOf("Auto-organize subtitles by clip and time", "Run full project health check", "Auto-recommend export settings", "Save project and prepare MP4 export")
         AlertDialog.Builder(this).setTitle("Automation Center").setItems(actions) { _, which ->
             when (which) {
                 0 -> autoOrganizeSubtitles()
                 1 -> runProjectHealthCheck()
-                2 -> {
+                2 -> autoRecommendExportSettings()
+                3 -> {
                     if (videoClips.isEmpty()) toast("Add video clips before preparing an export.")
                     else { saveSelectedTrim(); saveProject(); status.text = "Automation: project saved. Running export preflight…"; exportProject() }
                 }
@@ -855,6 +856,37 @@ class MainActivity : Activity() {
         }.setNegativeButton("Close", null).show()
     }
 
+    private fun autoRecommendExportSettings() {
+        if (videoClips.isEmpty()) { toast("Add video clips before requesting export recommendations."); return }
+        val sourceHeights = mutableListOf<Int>()
+        val sourceRates = mutableListOf<Double>()
+        videoClips.forEachIndexed { index, uri ->
+            val key = clipKeys.getOrNull(index) ?: index.toString()
+            runCatching {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(this, uri)
+                    val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
+                    val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+                    if (height != null && height > 0) sourceHeights.add(if (rotation == 90 || rotation == 270) retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: height else height)
+                } finally { retriever.release() }
+            }
+            sourceRates.add(sourceFrameRate(uri, key))
+        }
+        val maxHeight = sourceHeights.maxOrNull() ?: 1080
+        val recommendedHeight = when { maxHeight <= 480 -> 480; maxHeight <= 720 -> 720; maxHeight <= 1080 -> 1080; maxHeight <= 1440 -> 1440; else -> 2160 }
+        val recommendedRate = if (sourceRates.isNotEmpty() && sourceRates.all { it >= 50.0 }) 60 else 30
+        exportHeight = recommendedHeight
+        exportFrameRate = recommendedRate
+        resolutionButton.text = "Export resolution: " + exportHeight + "p"
+        frameRateButton.text = "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
+        saveProject()
+        val rateSummary = if (sourceRates.isEmpty()) "Frame-rate metadata unavailable; 30 FPS cap selected." else "Detected source FPS: " + sourceRates.joinToString(", ") { String.format(Locale.US, "%.1f", it) } + "."
+        status.text = "Automatic export recommendation applied: " + recommendedHeight + "p / " + recommendedRate + " FPS."
+        AlertDialog.Builder(this).setTitle("Recommended export settings")
+            .setMessage("Resolution: ${recommendedHeight}p (highest detected source height: ${maxHeight}p).\nFrame-rate cap: ${recommendedRate} FPS.\n${rateSummary}\n\nThese are recommendations. 60 FPS remains source-limited and does not upsample lower-frame-rate clips.")
+            .setPositiveButton("OK", null).show()
+    }
     private fun autoOrganizeSubtitles() {
         if (timedCaptions.isEmpty()) { toast("No subtitles to organize yet."); return }
         val before = timedCaptions.toList()
