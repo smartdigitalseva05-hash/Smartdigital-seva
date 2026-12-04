@@ -339,6 +339,7 @@ class MainActivity : Activity() {
         val projectRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         projectRow.addView(actionButton("Save named project") { saveNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectRow.addView(actionButton("Duplicate project") { duplicateNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1072,6 +1073,61 @@ class MainActivity : Activity() {
             .putString("project_$name", snapshot.toString())
             .apply()
         toast("Project '$name' saved.")
+    }
+
+    private fun duplicateNamedProject() {
+        val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+        val names = library.getStringSet("names", emptySet())?.toList()?.sorted().orEmpty()
+        if (names.isEmpty()) {
+            toast("Save a named project first, then you can duplicate it.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Choose project to duplicate")
+            .setItems(names.toTypedArray()) { _, which ->
+                val sourceName = names[which]
+                val raw = library.getString("project_$sourceName", null)
+                if (raw.isNullOrBlank()) {
+                    toast("Saved project data is unavailable.")
+                    return@setItems
+                }
+                val nameInput = EditText(this).apply {
+                    hint = "New project name"
+                    setSingleLine(true)
+                    setTextColor(0xFF101827.toInt())
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Duplicate saved project")
+                    .setMessage("Create an independent saved copy. The original project will remain unchanged.")
+                    .setView(nameInput)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Create copy") { _, _ ->
+                        val newName = nameInput.text.toString().trim().take(48)
+                        if (newName.isBlank()) {
+                            toast("Enter a name for the copy.")
+                            return@setPositiveButton
+                        }
+                        val currentNames = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        if (newName in currentNames) {
+                            toast("A project with that name already exists. Choose another name.")
+                            return@setPositiveButton
+                        }
+                        try {
+                            JSONObject(raw)
+                            currentNames.add(newName)
+                            library.edit()
+                                .putStringSet("names", currentNames)
+                                .putString("project_$newName", raw)
+                                .apply()
+                            toast("Independent copy created: $newName")
+                        } catch (_: Exception) {
+                            toast("Could not duplicate this saved project.")
+                        }
+                    }
+                    .show()
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun openNamedProject() {
