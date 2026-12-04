@@ -17,7 +17,7 @@ internal object RemoteConfigManager {
     private const val MAX_RESPONSE_BYTES = 32 * 1024
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    data class Config(val version: Int, val announcement: String)
+    data class Config(val version: Int, val studioSubtitle: String, val accentColor: String, val announcement: String)
 
     fun sync(context: Context, callback: (Config, Boolean) -> Unit) {
         val appContext = context.applicationContext
@@ -64,10 +64,15 @@ internal object RemoteConfigManager {
                         .putString("announcement", announcement)
                         .apply()
                 }
-                mainHandler.post { callback(Config(version, announcement), changed) }
+                mainHandler.post { callback(Config(version, subtitle, accent, announcement), changed) }
             } catch (_: Exception) {
                 val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val cached = Config(prefs.getInt("config_version", 0), "")
+                val cached = Config(
+                    prefs.getInt("config_version", 0),
+                    prefs.getString("studio_subtitle", "STUDIO EDITION • Multi-track editing • MP4") ?: "STUDIO EDITION • Multi-track editing • MP4",
+                    prefs.getString("accent_color", "#8FA7C7") ?: "#8FA7C7",
+                    ""
+                )
                 mainHandler.post { callback(cached, false) }
             } finally {
                 connection?.disconnect()
