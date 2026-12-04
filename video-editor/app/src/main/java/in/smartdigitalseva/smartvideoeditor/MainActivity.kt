@@ -1485,35 +1485,43 @@ class MainActivity : Activity() {
         val imported = linkedMapOf<String, List<CaptionSegment>>()
         val assignedKeys = mutableSetOf<String>()
         val maxSrtBytes = 2 * 1024 * 1024
-        val maxTotalBytes = 20 * 1024 * 1024
-        val maxSrtFiles = 100
-        var totalBytes = 0
-        var srtFiles = 0
+        val maxTotalSrtBytes = 20 * 1024 * 1024
+        val maxExpandedZipBytes = 25 * 1024 * 1024
+        val maxEntries = 150
+        var totalSrtBytes = 0
+        var totalExpandedBytes = 0
+        var entryCount = 0
+        var fallbackIndex = 0
         val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Cannot read subtitle ZIP")
         ZipInputStream(input).use { zip ->
             var entry = zip.nextEntry
-            var fallbackIndex = 0
             while (entry != null) {
-                if (!entry.isDirectory && entry.name.lowercase(Locale.US).endsWith(".srt")) {
-                    srtFiles++
-                    if (srtFiles > maxSrtFiles) throw IllegalArgumentException("ZIP contains too many SRT files (maximum 100).")
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var entryBytes = 0
-                    while (true) {
-                        val read = zip.read(buffer)
-                        if (read < 0) break
-                        entryBytes += read
-                        totalBytes += read
-                        if (entryBytes > maxSrtBytes || totalBytes > maxTotalBytes) {
+                entryCount++
+                if (entryCount > maxEntries) throw IllegalArgumentException("ZIP contains too many entries (maximum 150).")
+                val isSrt = !entry.isDirectory && entry.name.lowercase(Locale.US).endsWith(".srt")
+                val output = if (isSrt) ByteArrayOutputStream() else null
+                val buffer = ByteArray(8192)
+                var entryBytes = 0
+                while (true) {
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    entryBytes += read
+                    totalExpandedBytes += read
+                    if (totalExpandedBytes > maxExpandedZipBytes) {
+                        throw IllegalArgumentException("ZIP expands beyond 25 MB. Remove unnecessary files and try again.")
+                    }
+                    if (isSrt) {
+                        totalSrtBytes += read
+                        if (entryBytes > maxSrtBytes || totalSrtBytes > maxTotalSrtBytes) {
                             throw IllegalArgumentException("Subtitle ZIP is too large. Each SRT must be under 2 MB and total SRT data under 20 MB.")
                         }
-                        output.write(buffer, 0, read)
+                        output?.write(buffer, 0, read)
                     }
-                    val content = output.toByteArray().toString(Charsets.UTF_8)
+                }
+                if (isSrt) {
+                    val content = output!!.toByteArray().toString(Charsets.UTF_8)
                     val number = Regex("(?i)clip[_ -]?(\\d+)").find(entry.name)?.groupValues?.getOrNull(1)?.toIntOrNull()
-                    val index = number?.minus(1) ?: fallbackIndex
-                    fallbackIndex++
+                    val index = if (number != null) number - 1 else fallbackIndex++
                     val key = clipKeys.getOrNull(index)
                     if (key != null) {
                         if (!assignedKeys.add(key)) {
