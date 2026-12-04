@@ -874,10 +874,31 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
-            brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+        stylePrimaryButton(importVideos)
+        stylePrimaryButton(export)
+        stylePrimaryButton(autoComplete)
+        playerView.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(18).toFloat()
+            setColor(0xFF050A12.toInt())
+            setStroke(dp(1), 0xFF456080.toInt())
+        }
+        playerView.clipToOutline = true
+        status.setPadding(dp(12), dp(10), dp(12), dp(10))
+        status.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(12).toFloat()
+            setColor(0xFF14243A.toInt())
+            setStroke(dp(1), 0xFF2E4969.toInt())
+        }
+        listOf(title, subtitle, playerView, importVideos, sectionHeader("01  •  TIMELINE STUDIO"),
+            zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
+            clipToolsRow, sectionHeader("02  •  PROJECT WORKSPACE"), projectRow, projectBackupRow,
+            sectionHeader("03  •  AUDIO MIXER"), musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
+            sectionHeader("04  •  VISUAL DESIGN"), imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput,
+            sectionHeader("05  •  CAPTIONS & MOTION"), captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput,
+            sectionHeader("06  •  EXPORT STUDIO"), outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton,
+            muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         for (index in 0 until root.childCount) {
             val child = root.getChildAt(index)
@@ -1682,6 +1703,32 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Cancel", null)
             .show()
+    }
+
+    private fun sectionHeader(caption: String) = TextView(this).apply {
+        text = caption
+        textSize = 11f
+        letterSpacing = 0.12f
+        setTextColor(0xFF7DD3FC.toInt())
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        setPadding(dp(12), dp(11), dp(12), dp(11))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(10).toFloat()
+            setColor(0xFF111F32.toInt())
+            setStroke(dp(1), 0xFF263F5C.toInt())
+        }
+    }
+
+    private fun stylePrimaryButton(button: Button) {
+        button.setTextColor(0xFF061321.toInt())
+        button.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        button.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xFF67E8F9.toInt(), 0xFF60A5FA.toInt())
+        ).apply {
+            cornerRadius = dp(14).toFloat()
+        }
+        button.elevation = dp(4).toFloat()
     }
 
     private fun label(textValue: String, size: Float, color: Int) = TextView(this).apply {
