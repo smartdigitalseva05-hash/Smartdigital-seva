@@ -340,6 +340,7 @@ class MainActivity : Activity() {
         projectRow.addView(actionButton("Save named project") { saveNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         projectRow.addView(actionButton("Duplicate project") { duplicateNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectRow.addView(actionButton("Rename project") { renameNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1073,6 +1074,31 @@ class MainActivity : Activity() {
             .putString("project_$name", snapshot.toString())
             .apply()
         toast("Project '$name' saved.")
+    }
+
+    private fun renameNamedProject() {
+        val library = getSharedPreferences("video_editor_named_projects", MODE_PRIVATE)
+        val names = library.getStringSet("names", emptySet())?.toList()?.sorted().orEmpty()
+        if (names.isEmpty()) { toast("No saved projects to rename."); return }
+        AlertDialog.Builder(this).setTitle("Choose project to rename").setItems(names.toTypedArray()) { _, which ->
+            val oldName = names[which]
+            val input = EditText(this).apply { hint = "New project name"; setSingleLine(true); setText(oldName); setTextColor(0xFF101827.toInt()) }
+            AlertDialog.Builder(this).setTitle("Rename saved project").setMessage("The saved edit and its contents will be preserved.")
+                .setView(input).setNegativeButton("Cancel", null).setPositiveButton("Rename") { _, _ ->
+                    val newName = input.text.toString().trim().take(48)
+                    if (newName.isBlank()) { toast("Enter a valid project name."); return@setPositiveButton }
+                    if (newName == oldName) { toast("Project name is unchanged."); return@setPositiveButton }
+                    val current = library.getStringSet("names", emptySet())?.toMutableSet() ?: mutableSetOf()
+                    if (newName in current) { toast("A project with that name already exists."); return@setPositiveButton }
+                    val raw = library.getString("project_$oldName", null)
+                    if (raw.isNullOrBlank()) { toast("Saved project data is unavailable; original name was kept."); return@setPositiveButton }
+                    try { JSONObject(raw) } catch (_: Exception) { toast("Saved project data is invalid; original name was kept."); return@setPositiveButton }
+                    current.remove(oldName)
+                    current.add(newName)
+                    library.edit().putStringSet("names", current).putString("project_$newName", raw).remove("project_$oldName").apply()
+                    toast("Project renamed to $newName. Saved contents preserved.")
+                }.show()
+        }.setNegativeButton("Close", null).show()
     }
 
     private fun duplicateNamedProject() {
