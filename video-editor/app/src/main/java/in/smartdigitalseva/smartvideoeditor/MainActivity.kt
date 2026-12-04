@@ -1224,9 +1224,9 @@ class MainActivity : Activity() {
                             override fun onBufferReceived(buffer: ByteArray?) {}
                             override fun onEndOfSpeech() { status.text = "Processing speech on this device…" }
                             override fun onError(error: Int) {
-                                status.text = "On-device recognition error ($error). Try again or use the standard speech option."
                                 aiSpeechRecognizer?.destroy()
                                 aiSpeechRecognizer = null
+                                launchStandardAiSpeechFallback(fallbackIntent, "On-device recognition error ($error).")
                             }
                             override fun onResults(results: Bundle?) {
                                 val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
@@ -1250,7 +1250,7 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     aiSpeechRecognizer?.destroy()
                     aiSpeechRecognizer = null
-                    toast("On-device speech recognition unavailable: " + (error.message ?: "unknown error"))
+                    launchStandardAiSpeechFallback(fallbackIntent, "On-device speech recognition unavailable: " + (error.message ?: "unknown error")) 
                     return
                 }
             }
@@ -1267,6 +1267,25 @@ class MainActivity : Activity() {
             }
         } else {
             toast("On-device speech recognition is not available on this Android version.")
+        }
+    }
+
+    private fun launchStandardAiSpeechFallback(fallbackIntent: Intent?, reason: String) {
+        if (fallbackIntent == null) {
+            status.text = reason + " No fallback speech service was supplied."
+            toast("On-device speech recognition failed. Please try again.")
+            return
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(fallbackIntent, REQUEST_AI_CAPTION)
+            status.text = reason + " Switching to the phone's speech service; offline mode is requested."
+        } catch (_: android.content.ActivityNotFoundException) {
+            status.text = reason + " No speech-recognition service is installed."
+            toast("No speech-recognition service is available on this device.")
+        } catch (error: Exception) {
+            status.text = reason
+            toast("Could not start speech recognition: " + (error.message ?: "unknown error"))
         }
     }
 
