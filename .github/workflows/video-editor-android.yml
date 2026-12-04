@@ -40,10 +40,11 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt ${attempt}/3"
-            if gradle --no-daemon --max-workers=2 --stacktrace assembleDebug; then
+            gradle --no-daemon --max-workers=2 --stacktrace assembleDebug
+            status=$?
+            if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            status=$?
             if [ "${attempt}" -eq 3 ]; then
               exit "${status}"
             fi
