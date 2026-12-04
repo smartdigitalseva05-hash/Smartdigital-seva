@@ -1158,9 +1158,76 @@ class MainActivity : Activity() {
         val entries = timedCaptions.mapIndexed { index, item ->
             "Clip " + ((clipKeys.indexOf(item.clipKey) + 1).coerceAtLeast(1)) + " • " + (item.startUs / 1_000_000.0) + "s–" + (item.endUs / 1_000_000.0) + "s • " + item.text
         }.toTypedArray()
-        AlertDialog.Builder(this).setTitle("Timed subtitles • tap to remove").setItems(entries) { _, which ->
-            if (which in timedCaptions.indices) { timedCaptions.removeAt(which); saveProject(); toast("Subtitle removed.") }
-        }.setNegativeButton("Close", null).show()
+        AlertDialog.Builder(this).setTitle("Timed subtitles • select to edit")
+            .setItems(entries) { _, which ->
+                if (which !in timedCaptions.indices) return@setItems
+                val item = timedCaptions[which]
+                val actions = arrayOf("Edit text and timing", "Remove subtitle")
+                AlertDialog.Builder(this).setTitle("Subtitle ${which + 1}")
+                    .setItems(actions) { _, action ->
+                        if (action == 0) {
+                            val panel = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(20), dp(8), dp(20), dp(4))
+                            }
+                            val captionText = EditText(this).apply {
+                                hint = "Subtitle text"
+                                setText(item.text)
+                                setTextColor(0xFF101827.toInt())
+                            }
+                            val startSeconds = EditText(this).apply {
+                                hint = "Start time (seconds)"
+                                setText((item.startUs / 1_000_000.0).toString())
+                                inputType = 8194
+                                setTextColor(0xFF101827.toInt())
+                            }
+                            val endSeconds = EditText(this).apply {
+                                hint = "End time (seconds)"
+                                setText((item.endUs / 1_000_000.0).toString())
+                                inputType = 8194
+                                setTextColor(0xFF101827.toInt())
+                            }
+                            panel.addView(captionText)
+                            panel.addView(startSeconds)
+                            panel.addView(endSeconds)
+                            AlertDialog.Builder(this).setTitle("Edit subtitle")
+                                .setMessage("Timing is relative to the original selected clip.")
+                                .setView(panel)
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Save") { _, _ ->
+                                    val textValue = captionText.text.toString().trim()
+                                    val start = startSeconds.text.toString().toDoubleOrNull()
+                                    val end = endSeconds.text.toString().toDoubleOrNull()
+                                    if (textValue.isBlank() || start == null || end == null ||
+                                        !start.isFinite() || !end.isFinite() || start < 0.0 ||
+                                        end <= start || end > 86400.0) {
+                                        toast("Enter subtitle text and valid start/end times.")
+                                        return@setPositiveButton
+                                    }
+                                    timedCaptions[which] = CaptionSegment(
+                                        item.clipKey, textValue,
+                                        (start * 1_000_000).toLong(),
+                                        (end * 1_000_000).toLong()
+                                    )
+                                    timedCaptions.sortBy { it.startUs }
+                                    saveProject()
+                                    status.text = "Subtitle text and timing updated."
+                                    toast("Subtitle updated.")
+                                }.show()
+                        } else if (action == 1) {
+                            AlertDialog.Builder(this).setTitle("Remove subtitle?")
+                                .setMessage("This subtitle will be removed from the project.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Remove") { _, _ ->
+                                    if (which in timedCaptions.indices) {
+                                        timedCaptions.removeAt(which)
+                                        saveProject()
+                                        toast("Subtitle removed.")
+                                    }
+                                }.show()
+                        }
+                    }.setNegativeButton("Close", null).show()
+            }.setNegativeButton("Close", null).show()
     }
 
     private fun clearAllTimedCaptions() {
