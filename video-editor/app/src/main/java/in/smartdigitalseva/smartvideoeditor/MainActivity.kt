@@ -1159,6 +1159,22 @@ class MainActivity : Activity() {
                 toast("Microphone permission denied. Voice-over recording is unavailable.")
             }
         }
+        if (requestCode == REQUEST_AI_MICROPHONE) {
+            val languageTag = pendingAiLanguageTag
+            pendingAiLanguageTag = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED && languageTag != null) {
+                val fallback = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your subtitle")
+                }
+                launchAiSpeechRecognition(languageTag, fallback)
+            } else {
+                toast("Microphone permission denied. AI captions cannot listen without it.")
+            }
+        }
     }
 
     private fun startFreeAiCaption() {
@@ -1180,37 +1196,97 @@ class MainActivity : Activity() {
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your subtitle")
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 }
-                try {
-                    @Suppress("DEPRECATION")
-                    startActivityForResult(intent, REQUEST_AI_CAPTION)
-                    status.text = "Free speech recognition opened. Offline mode requested where supported."
-                } catch (_: android.content.ActivityNotFoundException) {
-                    toast("No speech-recognition service is available on this device.")
-                } catch (error: Exception) {
-                    toast("Could not start speech recognition: " + (error.message ?: "unknown error"))
+                pendingAiLanguageTag = languageTags[which]
+                if (android.os.Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQUEST_AI_MICROPHONE)
+                    status.text = "Microphone permission is needed for free speech-to-text."
+                } else {
+                    launchAiSpeechRecognition(languageTags[which], intent)
                 }
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    private fun saveRecognizedCaption(data: Intent) {
+    private fun launchAiSpeechRecognition(languageTag: String, fallbackIntent: Intent? = null) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            val onDeviceAvailable = runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(this) }.getOrDefault(false)
+            if (onDeviceAvailable) {
+                try {
+                    aiSpeechRecognizer?.destroy()
+                    aiSpeechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
+                        setRecognitionListener(object : RecognitionListener {
+                            override fun onReadyForSpeech(params: Bundle?) { status.text = "On-device AI listening… Speak now." }
+                            override fun onBeginningOfSpeech() { status.text = "Listening to your speech…" }
+                            override fun onRmsChanged(rmsdB: Float) {}
+                            override fun onBufferReceived(buffer: ByteArray?) {}
+                            override fun onEndOfSpeech() { status.text = "Processing speech on this device…" }
+                            override fun onError(error: Int) {
+                                status.text = "On-device recognition error ($error). Try again or use the standard speech option."
+                                aiSpeechRecognizer?.destroy()
+                                aiSpeechRecognizer = null
+                            }
+                            override fun onResults(results: Bundle?) {
+                                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                                saveAiCaptionText(spoken)
+                                aiSpeechRecognizer?.destroy()
+                                aiSpeechRecognizer = null
+                            }
+                            override fun onPartialResults(partialResults: Bundle?) {}
+                            override fun onEvent(eventType: Int, params: Bundle?) {}
+                        })
+                        val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+                            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                        }
+                        startListening(request)
+                    }
+                    status.text = "Starting on-device AI speech recognition…"
+                    return
+                } catch (error: Exception) {
+                    aiSpeechRecognizer?.destroy()
+                    aiSpeechRecognizer = null
+                    toast("On-device speech recognition unavailable: " + (error.message ?: "unknown error"))
+                    return
+                }
+            }
+        }
+        if (fallbackIntent != null) {
+            try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(fallbackIntent, REQUEST_AI_CAPTION)
+                status.text = "Device offline model unavailable. Using the phone's speech service; offline mode requested."
+            } catch (_: android.content.ActivityNotFoundException) {
+                toast("No speech-recognition service is available on this device.")
+            } catch (error: Exception) {
+                toast("Could not start speech recognition: " + (error.message ?: "unknown error"))
+            }
+        } else {
+            toast("On-device speech recognition is not available on this Android version.")
+        }
+    }
+
+    private fun saveAiCaptionText(spokenTextValue: String) {
         val key = clipKeys.getOrNull(selectedClipIndex) ?: return
-        val spokenText = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            ?.firstOrNull()?.trim().orEmpty()
+        val spokenText = spokenTextValue.trim()
         if (spokenText.isBlank()) {
             toast("No speech was recognized. Please try again.")
             return
         }
         val startMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
         val durationMs = ((spokenText.length / 12.0) * 1000.0).toLong().coerceIn(1500L, 8000L)
-        val startUs = startMs * 1000L
-        val endUs = startUs + durationMs * 1000L
-        timedCaptions.add(CaptionSegment(key, spokenText, startUs, endUs))
+        timedCaptions.add(CaptionSegment(key, spokenText, startMs * 1000L, (startMs + durationMs) * 1000L))
         timedCaptions.sortBy { it.startUs }
         saveProject()
-        status.text = "AI speech caption added at " + String.format(Locale.US, "%.2f", startMs / 1000.0) + "s. Check its timing before export."
+        status.text = "Speech caption added at " + String.format(Locale.US, "%.2f", startMs / 1000.0) + "s. Check timing before export."
         toast("Recognized text added as a timed subtitle.")
+    }
+
+    private fun saveRecognizedCaption(data: Intent) {
+        val spokenText = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        saveAiCaptionText(spokenText)
     }
 
     private fun addTimedCaption() {
@@ -1271,6 +1347,8 @@ class MainActivity : Activity() {
     }
 
     private var pendingSrtExport: String? = null
+    private var aiSpeechRecognizer: SpeechRecognizer? = null
+    private var pendingAiLanguageTag: String? = null
 
     private fun formatSrtTime(timeUs: Long): String {
         val totalMs = (timeUs / 1000L).coerceAtLeast(0L)
@@ -2752,6 +2830,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacks(progressTask)
         if (isVoiceRecording) stopVoiceoverRecording()
+        aiSpeechRecognizer?.destroy()
+        aiSpeechRecognizer = null
         transformer?.cancel()
         player?.release()
         player = null
@@ -2767,5 +2847,6 @@ class MainActivity : Activity() {
         private const val REQUEST_SRT_IMPORT = 47
         private const val REQUEST_SRT_EXPORT = 48
         private const val REQUEST_AI_CAPTION = 49
+        private const val REQUEST_AI_MICROPHONE = 50
     }
 }
