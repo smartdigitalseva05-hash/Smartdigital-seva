@@ -3050,9 +3050,27 @@ class MainActivity : Activity() {
             toast("Selected clip changed. Run silence detection again.")
             return
         }
+        val sourceDurationMs = runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(this, uri)
+                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            } finally {
+                retriever.release()
+            }
+        }.getOrDefault(0L)
+        if (sourceDurationMs <= 0L) {
+            toast("Cannot safely determine source duration. Original clip kept.")
+            return
+        }
+        val effectiveEndMs = (clipEndMs ?: sourceDurationMs).coerceAtMost(sourceDurationMs)
+        if (effectiveEndMs - clipStartMs < 250L) {
+            toast("Selected trim is too short. Original clip kept.")
+            return
+        }
         val normalized = detectedRanges.mapNotNull { range ->
-            val start = range.startMs.coerceAtLeast(clipStartMs)
-            val end = clipEndMs?.let { range.endMs.coerceAtMost(it) } ?: range.endMs
+            val start = range.startMs.coerceIn(clipStartMs, effectiveEndMs)
+            val end = range.endMs.coerceIn(clipStartMs, effectiveEndMs)
             if (end - start >= 250L) SilenceRange(start, end) else null
         }.sortedBy { it.startMs }
         if (normalized.isEmpty()) {
@@ -3066,13 +3084,13 @@ class MainActivity : Activity() {
                 merged[merged.lastIndex] = SilenceRange(previous.startMs, maxOf(previous.endMs, range.endMs))
             } else merged.add(range)
         }
-        val keptSegments = mutableListOf<Pair<Long, Long?>>()
+        val keptSegments = mutableListOf<Pair<Long, Long>>()
         var cursor = clipStartMs
         merged.forEach { silence ->
             if (silence.startMs - cursor >= 250L) keptSegments.add(cursor to silence.startMs)
             cursor = maxOf(cursor, silence.endMs)
         }
-        if (clipEndMs == null || clipEndMs - cursor >= 250L) keptSegments.add(cursor to clipEndMs)
+        if (effectiveEndMs - cursor >= 250L) keptSegments.add(cursor to effectiveEndMs)
         if (keptSegments.isEmpty()) {
             AlertDialog.Builder(this)
                 .setTitle("No audible section remains")
@@ -3091,8 +3109,7 @@ class MainActivity : Activity() {
         keptSegments.forEachIndexed { segmentIndex, segment ->
             val segmentKey = newKeys[segmentIndex]
             trimStarts[segmentKey] = segment.first
-            if (segment.second == null) trimEnds.remove(segmentKey)
-            else trimEnds[segmentKey] = segment.second
+            trimEnds[segmentKey] = segment.second
             videoClips.add(originalIndex + segmentIndex, uri)
             clipKeys.add(originalIndex + segmentIndex, segmentKey)
         }
