@@ -1702,19 +1702,29 @@ class MainActivity : Activity() {
 
     private fun showStickerSettings(uri: Uri) {
         val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
-        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%")
+        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings")
         AlertDialog.Builder(this).setTitle("Sticker settings").setItems(choices) { dialog, which ->
             dialog.dismiss()
             when (which) {
                 0 -> { v.visible = !v.visible; saveProject(); status.text = if (v.visible) "Sticker shown." else "Sticker hidden."; showStickerSettings(uri) }
                 1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
-                1 -> AlertDialog.Builder(this).setTitle("Sticker position").setSingleChoiceItems(arrayOf("Top-left", "Top-right", "Bottom-left", "Bottom-right"), v.position) { d, n -> v.position = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
-                2 -> {
+                1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
+                2 -> AlertDialog.Builder(this).setTitle("Sticker position").setSingleChoiceItems(arrayOf("Top-left", "Top-right", "Bottom-left", "Bottom-right"), v.position) { d, n -> v.position = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
+                3 -> {
                     val input = EditText(this).apply { hint = "0 to 100"; inputType = 2; setText((v.opacity * 100).roundToInt().toString()) }
                     AlertDialog.Builder(this).setTitle("Sticker opacity (%)").setView(input).setPositiveButton("Save") { _, _ ->
                         val n = input.text.toString().toIntOrNull()
                         if (n == null || n !in 0..100) toast("Enter a value from 0 to 100.") else { v.opacity = n / 100f; saveProject(); showStickerSettings(uri) }
                     }.setNegativeButton("Cancel", null).show()
+                }
+                4 -> {
+                    v.position = imageOverlayPosition
+                    v.size = imageOverlaySize
+                    v.opacity = 0.9f
+                    v.visible = true
+                    saveProject()
+                    toast("Sticker settings reset.")
+                    showStickerSettings(uri)
                 }
             }
         }.setPositiveButton("Done", null).show()
