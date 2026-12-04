@@ -6,6 +6,8 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaRecorder
 import android.content.pm.PackageManager
 import android.media.MediaExtractor
+import android.media.MediaCodec
+import android.media.AudioFormat
 import android.media.MediaFormat
 import android.content.ContentValues
 import android.content.ClipData
@@ -88,6 +90,7 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.ZipInputStream
 import kotlin.math.roundToLong
 import kotlin.math.roundToInt
+import kotlin.math.pow
 import org.json.JSONObject
 
 @UnstableApi
@@ -188,6 +191,8 @@ class MainActivity : Activity() {
     private var isVoiceRecording = false
     @Volatile private var sceneScanCancelled = false
     @Volatile private var sceneScanRunning = false
+    @Volatile private var silenceScanCancelled = false
+    @Volatile private var silenceScanRunning = false
     private lateinit var voiceoverButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
     private val timedCaptions = mutableListOf<CaptionSegment>()
@@ -357,6 +362,7 @@ class MainActivity : Activity() {
         val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         clipToolsRow.addView(actionButton("Clip information") { showSelectedClipInformation() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         clipToolsRow.addView(actionButton("Smart trim presets") { showSmartTrimPresets() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        clipToolsRow.addView(actionButton("Detect silence") { detectSilenceInSelectedClip() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         clipToolsRow.addView(actionButton("Duplicate selected") {
             val uri = videoClips.getOrNull(selectedClipIndex)
             if (uri == null) {
@@ -2955,6 +2961,198 @@ class MainActivity : Activity() {
         saveProject()
         previewSelectedClip()
         status.text = "Smart trim applied: ${formatSeconds(newRange.first)}–${formatSeconds(newRange.second)} s. Undo is available."
+    }
+
+    private data class SilenceRange(val startMs: Long, val endMs: Long)
+
+    private fun detectSilenceInSelectedClip() {
+        if (silenceScanRunning) { toast("Silence scan is already running."); return }
+        val index = selectedClipIndex
+        val uri = videoClips.getOrNull(index)
+        val key = clipKeys.getOrNull(index)
+        if (uri == null || key == null) { toast("Select a video clip first."); return }
+        saveSelectedTrim()
+        val clipStart = trimStarts[key] ?: 0L
+        val clipEnd = trimEnds[key]
+        silenceScanCancelled = false
+        silenceScanRunning = true
+        val dialog = AlertDialog.Builder(this).setTitle("Detecting silent sections")
+            .setMessage("Decoding audio and measuring sound level…")
+            .setNegativeButton("Cancel scan") { _, _ -> silenceScanCancelled = true }
+            .setOnCancelListener { silenceScanCancelled = true }.create()
+        dialog.show()
+        Thread {
+            var ranges = emptyList<SilenceRange>()
+            var error: String? = null
+            try {
+                ranges = scanAudioSilence(uri, clipStart, clipEnd) { scannedMs ->
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed && dialog.isShowing) {
+                            dialog.setMessage("Analyzed audio through ${formatSeconds(scannedMs)} s…")
+                        }
+                    }
+                }
+            } catch (t: Throwable) { error = t.message ?: "Audio could not be analyzed." }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (dialog.isShowing) dialog.dismiss()
+                silenceScanRunning = false
+                if (silenceScanCancelled) {
+                    status.text = "Silence scan cancelled. Timeline unchanged."
+                    toast("Silence scan cancelled.")
+                    return@runOnUiThread
+                }
+                if (selectedClipIndex != index || clipKeys.getOrNull(index) != key) {
+                    toast("Clip selection changed. Run the scan again.")
+                    return@runOnUiThread
+                }
+                if (error != null) {
+                    AlertDialog.Builder(this).setTitle("Silence detection failed").setMessage(error)
+                        .setPositiveButton("OK", null).show()
+                    return@runOnUiThread
+                }
+                if (ranges.isEmpty()) {
+                    status.text = "No silent sections of at least 0.5 seconds detected."
+                    toast("No qualifying silent sections found.")
+                    return@runOnUiThread
+                }
+                val labels = ranges.map { "${formatSeconds(it.startMs)}–${formatSeconds(it.endMs)} s  (${formatSeconds(it.endMs - it.startMs)} s)" }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Detected silence • ${ranges.size} section(s)")
+                    .setMessage("Audio-only RMS scan, threshold −42 dBFS, minimum 0.5 seconds. Review the ranges before making timeline cuts.")
+                    .setItems(labels) { _, which ->
+                        val range = ranges[which]
+                        val relative = (range.startMs - clipStart).coerceAtLeast(0L)
+                        player?.pause()
+                        player?.seekTo(relative)
+                        status.text = "Silence candidate: ${labels[which]}. Use Split / trim to edit it."
+                    }
+                    .setPositiveButton("Create review cuts") { _, _ ->
+                        val boundaries = ranges.flatMap { listOf(it.startMs, it.endMs) }
+                        splitSelectedClipAtAbsolutePositions(index, key, uri, clipStart, clipEnd, boundaries)
+                    }.setNegativeButton("Close", null).show()
+                status.text = "Silence scan complete: ${ranges.size} candidate section(s). Review before deleting."
+            }
+        }.start()
+    }
+
+    private fun scanAudioSilence(
+        uri: Uri,
+        trimStartMs: Long,
+        trimEndMs: Long?,
+        onProgress: (Long) -> Unit
+    ): List<SilenceRange> {
+        val extractor = MediaExtractor()
+        var decoder: MediaCodec? = null
+        try {
+            extractor.setDataSource(this, uri, null)
+            var audioTrack = -1
+            var inputFormat: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(i)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+                if (mime.startsWith("audio/")) { audioTrack = i; inputFormat = format; break }
+            }
+            if (audioTrack < 0 || inputFormat == null) throw IllegalArgumentException("This video has no audio track.")
+            val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: throw IllegalArgumentException("Unknown audio format.")
+            val sampleRate = inputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val channels = inputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+            if (sampleRate <= 0) throw IllegalArgumentException("Invalid audio sample rate.")
+            extractor.selectTrack(audioTrack)
+            extractor.seekTo(trimStartMs * 1000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            decoder = MediaCodec.createDecoderByType(mime)
+            decoder.configure(inputFormat, null, null, 0)
+            decoder.start()
+            val info = MediaCodec.BufferInfo()
+            val silence = mutableListOf<SilenceRange>()
+            var silenceStartUs: Long? = null
+            var lastSilenceEndUs = 0L
+            var inputDone = false
+            var outputDone = false
+            var lastProgressMs = trimStartMs
+            var decodedDurationMs = trimStartMs
+            val maxDurationMs = minOf(trimEndMs ?: Long.MAX_VALUE, trimStartMs + 10 * 60 * 1000L)
+            val threshold = 10.0.pow(-42.0 / 20.0)
+            while (!outputDone && !silenceScanCancelled) {
+                if (!inputDone) {
+                    val inputIndex = decoder.dequeueInputBuffer(10_000)
+                    if (inputIndex >= 0) {
+                        val inputBuffer = decoder.getInputBuffer(inputIndex) ?: throw IllegalStateException("Audio decoder input unavailable.")
+                        inputBuffer.clear()
+                        val size = extractor.readSampleData(inputBuffer, 0)
+                        val pts = extractor.sampleTime
+                        if (size < 0 || pts < 0 || pts / 1000L >= maxDurationMs) {
+                            decoder.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            decoder.queueInputBuffer(inputIndex, 0, size, pts, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+                val outputIndex = decoder.dequeueOutputBuffer(info, 10_000)
+                if (outputIndex >= 0) {
+                    if (info.size > 0) {
+                        val output = decoder.getOutputBuffer(outputIndex)
+                        if (output != null) {
+                            output.position(info.offset)
+                            output.limit(info.offset + info.size)
+                            val outputFormat = decoder.outputFormat
+                            val pcmEncoding = if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING))
+                                outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+                            if (pcmEncoding != AudioFormat.ENCODING_PCM_16BIT) {
+                                throw IllegalArgumentException("This device decoder returned unsupported PCM audio format.")
+                            }
+                            val samples = output.slice().order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                            val sampleCount = samples.remaining() / 2
+                            var sumSquares = 0.0
+                            for (i in 0 until sampleCount) {
+                                val value = samples.short.toDouble() / 32768.0
+                                sumSquares += value * value
+                            }
+                            val frames = sampleCount / channels
+                            val durationUs = frames.toLong() * 1_000_000L / sampleRate
+                            val startUs = info.presentationTimeUs.coerceAtLeast(trimStartMs * 1000L)
+                            val endUs = startUs + durationUs
+                            decodedDurationMs = endUs / 1000L
+                            val rms = if (sampleCount > 0) kotlin.math.sqrt(sumSquares / sampleCount) else 0.0
+                            val isSilent = rms <= threshold && durationUs > 0
+                            if (isSilent) {
+                                if (silenceStartUs == null) silenceStartUs = startUs
+                                lastSilenceEndUs = endUs
+                            } else {
+                                val start = silenceStartUs
+                                if (start != null && lastSilenceEndUs - start >= 500_000L) {
+                                    silence.add(SilenceRange(start / 1000L, lastSilenceEndUs / 1000L))
+                                }
+                                silenceStartUs = null
+                            }
+                            if (decodedDurationMs - lastProgressMs >= 2000L) {
+                                lastProgressMs = decodedDurationMs
+                                onProgress(decodedDurationMs)
+                            }
+                        }
+                    }
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+                    decoder.releaseOutputBuffer(outputIndex, false)
+                } else if (outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val changed = decoder.outputFormat
+                    if (changed.containsKey(MediaFormat.KEY_SAMPLE_RATE) && changed.getInteger(MediaFormat.KEY_SAMPLE_RATE) != sampleRate) {
+                        throw IllegalArgumentException("Audio sample-rate conversion is not supported by this scan.")
+                    }
+                }
+                if (decodedDurationMs >= maxDurationMs) outputDone = true
+            }
+            if (silenceScanCancelled) return emptyList()
+            val pending = silenceStartUs
+            if (pending != null && lastSilenceEndUs - pending >= 500_000L) {
+                silence.add(SilenceRange(pending / 1000L, lastSilenceEndUs / 1000L))
+            }
+            return silence
+        } finally {
+            runCatching { decoder?.stop() }
+            runCatching { decoder?.release() }
+            runCatching { extractor.release() }
+        }
     }
 
     private fun splitSelectedClip() {
