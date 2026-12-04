@@ -520,6 +520,7 @@ class MainActivity : Activity() {
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Sync subtitles") { shiftSelectedClipSubtitles() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Check overlaps") { checkSubtitleOverlaps() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Clear all subtitles") { clearAllTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
@@ -1455,6 +1456,46 @@ class MainActivity : Activity() {
                 toast("Subtitle timing synchronized.")
             }.show()
     }
+    private fun checkSubtitleOverlaps() {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) { toast("Select a video clip first."); return }
+        val ordered = timedCaptions.filter { it.clipKey == key }.sortedBy { it.startUs }
+        if (ordered.size < 2) { toast("Add at least two subtitles to check timing."); return }
+        val overlaps = ordered.zipWithNext().filter { (first, second) -> second.startUs < first.endUs }
+        if (overlaps.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Subtitle timing check")
+                .setMessage("No overlapping subtitles found on Clip ${selectedClipIndex + 1}.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        val details = overlaps.take(8).joinToString("\n") { (first, second) ->
+            "• ${first.startUs / 1_000_000.0}s–${first.endUs / 1_000_000.0}s overlaps next at ${second.startUs / 1_000_000.0}s"
+        }
+        val safeCount = overlaps.count { (first, second) -> second.startUs - first.startUs >= 300_000L }
+        val message = "${overlaps.size} overlap(s) found on Clip ${selectedClipIndex + 1}.\n\n$details" +
+            (if (overlaps.size > 8) "\n…and ${overlaps.size - 8} more." else "") +
+            "\n\nAuto-fix will shorten the earlier subtitle to the next subtitle start. Cases that would leave under 0.3 seconds are skipped."
+        val dialog = AlertDialog.Builder(this).setTitle("Subtitle overlap check")
+            .setMessage(message).setNegativeButton("Close", null)
+        if (safeCount > 0) dialog.setPositiveButton("Fix $safeCount safely") { _, _ ->
+            val fixes = mutableMapOf<CaptionSegment, CaptionSegment>()
+            ordered.zipWithNext().forEach { (first, second) ->
+                if (second.startUs < first.endUs && second.startUs - first.startUs >= 300_000L) {
+                    fixes[first] = first.copy(endUs = second.startUs)
+                }
+            }
+            if (fixes.isNotEmpty()) {
+                val updated = timedCaptions.map { fixes[it] ?: it }
+                timedCaptions.clear()
+                timedCaptions.addAll(updated)
+                saveProject()
+                status.text = "${fixes.size} subtitle overlap(s) corrected. Review timing before export."
+                toast("${fixes.size} overlap(s) corrected; unsafe cases were left unchanged.")
+            }
+        }
+        dialog.show()
+    }
+
     private fun manageTimedCaptions() {
         if (timedCaptions.isEmpty()) { toast("No timed subtitles yet."); return }
         val entries = timedCaptions.mapIndexed { index, item ->
