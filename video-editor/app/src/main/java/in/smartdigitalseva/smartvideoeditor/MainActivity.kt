@@ -457,6 +457,7 @@ class MainActivity : Activity() {
             }
         }
         perClipMuteButton = actionButton("Selected clip audio: ON") { toggleSelectedClipMute() }
+        val copyClipAudioButton = actionButton("Apply selected audio to all clips") { copySelectedClipAudioToAll() }
         val resetTrim = actionButton("Reset selected trim") {
             val key = clipKeys.getOrNull(selectedClipIndex)
             if (key == null) {
@@ -850,7 +851,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, copyClipAudioButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -2491,6 +2492,28 @@ class MainActivity : Activity() {
         perClipMuteButton.text = if (key in mutedClipKeys) "Selected clip audio: MUTED" else "Selected clip audio: ON"
         saveProject()
         status.text = if (key in mutedClipKeys) "Audio muted for this clip only." else "Audio restored for this clip."
+    }
+
+    private fun copySelectedClipAudioToAll() {
+        val selectedKey = clipKeys.getOrNull(selectedClipIndex)
+        if (selectedKey == null || videoClips.isEmpty()) {
+            toast("Add and select a video clip first.")
+            return
+        }
+        val gain = clipAudioGainInput.text.toString().toFloatOrNull()
+        if (gain == null || !gain.isFinite() || gain !in 0f..1f) {
+            toast("Selected clip audio level must be between 0.0 and 1.0.")
+            return
+        }
+        saveSelectedTrim()
+        val selectedMuted = selectedKey in mutedClipKeys
+        clipKeys.forEach { key ->
+            clipAudioGains[key] = gain
+            if (selectedMuted) mutedClipKeys.add(key) else mutedClipKeys.remove(key)
+        }
+        saveProject()
+        status.text = "Applied ${(gain * 100).toInt()}% clip audio and " + (if (selectedMuted) "muted" else "unmuted") + " state to all " + clipKeys.size + " clips."
+        toast("Selected clip audio settings copied to all clips.")
     }
 
     private fun loadSelectedTrim() {
