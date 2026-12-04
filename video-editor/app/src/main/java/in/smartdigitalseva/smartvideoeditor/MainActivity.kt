@@ -933,38 +933,50 @@ class MainActivity : Activity() {
         val captionsHeader = sectionHeader("05  •  CAPTIONS & MOTION")
         val exportHeader = sectionHeader("06  •  EXPORT STUDIO")
         val quickNavigation = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(2), dp(3), dp(2), dp(3))
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(4), dp(2), dp(4))
         }
-        val navigationScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            addView(quickNavigation)
-        }
-        listOf(
-            "✂️  Timeline" to timelineHeader,
-            "📁  Projects" to projectHeader,
-            "🎵  Audio" to audioHeader,
-            "🎨  Effects" to visualHeader,
-            "💬  Captions" to captionsHeader,
-            "📤  Export" to exportHeader
-        ).forEach { (caption, target) ->
+        val navigationItems = listOf(
+            "Timeline" to timelineHeader,
+            "Projects" to projectHeader,
+            "Audio" to audioHeader,
+            "Effects" to visualHeader,
+            "Captions" to captionsHeader,
+            "Export" to exportHeader
+        )
+        var navigationRow: LinearLayout? = null
+        navigationItems.forEachIndexed { index, (caption, target) ->
+            if (index % 3 == 0) {
+                navigationRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER
+                }
+                quickNavigation.addView(navigationRow, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(78)
+                ).apply {
+                    if (index > 0) topMargin = dp(6)
+                })
+            }
             val navButton = actionButton(caption) {
                 scroll.post { scroll.smoothScrollTo(0, (target.top - dp(10)).coerceAtLeast(0)) }
             }.apply {
-                textSize = 12f
-                minHeight = dp(46)
-                setPadding(dp(14), 0, dp(14), 0)
+                textSize = 9.5f
+                minHeight = dp(72)
+                minimumHeight = dp(72)
+                minWidth = 0
+                setPadding(dp(3), dp(4), dp(3), dp(4))
                 isAllCaps = false
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(16).toFloat()
+                    cornerRadius = dp(15).toFloat()
                     setColor(0xFF1A2D45.toInt())
                     setStroke(dp(1), 0xFF52749A.toInt())
                 }
             }
-            quickNavigation.addView(navButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
-            ).apply { marginEnd = dp(8) })
+            navigationRow?.addView(navButton, LinearLayout.LayoutParams(
+                0, dp(72), 1f
+            ).apply {
+                marginEnd = if (index % 3 == 2) 0 else dp(7)
+            })
         }
         playerView.background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
@@ -978,7 +990,7 @@ class MainActivity : Activity() {
             setColor(0xFF14243A.toInt())
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
-        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, navigationScroll, playerView, importVideos, timelineHeader,
+        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, playerView, importVideos, timelineHeader,
             zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectHeader, projectRow, projectBackupRow,
             audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
@@ -1831,7 +1843,7 @@ class MainActivity : Activity() {
     private fun actionIcon(caption: String): String {
         val key = caption.lowercase()
         return when {
-            "trim" in key -> "✂️"
+            "trim" in key || "timeline" in key -> "✂️"
             "split" in key -> "🔪"
             "scene cut" in key -> "🎬"
             "crop" in key || "aspect ratio" in key -> "▣"
@@ -1850,7 +1862,7 @@ class MainActivity : Activity() {
             "sync" in key -> "🔄"
             "overlap" in key -> "▤"
             "text" in key || "title" in key -> "T"
-            "filter" in key || "color" in key || "brightness" in key || "blur" in key -> "🎨"
+            "filter" in key || "effect" in key || "visual" in key || "color" in key || "brightness" in key || "blur" in key -> "🎨"
             "sticker" in key || "image" in key || "overlay" in key -> "✨"
             "transition" in key -> "◫"
             "thumbnail" in key -> "🖼️"
