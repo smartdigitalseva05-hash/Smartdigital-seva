@@ -92,6 +92,7 @@ import org.json.JSONObject
 
 @UnstableApi
 class MainActivity : Activity() {
+    private var pendingProjectBackupJson: String? = null
     private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
     private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
     private class CaptionShadowSpan(private val radius: Float, private val color: Int) : CharacterStyle() {
@@ -341,6 +342,9 @@ class MainActivity : Activity() {
         projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         projectRow.addView(actionButton("Duplicate project") { duplicateNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         projectRow.addView(actionButton("Rename project") { renameNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val projectBackupRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        projectBackupRow.addView(actionButton("Export project backup") { exportProjectBackup() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectBackupRow.addView(actionButton("Import project backup") { importProjectBackup() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -837,7 +841,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -1019,6 +1023,98 @@ class MainActivity : Activity() {
         saveProject()
         status.text = "Audio mix reset: original clips 100%, background music 80%, extra tracks 100%. Your clips and audio files were kept."
         toast("All audio levels reset to defaults.")
+    }
+
+    private fun exportProjectBackup() {
+        saveSelectedTrim()
+        saveProject()
+        val snapshot = JSONObject()
+        getSharedPreferences("video_editor_project", MODE_PRIVATE).all.forEach { (key, value) ->
+            when (value) {
+                is String -> snapshot.put(key, value)
+                is Int -> snapshot.put(key, value)
+                is Long -> snapshot.put(key, value)
+                is Float -> snapshot.put(key, value.toDouble())
+                is Boolean -> snapshot.put(key, value)
+            }
+        }
+        val backup = JSONObject()
+            .put("format", "smart-video-editor-project")
+            .put("version", 1)
+            .put("created_at", System.currentTimeMillis())
+            .put("project", snapshot)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_TITLE, "SmartVideoEditor_Project_Backup.json")
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        pendingProjectBackupJson = backup.toString()
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_PROJECT_BACKUP_EXPORT)
+    }
+
+    private fun importProjectBackup() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/json"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/json", "application/octet-stream"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_PROJECT_BACKUP_IMPORT)
+    }
+
+    private fun importProjectBackupFrom(uri: Uri) {
+        val input = contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("Cannot open selected backup.")
+        val bytes = input.use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > MAX_PROJECT_BACKUP_BYTES) {
+                    throw IllegalArgumentException("Backup is too large (maximum 2 MB).")
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        val root = JSONObject(String(bytes, Charsets.UTF_8))
+        if (root.optString("format") != "smart-video-editor-project" || root.optInt("version", -1) != 1) {
+            throw IllegalArgumentException("This is not a supported Smart Video Editor project backup.")
+        }
+        val snapshot = root.optJSONObject("project")
+            ?: throw IllegalArgumentException("Backup project data is missing.")
+        if (snapshot.length() > 256) throw IllegalArgumentException("Backup contains too many settings.")
+        val editor = getSharedPreferences("video_editor_project", MODE_PRIVATE).edit().clear()
+        val keys = snapshot.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            if (!key.matches(Regex("[A-Za-z0-9_]{1,80}"))) {
+                throw IllegalArgumentException("Backup contains an invalid setting name.")
+            }
+            when (val value = snapshot.get(key)) {
+                is String -> {
+                    if (value.length > MAX_PROJECT_BACKUP_BYTES) throw IllegalArgumentException("A setting is too large.")
+                    editor.putString(key, value)
+                }
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Double -> {
+                    if (!value.isFinite()) throw IllegalArgumentException("Backup contains an invalid number.")
+                    editor.putFloat(key, value.toFloat())
+                }
+                is Boolean -> editor.putBoolean(key, value)
+                else -> throw IllegalArgumentException("Backup contains an unsupported setting value.")
+            }
+        }
+        if (!editor.commit()) throw IllegalStateException("Could not save restored project data.")
+        recreate()
+        toast("Project backup restored. Re-select any media files whose access is unavailable.")
     }
 
     private fun saveNamedProject() {
@@ -2012,6 +2108,28 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data == null) return
         when (requestCode) {
+            REQUEST_PROJECT_BACKUP_EXPORT -> {
+                val uri = data.data ?: return
+                val backup = pendingProjectBackupJson
+                pendingProjectBackupJson = null
+                if (backup != null) {
+                    try {
+                        contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(backup) }
+                            ?: throw IllegalStateException("Cannot create backup file.")
+                        toast("Project backup exported successfully.")
+                    } catch (error: Exception) {
+                        toast("Backup export failed: " + (error.message ?: "storage error"))
+                    }
+                }
+            }
+            REQUEST_PROJECT_BACKUP_IMPORT -> {
+                val uri = data.data ?: return
+                try {
+                    importProjectBackupFrom(uri)
+                } catch (error: Exception) {
+                    toast("Backup import failed: " + (error.message ?: "invalid backup"))
+                }
+            }
             REQUEST_AI_CAPTION -> {
                 saveRecognizedCaption(data)
             }
@@ -3461,5 +3579,8 @@ class MainActivity : Activity() {
         private const val REQUEST_AI_MICROPHONE = 50
         private const val REQUEST_SRT_ZIP_EXPORT = 51
         private const val REQUEST_SRT_ZIP_IMPORT = 52
+        private const val REQUEST_PROJECT_BACKUP_EXPORT = 53
+        private const val REQUEST_PROJECT_BACKUP_IMPORT = 54
+        private const val MAX_PROJECT_BACKUP_BYTES = 2 * 1024 * 1024
     }
 }
