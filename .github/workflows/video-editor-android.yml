@@ -32,7 +32,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Build debug APK (retry transient repository errors)
+      - name: Run unit tests and build debug APK (retry transient repository errors)
         working-directory: video-editor
         shell: bash
         env:
@@ -41,7 +41,7 @@ jobs:
           for attempt in 1 2 3; do
             echo "Build attempt ${attempt}/3"
             set +e
-            gradle --no-daemon --max-workers=2 --stacktrace assembleDebug 2>&1 | tee build-attempt.log
+            gradle --no-daemon --max-workers=2 --stacktrace testDebugUnitTest assembleDebug 2>&1 | tee build-attempt.log
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -eq 0 ]; then
