@@ -851,7 +851,7 @@ class MainActivity : Activity() {
             }
         }
         val automationCenterButton = actionButton("⚙ AUTOMATION CENTER • Smart tasks") { openAutomationCenter() }
-        val devotionalAnimationButton = actionButton("🪔 HINDU DEVOTIONAL ANIMATION STUDIO") { openDevotionalAnimationStudio() }
+        val devotionalAnimationButton = actionButton("🪔 HINDU DEVOTIONAL ANIMATION STUDIO") { openDevotionalStudioMenu() }
         cancelExportButton = actionButton("Cancel export") { cancelExport() }.apply { isEnabled = false }
         shareExportButton = actionButton("Share last exported video") { shareLastExport() }.apply { isEnabled = false }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -869,6 +869,81 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+
+    private fun openDevotionalStudioMenu() {
+        val actions = arrayOf(
+            "Choose deity + motion template",
+            "YouTube / Shorts video format",
+            "Devotional title & greeting pack"
+        )
+        AlertDialog.Builder(this).setTitle("Hindu Devotional Animation Studio")
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> openDevotionalAnimationStudio()
+                    1 -> chooseDevotionalVideoFormat()
+                    2 -> chooseDevotionalTitlePack()
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun chooseDevotionalVideoFormat() {
+        val formats = arrayOf(
+            "YouTube landscape • 16:9",
+            "YouTube Shorts / Reels • 9:16",
+            "Square devotional post • 1:1",
+            "Keep original video ratio"
+        )
+        AlertDialog.Builder(this).setTitle("Choose devotional video format")
+            .setItems(formats) { _, which ->
+                exportAspect = when (which) { 0 -> 1; 1 -> 2; 2 -> 3; else -> 0 }
+                aspectRatioButton.text = when (exportAspect) {
+                    1 -> "Aspect ratio: 16:9 (landscape)"
+                    2 -> "Aspect ratio: 9:16 (portrait)"
+                    3 -> "Aspect ratio: 1:1 (square)"
+                    else -> "Aspect ratio: Original"
+                }
+                saveProject()
+                status.text = "Devotional format selected: " + formats[which] + ". Preview and export when ready."
+                toast("Devotional video format applied.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseDevotionalTitlePack() {
+        val titles = arrayOf(
+            "॥ जय श्री हरि ॥",
+            "॥ जय जगन्नाथ ॥",
+            "॥ हर हर महादेव ॥",
+            "॥ जय श्री कृष्ण ॥",
+            "॥ जय माता दी ॥",
+            "॥ गणपति बप्पा मोरया ॥",
+            "॥ जय श्री राम ॥",
+            "॥ जय हनुमान ॥",
+            "॥ ॐ नमः शिवाय ॥",
+            "॥ राधे राधे ॥",
+            "॥ जय माँ दुर्गा ॥",
+            "॥ जय महिमा प्रभु ॥"
+        )
+        AlertDialog.Builder(this).setTitle("Choose devotional title")
+            .setItems(titles) { _, which ->
+                overlayInput.setText(titles[which])
+                overlayOpacityInput.setText("0.95")
+                watermarkColorPreset = 1
+                watermarkSizePreset = 2
+                watermarkPosition = 0
+                watermarkPositionButton.text = "Text position: Top-left"
+                watermarkColorButton.text = "Text color: Yellow"
+                watermarkSizeButton.text = "Text size: Large"
+                saveProject()
+                status.text = "Devotional title added. You can edit the text before export."
+                toast("Devotional title applied.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
 
     private fun openDevotionalAnimationStudio() {
         val deities = arrayOf(
