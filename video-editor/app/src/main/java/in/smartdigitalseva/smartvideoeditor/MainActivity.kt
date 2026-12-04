@@ -342,6 +342,7 @@ class MainActivity : Activity() {
         reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         reorder.addView(actionButton("Reverse all clips") { reverseTimelineOrder() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val split = actionButton("Split at preview position") { splitSelectedClip() }
+        val detectScenesButton = actionButton("✂ Detect scene cuts") { detectSceneCutsInSelectedClip() }
         val remove = actionButton("Ripple delete selected clip") {
             rippleDeleteSelectedClip()
         }
@@ -831,7 +832,7 @@ class MainActivity : Activity() {
         }
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
-        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
+        listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
@@ -2667,25 +2668,25 @@ class MainActivity : Activity() {
     }
 
     private fun splitSelectedClip() {
-        val index = selectedClipIndex
-        val uri = videoClips.getOrNull(index)
-        val key = clipKeys.getOrNull(index)
-        if (uri == null || key == null) {
-            toast("Select a clip first.")
-            return
-        }
-        saveSelectedTrim()
         val playheadMs = player?.currentPosition ?: 0L
         if (playheadMs <= 0L) {
             toast("Play the selected clip, pause at the split point, then tap Split.")
             return
         }
+        splitSelectedClipAtRelativePosition(playheadMs)
+    }
+
+    private fun splitSelectedClipAtRelativePosition(playheadMs: Long) {
+        val index = selectedClipIndex
+        val uri = videoClips.getOrNull(index)
+        val key = clipKeys.getOrNull(index)
+        if (uri == null || key == null) { toast("Select a clip first."); return }
+        saveSelectedTrim()
         val originalStartMs = trimStarts[key] ?: 0L
         val originalEndMs = trimEnds[key]
         val splitAtMs = originalStartMs + playheadMs
         if (splitAtMs <= originalStartMs || (originalEndMs != null && splitAtMs >= originalEndMs)) {
-            toast("Split point must be inside the selected clip.")
-            return
+            toast("Split point must be inside the selected clip."); return
         }
         pushHistory()
         val secondKey = UUID.randomUUID().toString()
@@ -2704,6 +2705,79 @@ class MainActivity : Activity() {
         status.text = "Clip split at " + formatSeconds(splitAtMs) + " seconds. Both parts can be trimmed independently."
     }
 
+    private fun detectSceneCutsInSelectedClip() {
+        val index = selectedClipIndex
+        val uri = videoClips.getOrNull(index)
+        val key = clipKeys.getOrNull(index)
+        if (uri == null || key == null) { toast("Select a video clip first."); return }
+        saveSelectedTrim()
+        val startMs = trimStarts[key] ?: 0L
+        val endLimit = trimEnds[key]
+        status.text = "Scene detection running…"
+        Thread {
+            val cuts = mutableListOf<Long>()
+            var error: String? = null
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(this, uri)
+                val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                val endMs = (endLimit ?: duration).coerceAtMost(duration)
+                if (endMs - startMs < 2500L) throw IllegalStateException("Selected clip is too short for scene detection.")
+                var previous: Bitmap? = null
+                var lastCut = startMs
+                var sampleMs = startMs + 500L
+                var samples = 0
+                while (sampleMs < endMs - 250L && samples < 400) {
+                    val frame = retriever.getFrameAtTime(sampleMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    if (frame != null) {
+                        val scaled = Bitmap.createScaledBitmap(frame, 32, 18, true)
+                        if (scaled !== frame) frame.recycle()
+                        val prior = previous
+                        if (prior != null) {
+                            var difference = 0L
+                            for (y in 0 until 18) for (x in 0 until 32) {
+                                val a = prior.getPixel(x, y)
+                                val b = scaled.getPixel(x, y)
+                                difference += kotlin.math.abs(Color.red(a) - Color.red(b))
+                                difference += kotlin.math.abs(Color.green(a) - Color.green(b))
+                                difference += kotlin.math.abs(Color.blue(a) - Color.blue(b))
+                            }
+                            val score = difference.toDouble() / (32.0 * 18.0 * 3.0 * 255.0)
+                            if (score >= 0.30 && sampleMs - lastCut >= 1500L) {
+                                cuts.add(sampleMs)
+                                lastCut = sampleMs
+                            }
+                        }
+                        previous?.recycle()
+                        previous = scaled
+                    }
+                    sampleMs += 750L
+                    samples++
+                }
+                previous?.recycle()
+            } catch (t: Throwable) { error = t.message ?: "Could not analyze this clip." }
+            finally { runCatching { retriever.release() } }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (selectedClipIndex != index || clipKeys.getOrNull(index) != key) { toast("Selection changed. Run scene detection again."); return@runOnUiThread }
+                if (error != null) { status.text = "Scene detection failed."; AlertDialog.Builder(this).setMessage(error).setPositiveButton("OK", null).show(); return@runOnUiThread }
+                if (cuts.isEmpty()) { status.text = "No likely scene cuts detected."; toast("No clear scene changes found. Try another clip."); return@runOnUiThread }
+                val labels = cuts.map { formatSeconds(it) + " s" }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Likely scene cuts • ${cuts.size}")
+                    .setItems(labels) { _, which ->
+                        val absoluteMs = cuts[which]
+                        val relativeMs = absoluteMs - startMs
+                        player?.pause()
+                        player?.seekTo(relativeMs)
+                        AlertDialog.Builder(this).setTitle("Split at ${formatSeconds(absoluteMs)} s?")
+                            .setMessage("This is an experimental frame-change estimate, not AI scene understanding. You can Undo the split.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Split") { _, _ -> splitSelectedClipAtRelativePosition(relativeMs) }.show()
+                    }.setNegativeButton("Close", null).show()
+                status.text = "Scene scan complete: ${cuts.size} likely cut(s) found. Review before splitting."
+            }
+        }.start()
+    }
 
     private fun getAudioDurationUs(uri: Uri): Long = runCatching {
         val retriever = android.media.MediaMetadataRetriever()
