@@ -1881,7 +1881,7 @@ class MainActivity : Activity() {
 
     private fun actionButton(caption: String, action: () -> Unit) = Button(this).apply {
         val icon = actionIcon(caption)
-        val tileLabel = "$icon\\n$caption"
+        val tileLabel = "$icon\n$caption"
         text = android.text.SpannableString(tileLabel).apply {
             setSpan(android.text.style.RelativeSizeSpan(1.55f), 0, icon.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, icon.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
