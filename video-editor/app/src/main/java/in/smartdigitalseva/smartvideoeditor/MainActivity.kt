@@ -3257,7 +3257,7 @@ class MainActivity : Activity() {
             trimEnds.keys.toList().forEach { key -> trimEnds[key] = (trimEnds[key] ?: 0L) * 1000L }
         }
         if (TimelineKeyValidation.isValidSavedKeys(savedClipKeys, videoClips.size)) {
-            clipKeys.addAll(savedClipKeys)
+            clipKeys.addAll(savedClipKeys.orEmpty())
         } else {
             val seenLegacyUris = mutableSetOf<String>()
             videoClips.forEach { uri ->
