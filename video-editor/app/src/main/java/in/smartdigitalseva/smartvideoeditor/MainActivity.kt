@@ -1827,8 +1827,40 @@ class MainActivity : Activity() {
         if (size >= 14f) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
 
+    private fun actionIcon(caption: String): String {
+        val key = caption.lowercase()
+        return when {
+            "trim" in key -> "✂️"
+            "split" in key -> "🔪"
+            "crop" in key -> "▣"
+            "rotate" in key -> "🔄"
+            "speed" in key -> "⏩"
+            "reverse" in key -> "⏪"
+            "volume" in key || "audio" in key || "music" in key || "sound" in key -> "🎵"
+            "voice" in key || "record" in key -> "🎙️"
+            "caption" in key || "subtitle" in key -> "💬"
+            "text" in key || "title" in key -> "T"
+            "filter" in key || "color" in key || "brightness" in key -> "🎨"
+            "sticker" in key || "overlay" in key -> "✨"
+            "transition" in key -> "◫"
+            "export" in key || "render" in key -> "📤"
+            "import" in key || "add" in key || "open" in key -> "＋"
+            "save" in key || "backup" in key -> "💾"
+            "undo" in key -> "↶"
+            "redo" in key -> "↷"
+            "delete" in key || "remove" in key || "clear" in key -> "🗑"
+            "duplicate" in key || "copy" in key -> "▣"
+            "project" in key -> "📁"
+            "previous" in key || "next" in key || "move" in key -> "↔"
+            "preview" in key || "play" in key -> "▶"
+            "information" in key || "info" in key -> "ⓘ"
+            "silence" in key -> "🔇"
+            else -> "◆"
+        }
+    }
+
     private fun actionButton(caption: String, action: () -> Unit) = Button(this).apply {
-        text = caption
+        text = "${actionIcon(caption)}  $caption"
         textSize = 12.5f
         isAllCaps = false
         letterSpacing = 0.01f
