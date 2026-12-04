@@ -942,28 +942,29 @@ class MainActivity : Activity() {
             addView(quickNavigation)
         }
         listOf(
-            "Timeline" to timelineHeader,
-            "Projects" to projectHeader,
-            "Audio" to audioHeader,
-            "Visuals" to visualHeader,
-            "Captions" to captionsHeader,
-            "Export" to exportHeader
+            "✂️  Timeline" to timelineHeader,
+            "📁  Projects" to projectHeader,
+            "🎵  Audio" to audioHeader,
+            "🎨  Effects" to visualHeader,
+            "💬  Captions" to captionsHeader,
+            "📤  Export" to exportHeader
         ).forEach { (caption, target) ->
             val navButton = actionButton(caption) {
                 scroll.post { scroll.smoothScrollTo(0, (target.top - dp(10)).coerceAtLeast(0)) }
             }.apply {
-                textSize = 11f
-                minHeight = dp(38)
-                setPadding(dp(12), 0, dp(12), 0)
+                textSize = 12f
+                minHeight = dp(46)
+                setPadding(dp(14), 0, dp(14), 0)
+                isAllCaps = false
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    cornerRadius = dp(18).toFloat()
+                    cornerRadius = dp(16).toFloat()
                     setColor(0xFF1A2D45.toInt())
-                    setStroke(dp(1), 0xFF3B5878.toInt())
+                    setStroke(dp(1), 0xFF52749A.toInt())
                 }
             }
             quickNavigation.addView(navButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
-            ).apply { marginEnd = dp(7) })
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)
+            ).apply { marginEnd = dp(8) })
         }
         playerView.background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
