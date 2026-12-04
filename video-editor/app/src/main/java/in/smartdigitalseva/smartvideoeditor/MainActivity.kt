@@ -1713,23 +1713,23 @@ class MainActivity : Activity() {
         if (imageOverlayUris.isEmpty()) { toast("Add a sticker image first."); return }
         val labels = imageOverlayUris.mapIndexed { index, uri ->
             val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
-            "Sticker ${index + 1} • ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]} • ${listOf("Small", "Medium", "Large")[v.size]} • ${(v.opacity * 100).roundToInt()}%"
+            "Layer ${index + 1}/${imageOverlayUris.size} • ${if (v.visible) "VISIBLE" else "HIDDEN"} • ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]} • ${listOf("Small", "Medium", "Large")[v.size]} • ${(v.opacity * 100).roundToInt()}%"
         }.toTypedArray()
         AlertDialog.Builder(this).setTitle("Choose sticker to edit").setItems(labels) { dialog, which ->
-            if (which in imageOverlayUris.indices) showStickerSettings(imageOverlayUris[which])
+            if (which in imageOverlayUris.indices) showStickerSettings(imageOverlayUris[which], which)
             dialog.dismiss()
         }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun showStickerSettings(uri: Uri) {
+    private fun showStickerSettings(uri: Uri, requestedLayerIndex: Int = imageOverlayUris.indexOf(uri)) {
         val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
-        val layerIndex = imageOverlayUris.indexOf(uri)
+        val layerIndex = requestedLayerIndex.takeIf { it in imageOverlayUris.indices && imageOverlayUris[it] == uri } ?: imageOverlayUris.indexOf(uri)
         val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings", "Duplicate sticker", "Move layer earlier", "Move layer later")
-        AlertDialog.Builder(this).setTitle("Sticker settings").setItems(choices) { dialog, which ->
+        AlertDialog.Builder(this).setTitle("Layer ${if (layerIndex >= 0) layerIndex + 1 else "?"} of ${imageOverlayUris.size} • ${if (v.visible) "VISIBLE" else "HIDDEN"}").setItems(choices) { dialog, which ->
             dialog.dismiss()
             when (which) {
-                0 -> { v.visible = !v.visible; saveProject(); status.text = if (v.visible) "Sticker shown." else "Sticker hidden."; showStickerSettings(uri) }
-                1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
+                0 -> { v.visible = !v.visible; saveProject(); status.text = if (v.visible) "Sticker shown." else "Sticker hidden."; showStickerSettings(uri, layerIndex) }
+                1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri, layerIndex) }.setNegativeButton("Cancel", null).show()
                 2 -> AlertDialog.Builder(this).setTitle("Sticker position").setSingleChoiceItems(arrayOf("Top-left", "Top-right", "Bottom-left", "Bottom-right"), v.position) { d, n -> v.position = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
                 3 -> {
                     val input = EditText(this).apply { hint = "0 to 100"; inputType = 2; setText((v.opacity * 100).roundToInt().toString()) }
@@ -1745,7 +1745,7 @@ class MainActivity : Activity() {
                     v.visible = true
                     saveProject()
                     toast("Sticker settings reset.")
-                    showStickerSettings(uri)
+                    showStickerSettings(uri, layerIndex)
                 }
                 5 -> {
                     if (imageOverlayUris.size >= 8) {
