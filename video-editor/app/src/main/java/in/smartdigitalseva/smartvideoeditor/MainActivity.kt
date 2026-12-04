@@ -1394,9 +1394,9 @@ class MainActivity : Activity() {
             val captions = timedCaptions.filter { it.clipKey == key }.sortedBy { it.startUs }
             if (captions.isNotEmpty()) {
                 val content = captions.mapIndexed { index, item ->
-                    "\${index + 1}\n\${formatSrtTime(item.startUs)} --> \${formatSrtTime(item.endUs)}\n\${item.text}"
+                    "${index + 1}\n${formatSrtTime(item.startUs)} --> ${formatSrtTime(item.endUs)}\n${item.text}"
                 }.joinToString("\n\n") + "\n"
-                entries["Clip_\${String.format(Locale.US, "%02d", clipIndex + 1)}.srt"] = content
+                entries["Clip_${String.format(Locale.US, "%02d", clipIndex + 1)}.srt"] = content
             }
         }
         if (entries.isEmpty()) {
@@ -1796,10 +1796,10 @@ class MainActivity : Activity() {
                                 zip.closeEntry()
                             }
                         }
-                        toast("\${entries.size} separate SRT file(s) exported in ZIP.")
-                        status.text = "Exported \${entries.size} clip subtitle file(s). Each SRT keeps its clip-local timestamps."
+                        toast("${entries.size} separate SRT file(s) exported in ZIP.")
+                        status.text = "Exported ${entries.size} clip subtitle file(s). Each SRT keeps its clip-local timestamps."
                     } catch (error: Exception) {
-                        toast("SRT ZIP export failed: \${error.message ?: "storage error"}")
+                        toast("SRT ZIP export failed: ${error.message ?: "storage error"}")
                     }
                 }
             }
