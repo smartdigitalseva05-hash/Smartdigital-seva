@@ -496,7 +496,6 @@ class MainActivity : Activity() {
         val stickerVisibilityRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         stickerVisibilityRow.addView(actionButton("Show all stickers") { setAllStickerVisibility(true) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         stickerVisibilityRow.addView(actionButton("Hide all stickers") { setAllStickerVisibility(false) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        controls.addView(stickerVisibilityRow)
         imagePositionButton = actionButton("Sticker position: Bottom-right") {
             imageOverlayPosition = (imageOverlayPosition + 1) % 4
             imagePositionButton.text = when (imageOverlayPosition) {
@@ -865,7 +864,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
