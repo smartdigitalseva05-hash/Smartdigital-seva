@@ -185,6 +185,7 @@ class MainActivity : Activity() {
     private var voiceRecorder: MediaRecorder? = null
     private var voiceRecordingFile: File? = null
     private var isVoiceRecording = false
+    @Volatile private var sceneScanCancelled = false
     private lateinit var voiceoverButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
     private val timedCaptions = mutableListOf<CaptionSegment>()
@@ -2713,7 +2714,15 @@ class MainActivity : Activity() {
         saveSelectedTrim()
         val startMs = trimStarts[key] ?: 0L
         val endLimit = trimEnds[key]
+        sceneScanCancelled = false
         status.text = "Scene detection running…"
+        val scanDialog = AlertDialog.Builder(this)
+            .setTitle("Detecting scene cuts")
+            .setMessage("Preparing frame analysis…")
+            .setNegativeButton("Cancel scan") { _, _ -> sceneScanCancelled = true }
+            .setOnCancelListener { sceneScanCancelled = true }
+            .create()
+        scanDialog.show()
         Thread {
             val cuts = mutableListOf<Long>()
             var error: String? = null
@@ -2727,7 +2736,13 @@ class MainActivity : Activity() {
                 var lastCut = startMs
                 var sampleMs = startMs + 500L
                 var samples = 0
-                while (sampleMs < endMs - 250L && samples < 400) {
+                while (sampleMs < endMs - 250L && samples < 400 && !sceneScanCancelled) {
+                    if (samples % 10 == 0) {
+                        val progressText = "Analyzed $samples frames • ${formatSeconds(sampleMs)} s"
+                        runOnUiThread {
+                            if (!isFinishing && !isDestroyed && scanDialog.isShowing) scanDialog.setMessage(progressText)
+                        }
+                    }
                     val frame = retriever.getFrameAtTime(sampleMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                     if (frame != null) {
                         val scaled = Bitmap.createScaledBitmap(frame, 32, 18, true)
@@ -2759,6 +2774,12 @@ class MainActivity : Activity() {
             finally { runCatching { retriever.release() } }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
+                if (scanDialog.isShowing) scanDialog.dismiss()
+                if (sceneScanCancelled) {
+                    status.text = "Scene detection cancelled. Your timeline was not changed."
+                    toast("Scene scan cancelled.")
+                    return@runOnUiThread
+                }
                 if (selectedClipIndex != index || clipKeys.getOrNull(index) != key) { toast("Selection changed. Run scene detection again."); return@runOnUiThread }
                 if (error != null) { status.text = "Scene detection failed."; AlertDialog.Builder(this).setMessage(error).setPositiveButton("OK", null).show(); return@runOnUiThread }
                 if (cuts.isEmpty()) { status.text = "No likely scene cuts detected."; toast("No clear scene changes found. Try another clip."); return@runOnUiThread }
