@@ -851,6 +851,7 @@ class MainActivity : Activity() {
             }
         }
         val automationCenterButton = actionButton("⚙ AUTOMATION CENTER • Smart tasks") { openAutomationCenter() }
+        val devotionalAnimationButton = actionButton("🪔 HINDU DEVOTIONAL ANIMATION STUDIO") { openDevotionalAnimationStudio() }
         cancelExportButton = actionButton("Cancel export") { cancelExport() }.apply { isEnabled = false }
         shareExportButton = actionButton("Share last exported video") { shareLastExport() }.apply { isEnabled = false }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -862,12 +863,122 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
     }
 
+
+    private fun openDevotionalAnimationStudio() {
+        val deities = arrayOf(
+            "Shri Shiva", "Maa Parvati", "Shri Vishnu", "Maa Lakshmi", "Shri Krishna",
+            "Maa Radha", "Shri Rama", "Maa Sita", "Shri Ganesha", "Maa Durga",
+            "Maa Kali", "Maa Saraswati", "Shri Hanuman", "Kartikeya / Murugan",
+            "Shri Jagannath", "Shri Balabhadra", "Maa Subhadra", "Surya Dev",
+            "Brahma Dev", "Maa Annapurna", "Maa Gayatri", "Maa Ganga",
+            "Shani Dev", "Other / enter any deity"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Hindu Devotional Animation Studio")
+            .setMessage("Choose any Hindu deity. Add that deity photo with + Add image / sticker, then select a devotional motion template. The selected video background gets Ken Burns motion; the deity photo remains a still overlay in this version.")
+            .setItems(deities) { _, which ->
+                if (which == deities.lastIndex) {
+                    val customName = EditText(this).apply {
+                        hint = "Enter any deity name"
+                        setSingleLine(true)
+                        setTextColor(0xFF101827.toInt())
+                    }
+                    AlertDialog.Builder(this).setTitle("Custom deity name")
+                        .setView(customName)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Continue") { _, _ ->
+                            val name = customName.text.toString().trim()
+                            if (name.isBlank() || name.length > 60) {
+                                toast("Enter a deity name (1–60 characters).")
+                            } else showDevotionalMotionPresets(name)
+                        }.show()
+                } else {
+                    showDevotionalMotionPresets(deities[which])
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun showDevotionalMotionPresets(deityName: String) {
+        val styles = arrayOf(
+            "Golden Darshan • slow divine zoom",
+            "Temple Cinematic • smooth pan",
+            "Divine Glow • gentle zoom-out",
+            "Bhakti Status • bright devotional zoom"
+        )
+        AlertDialog.Builder(this).setTitle("Animation style • $deityName")
+            .setItems(styles) { _, which ->
+                AlertDialog.Builder(this)
+                    .setTitle("Apply devotional template?")
+                    .setMessage("This updates the current text and visual settings for $deityName. Existing clips, images, audio and project files are kept.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Apply") { _, _ -> applyDevotionalMotionPreset(deityName, which) }
+                    .show()
+            }
+            .setNegativeButton("Back", null)
+            .show()
+    }
+
+    private fun applyDevotionalMotionPreset(deityName: String, style: Int) {
+        if (videoClips.isEmpty()) {
+            toast("Import a video clip first. Add a deity portrait with + Add image / sticker.")
+            return
+        }
+        overlayInput.setText("॥ जय $deityName ॥")
+        overlayOpacityInput.setText("0.95")
+        watermarkPosition = if (style == 3) 2 else 0
+        watermarkColorPreset = 1
+        watermarkSizePreset = 2
+        watermarkPositionButton.text = if (watermarkPosition == 2) "Text position: Bottom-left" else "Text position: Top-left"
+        watermarkColorButton.text = "Text color: Yellow"
+        watermarkSizeButton.text = "Text size: Large"
+        when (style) {
+            0 -> {
+                kenBurnsMode = 1
+                brightnessInput.setText("0.08")
+                contrastInput.setText("0.10")
+                saturationInput.setText("22")
+                lightnessInput.setText("2")
+            }
+            1 -> {
+                kenBurnsMode = 3
+                brightnessInput.setText("0.02")
+                contrastInput.setText("0.18")
+                saturationInput.setText("16")
+                lightnessInput.setText("0")
+            }
+            2 -> {
+                kenBurnsMode = 2
+                brightnessInput.setText("0.12")
+                contrastInput.setText("0.06")
+                saturationInput.setText("28")
+                lightnessInput.setText("3")
+            }
+            else -> {
+                kenBurnsMode = 1
+                brightnessInput.setText("0.06")
+                contrastInput.setText("0.12")
+                saturationInput.setText("20")
+                lightnessInput.setText("1")
+            }
+        }
+        kenBurnsButton.text = when (kenBurnsMode) {
+            1 -> "Ken Burns: Zoom in"
+            2 -> "Ken Burns: Zoom out"
+            3 -> "Ken Burns: Pan"
+            else -> "Ken Burns: Off"
+        }
+        saveProject()
+        status.text = "Devotional template applied for $deityName. Add the deity portrait and bhajan/music, preview, then export MP4."
+        toast("Devotional animation template applied.")
+    }
 
     private fun openAutomationCenter() {
         val actions = arrayOf("Auto-organize subtitles by clip and time", "Run full project health check", "Auto-recommend export settings", "Save project and prepare MP4 export")
