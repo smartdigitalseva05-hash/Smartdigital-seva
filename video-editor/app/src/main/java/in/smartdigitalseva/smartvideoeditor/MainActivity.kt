@@ -1678,7 +1678,10 @@ class MainActivity : Activity() {
             .setItems(labels) { dialog, which ->
                 if (which in imageOverlayUris.indices) {
                     val removed = imageOverlayUris.removeAt(which)
-                    stickerSettings.remove(removed.toString())
+                    // Duplicate layers share URI-keyed settings; keep them until the last copy is removed.
+                    if (removed !in imageOverlayUris) {
+                        stickerSettings.remove(removed.toString())
+                    }
                     saveProject()
                     status.text = "Sticker ${which + 1} removed. Other stickers are kept."
                 }
