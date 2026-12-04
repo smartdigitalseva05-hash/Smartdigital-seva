@@ -29,6 +29,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.speech.RecognizerIntent
 import android.view.ViewGroup
 import android.view.View
 import android.view.DragEvent
@@ -512,6 +513,7 @@ class MainActivity : Activity() {
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         val captionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("✨ Free AI voice captions") { startFreeAiCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1159,6 +1161,58 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun startFreeAiCaption() {
+        if (clipKeys.getOrNull(selectedClipIndex) == null) {
+            toast("Select a video clip before creating AI captions.")
+            return
+        }
+        val languages = arrayOf("Hindi", "English (India)", "Odia")
+        val languageTags = arrayOf("hi-IN", "en-IN", "or-IN")
+        AlertDialog.Builder(this)
+            .setTitle("Free AI voice captions")
+            .setMessage("Speak the subtitle aloud. The phone's speech-recognition service converts your speech to text. Offline support and language availability depend on your device.")
+            .setItems(languages) { _, which ->
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTags[which])
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTags[which])
+                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your subtitle")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                try {
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQUEST_AI_CAPTION)
+                    status.text = "Free speech recognition opened. Offline mode requested where supported."
+                } catch (_: android.content.ActivityNotFoundException) {
+                    toast("No speech-recognition service is available on this device.")
+                } catch (error: Exception) {
+                    toast("Could not start speech recognition: " + (error.message ?: "unknown error"))
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun saveRecognizedCaption(data: Intent) {
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
+        val spokenText = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()?.trim().orEmpty()
+        if (spokenText.isBlank()) {
+            toast("No speech was recognized. Please try again.")
+            return
+        }
+        val startMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
+        val durationMs = ((spokenText.length / 12.0) * 1000.0).toLong().coerceIn(1500L, 8000L)
+        val startUs = startMs * 1000L
+        val endUs = startUs + durationMs * 1000L
+        timedCaptions.add(CaptionSegment(key, spokenText, startUs, endUs))
+        timedCaptions.sortBy { it.startUs }
+        saveProject()
+        status.text = "AI speech caption added at " + String.format(Locale.US, "%.2f", startMs / 1000.0) + "s. Check its timing before export."
+        toast("Recognized text added as a timed subtitle.")
+    }
+
     private fun addTimedCaption() {
         val selectedKey = clipKeys.getOrNull(selectedClipIndex)
         if (selectedKey == null) { toast("Select a video clip before adding a subtitle."); return }
@@ -1437,6 +1491,9 @@ class MainActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data == null) return
         when (requestCode) {
+            REQUEST_AI_CAPTION -> {
+                saveRecognizedCaption(data)
+            }
             REQUEST_VIDEOS -> {
                 val added = mutableListOf<Uri>()
                 val clipData = data.clipData
@@ -2709,5 +2766,6 @@ class MainActivity : Activity() {
         private const val REQUEST_MICROPHONE = 46
         private const val REQUEST_SRT_IMPORT = 47
         private const val REQUEST_SRT_EXPORT = 48
+        private const val REQUEST_AI_CAPTION = 49
     }
 }
