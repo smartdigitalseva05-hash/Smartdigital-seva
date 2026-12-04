@@ -384,20 +384,38 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setBackgroundColor(0xFF172337.toInt())
         }
-        val zoomRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val zoomRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val zoomLevelLabel = label("ZOOM  1.0×", 12f, 0xFF6FE7FF.toInt()).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(dp(3), 0, dp(3), 0)
+            setBackgroundColor(0xFF14243A.toInt())
+        }
+        val updateZoomLabel = {
+            zoomLevelLabel.text = "ZOOM  ${"%.1f".format(java.util.Locale.US, timelineZoom)}×"
+        }
         val zoomOut = actionButton("− Zoom") {
             timelineZoom = (timelineZoom - 0.5f).coerceAtLeast(0.5f)
+            updateZoomLabel()
             refreshClipList()
         }
         val zoomIn = actionButton("＋ Zoom") {
             timelineZoom = (timelineZoom + 0.5f).coerceAtMost(4f)
+            updateZoomLabel()
             refreshClipList()
         }
         val zoomReset = actionButton("Reset zoom") {
             timelineZoom = 1f
+            updateZoomLabel()
             refreshClipList()
         }
         zoomRow.addView(zoomOut, LinearLayout.LayoutParams(0, dp(72), 1f))
+        zoomRow.addView(zoomLevelLabel, LinearLayout.LayoutParams(0, dp(52), 0.9f).apply {
+            marginStart = dp(4)
+            marginEnd = dp(4)
+        })
         zoomRow.addView(zoomIn, LinearLayout.LayoutParams(0, dp(72), 1f))
         zoomRow.addView(zoomReset, LinearLayout.LayoutParams(0, dp(72), 1f))
         val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
