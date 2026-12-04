@@ -496,6 +496,7 @@ class MainActivity : Activity() {
         val stickerVisibilityRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         stickerVisibilityRow.addView(actionButton("Show all stickers") { setAllStickerVisibility(true) }, LinearLayout.LayoutParams(0, dp(48), 1f))
         stickerVisibilityRow.addView(actionButton("Hide all stickers") { setAllStickerVisibility(false) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        stickerVisibilityRow.addView(actionButton("Remove hidden") { removeHiddenStickerLayers() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         imagePositionButton = actionButton("Sticker position: Bottom-right") {
             imageOverlayPosition = (imageOverlayPosition + 1) % 4
             imagePositionButton.text = when (imageOverlayPosition) {
@@ -1683,6 +1684,36 @@ class MainActivity : Activity() {
         }
         saveProject()
         status.text = if (visible) "All sticker layers are visible." else "All sticker layers are hidden."
+    }
+
+    private fun removeHiddenStickerLayers() {
+        if (imageOverlayUris.isEmpty()) {
+            toast("There are no sticker layers to clean up.")
+            return
+        }
+        val hiddenCount = imageOverlayUris.count { uri ->
+            !(stickerSettings[uri.toString()]?.visible ?: true)
+        }
+        if (hiddenCount == 0) {
+            toast("There are no hidden sticker layers.")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Remove $hiddenCount hidden layer(s)?")
+            .setMessage("Only hidden sticker layers will be removed. Visible layers will stay unchanged.")
+            .setPositiveButton("Remove hidden") { _, _ ->
+                val removedUris = imageOverlayUris.filter { uri ->
+                    !(stickerSettings[uri.toString()]?.visible ?: true)
+                }.toSet()
+                imageOverlayUris.removeAll { it in removedUris }
+                removedUris.forEach { uri ->
+                    if (uri !in imageOverlayUris) stickerSettings.remove(uri.toString())
+                }
+                saveProject()
+                status.text = "$hiddenCount hidden sticker layer(s) removed. Visible layers kept."
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun removeSingleImageOverlay() {
