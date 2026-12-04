@@ -519,6 +519,7 @@ class MainActivity : Activity() {
         captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Sync subtitles") { shiftSelectedClipSubtitles() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Clear all subtitles") { clearAllTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
@@ -1429,6 +1430,31 @@ class MainActivity : Activity() {
         toast("SRT subtitles imported.")
     }
 
+    private fun shiftSelectedClipSubtitles() {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) { toast("Select a video clip first."); return }
+        val count = timedCaptions.count { it.clipKey == key }
+        if (count == 0) { toast("No subtitles exist for the selected clip."); return }
+        val choices = arrayOf("Earlier by 1.0 second", "Earlier by 0.5 second", "Later by 0.5 second", "Later by 1.0 second")
+        val shiftsUs = longArrayOf(-1_000_000L, -500_000L, 500_000L, 1_000_000L)
+        AlertDialog.Builder(this).setTitle("Sync Clip ${selectedClipIndex + 1} subtitles")
+            .setItems(choices) { _, which ->
+                if (which !in shiftsUs.indices) return@setItems
+                val shift = shiftsUs[which]
+                val updated = timedCaptions.map { item ->
+                    if (item.clipKey != key) item else {
+                        val newStart = (item.startUs + shift).coerceAtLeast(0L)
+                        val duration = (item.endUs - item.startUs).coerceAtLeast(1L)
+                        item.copy(startUs = newStart, endUs = newStart + duration)
+                    }
+                }
+                timedCaptions.clear()
+                timedCaptions.addAll(updated.sortedBy { it.startUs })
+                saveProject()
+                status.text = "$count subtitle(s) shifted by ${if (shift < 0) "−" else "+"}${kotlin.math.abs(shift) / 1_000_000.0}s on Clip ${selectedClipIndex + 1}."
+                toast("Subtitle timing synchronized.")
+            }.show()
+    }
     private fun manageTimedCaptions() {
         if (timedCaptions.isEmpty()) { toast("No timed subtitles yet."); return }
         val entries = timedCaptions.mapIndexed { index, item ->
