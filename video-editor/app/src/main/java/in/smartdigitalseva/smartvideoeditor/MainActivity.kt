@@ -493,6 +493,10 @@ class MainActivity : Activity() {
             saveProject()
             status.text = "All image / sticker overlays removed."
         }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        val stickerVisibilityRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        stickerVisibilityRow.addView(actionButton("Show all stickers") { setAllStickerVisibility(true) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        stickerVisibilityRow.addView(actionButton("Hide all stickers") { setAllStickerVisibility(false) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        controls.addView(stickerVisibilityRow)
         imagePositionButton = actionButton("Sticker position: Bottom-right") {
             imageOverlayPosition = (imageOverlayPosition + 1) % 4
             imagePositionButton.text = when (imageOverlayPosition) {
@@ -1665,6 +1669,21 @@ class MainActivity : Activity() {
         }
         @Suppress("DEPRECATION")
         startActivityForResult(intent, REQUEST_VIDEOS)
+    }
+
+    private fun setAllStickerVisibility(visible: Boolean) {
+        if (imageOverlayUris.isEmpty()) {
+            toast("Add a sticker image first.")
+            return
+        }
+        imageOverlayUris.forEach { uri ->
+            val settings = stickerSettings.getOrPut(uri.toString()) {
+                StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f)
+            }
+            settings.visible = visible
+        }
+        saveProject()
+        status.text = if (visible) "All sticker layers are visible." else "All sticker layers are hidden."
     }
 
     private fun removeSingleImageOverlay() {
