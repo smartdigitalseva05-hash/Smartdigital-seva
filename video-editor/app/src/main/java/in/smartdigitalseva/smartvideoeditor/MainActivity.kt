@@ -302,11 +302,21 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(14), dp(16), dp(24))
-            setBackgroundColor(0xFF101827.toInt())
+            setPadding(dp(16), dp(18), dp(16), dp(28))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF080D18.toInt(), 0xFF101B2B.toInt(), 0xFF0B1220.toInt())
+            )
         }
-        val title = label("SMART VIDEO EDITOR PRO", 23f, 0xFFFFFFFF.toInt())
-        val subtitle = label("Multi-clip timeline • Music • MP4 export", 13f, 0xFFB7C5D8.toInt())
+        val title = label("SMART VIDEO EDITOR PRO", 23f, 0xFFF8FAFF.toInt()).apply {
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            letterSpacing = 0.055f
+            setPadding(dp(2), dp(8), 0, dp(2))
+        }
+        val subtitle = label("STUDIO EDITION  •  Multi-track editing  •  MP4", 12f, 0xFF8FA7C7.toInt()).apply {
+            letterSpacing = 0.045f
+            setPadding(dp(2), 0, 0, dp(14))
+        }
         playerView = PlayerView(this).apply {
             useController = true
             layoutParams = LinearLayout.LayoutParams(
@@ -869,6 +879,28 @@ class MainActivity : Activity() {
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
+        root.childrenSequence().forEach { child ->
+            val params = child.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            params.bottomMargin = dp(7)
+            child.layoutParams = params
+        }
+        playerView.setBackgroundColor(0xFF050A12.toInt())
+        playerView.elevation = dp(7).toFloat()
+        timelineLanesContainer.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = dp(16).toFloat()
+            setColor(0xFF15243A.toInt())
+            setStroke(dp(1), 0xFF2D4564.toInt())
+        }
+        listOf(startInput, endInput, clipAudioGainInput, overlayInput, overlayOpacityInput, contrastInput, brightnessInput, saturationInput, hueInput, lightnessInput, outputNameInput, originalVolumeInput, musicVolumeInput, speedInput).forEach { field ->
+            field.setPadding(dp(12), dp(8), dp(12), dp(8))
+            field.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(11).toFloat()
+                setColor(0xFF142238.toInt())
+                setStroke(dp(1), 0xFF314763.toInt())
+            }
+        }
+        scroll.setBackgroundColor(0xFF080D18.toInt())
         scroll.addView(root)
         setContentView(scroll)
     }
@@ -1655,11 +1687,27 @@ class MainActivity : Activity() {
         text = textValue
         textSize = size
         setTextColor(color)
-        setPadding(0, dp(7), 0, dp(7))
+        setPadding(0, dp(9), 0, dp(9))
+        if (size >= 14f) typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
 
     private fun actionButton(caption: String, action: () -> Unit) = Button(this).apply {
         text = caption
+        textSize = 12.5f
+        isAllCaps = false
+        letterSpacing = 0.01f
+        setTextColor(0xFFEAF2FF.toInt())
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        minHeight = dp(46)
+        minimumHeight = dp(46)
+        setPadding(dp(12), dp(8), dp(12), dp(8))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(13).toFloat()
+            setColor(0xFF1B2A40.toInt())
+            setStroke(dp(1), 0xFF314763.toInt())
+        }
+        elevation = dp(2).toFloat()
         setOnClickListener { action() }
     }
 
