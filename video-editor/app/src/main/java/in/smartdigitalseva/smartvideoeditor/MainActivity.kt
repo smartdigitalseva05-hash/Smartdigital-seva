@@ -397,36 +397,36 @@ class MainActivity : Activity() {
             timelineZoom = 1f
             refreshClipList()
         }
-        zoomRow.addView(zoomOut, LinearLayout.LayoutParams(0, dp(48), 1f))
-        zoomRow.addView(zoomIn, LinearLayout.LayoutParams(0, dp(48), 1f))
-        zoomRow.addView(zoomReset, LinearLayout.LayoutParams(0, dp(48), 1f))
+        zoomRow.addView(zoomOut, LinearLayout.LayoutParams(0, dp(72), 1f))
+        zoomRow.addView(zoomIn, LinearLayout.LayoutParams(0, dp(72), 1f))
+        zoomRow.addView(zoomReset, LinearLayout.LayoutParams(0, dp(72), 1f))
         val selectionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        selectionRow.addView(actionButton("◀ Previous clip") { selectClip(-1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        selectionRow.addView(actionButton("Next clip ▶") { selectClip(1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val historyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        historyRow.addView(actionButton("Undo") { undoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        historyRow.addView(actionButton("Redo") { redoEdit() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        historyRow.addView(actionButton("Undo") { undoEdit() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        historyRow.addView(actionButton("Redo") { redoEdit() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val projectRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        projectRow.addView(actionButton("Save named project") { saveNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        projectRow.addView(actionButton("Duplicate project") { duplicateNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        projectRow.addView(actionButton("Rename project") { renameNamedProject() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectRow.addView(actionButton("Save named project") { saveNamedProject() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        projectRow.addView(actionButton("Open saved project") { openNamedProject() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        projectRow.addView(actionButton("Duplicate project") { duplicateNamedProject() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        projectRow.addView(actionButton("Rename project") { renameNamedProject() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val projectBackupRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        projectBackupRow.addView(actionButton("Export project backup") { exportProjectBackup() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        projectBackupRow.addView(actionButton("Import project backup") { importProjectBackup() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        projectBackupRow.addView(actionButton("Export project backup") { exportProjectBackup() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        projectBackupRow.addView(actionButton("Import project backup") { importProjectBackup() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val reorder = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        reorder.addView(actionButton("Reverse all clips") { reverseTimelineOrder() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        reorder.addView(actionButton("Move selected ↑") { moveClip(selectedClipIndex, -1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        reorder.addView(actionButton("Move selected ↓") { moveClip(selectedClipIndex, 1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        reorder.addView(actionButton("Reverse all clips") { reverseTimelineOrder() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val split = actionButton("Split at preview position") { splitSelectedClip() }
         val detectScenesButton = actionButton("✂ Detect scene cuts") { detectSceneCutsInSelectedClip() }
         val remove = actionButton("Ripple delete selected clip") {
             rippleDeleteSelectedClip()
         }
         val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        clipToolsRow.addView(actionButton("Clip information") { showSelectedClipInformation() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        clipToolsRow.addView(actionButton("Smart trim presets") { showSmartTrimPresets() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        clipToolsRow.addView(actionButton("Detect silence") { detectSilenceInSelectedClip() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        clipToolsRow.addView(actionButton("Clip information") { showSelectedClipInformation() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        clipToolsRow.addView(actionButton("Smart trim presets") { showSmartTrimPresets() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        clipToolsRow.addView(actionButton("Detect silence") { detectSilenceInSelectedClip() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         clipToolsRow.addView(actionButton("Duplicate selected") {
             val uri = videoClips.getOrNull(selectedClipIndex)
             if (uri == null) {
@@ -446,7 +446,7 @@ class MainActivity : Activity() {
                 previewSelectedClip()
                 status.text = "Clip duplicated. Its trim settings are retained."
             }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(72), 1f))
         clipToolsRow.addView(actionButton("Clear timeline") {
             if (videoClips.isNotEmpty()) {
                 pushHistory()
@@ -459,19 +459,19 @@ class MainActivity : Activity() {
                 player?.stop()
                 status.text = "Timeline cleared. Use Undo to restore the previous clip list."
             }
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val musicRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        musicRow.addView(actionButton("♫ Add background music") { openMusicPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        musicRow.addView(actionButton("♫ Add background music") { openMusicPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         musicRow.addView(actionButton("Remove music") {
             backgroundMusic = null
             saveProject()
             status.text = "Background music removed."
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val audioTracksRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         voiceoverButton = actionButton("● Record voice-over") { toggleVoiceoverRecording() }
-        audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        audioTracksRow.addView(actionButton("Audio mix presets") { showAudioMixPresets() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        audioTracksRow.addView(actionButton("Audio mix presets") { showAudioMixPresets() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
@@ -493,10 +493,10 @@ class MainActivity : Activity() {
         trimRow.addView(endInput, LinearLayout.LayoutParams(0, dp(54), 1f).apply { leftMargin = dp(8) })
         framePrecisionTitle = label("FRAME PRECISION • Detecting source FPS…", 12f, 0xFFB7C5D8.toInt())
         val frameRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        frameRow.addView(actionButton("Start −1 frame") { nudgeTrimFrame(true, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        frameRow.addView(actionButton("Start +1 frame") { nudgeTrimFrame(true, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        frameRow.addView(actionButton("End −1 frame") { nudgeTrimFrame(false, -1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        frameRow.addView(actionButton("End +1 frame") { nudgeTrimFrame(false, 1) }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        frameRow.addView(actionButton("Start −1 frame") { nudgeTrimFrame(true, -1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        frameRow.addView(actionButton("Start +1 frame") { nudgeTrimFrame(true, 1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        frameRow.addView(actionButton("End −1 frame") { nudgeTrimFrame(false, -1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        frameRow.addView(actionButton("End +1 frame") { nudgeTrimFrame(false, 1) }, LinearLayout.LayoutParams(0, dp(72), 1f))
         frameSnapButton = actionButton("Frame snap: ON") {
             frameSnapEnabled = !frameSnapEnabled
             frameSnapButton.text = if (frameSnapEnabled) "Frame snap: ON" else "Frame snap: OFF"
@@ -541,21 +541,21 @@ class MainActivity : Activity() {
         }
 
         val imageOverlayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        imageOverlayRow.addView(actionButton("Edit sticker settings") { editStickerSettings() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        imageOverlayRow.addView(actionButton("＋ Add image / sticker") { openImagePicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        imageOverlayRow.addView(actionButton("Edit sticker settings") { editStickerSettings() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         imageOverlayRow.addView(actionButton("Remove one sticker") {
             removeSingleImageOverlay()
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(72), 1f))
         imageOverlayRow.addView(actionButton("Remove all images") {
             imageOverlayUris.clear()
             stickerSettings.clear()
             saveProject()
             status.text = "All image / sticker overlays removed."
-        }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val stickerVisibilityRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        stickerVisibilityRow.addView(actionButton("Show all stickers") { setAllStickerVisibility(true) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        stickerVisibilityRow.addView(actionButton("Hide all stickers") { setAllStickerVisibility(false) }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        stickerVisibilityRow.addView(actionButton("Remove hidden") { removeHiddenStickerLayers() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        stickerVisibilityRow.addView(actionButton("Show all stickers") { setAllStickerVisibility(true) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        stickerVisibilityRow.addView(actionButton("Hide all stickers") { setAllStickerVisibility(false) }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        stickerVisibilityRow.addView(actionButton("Remove hidden") { removeHiddenStickerLayers() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         imagePositionButton = actionButton("Sticker position: Bottom-right") {
             imageOverlayPosition = (imageOverlayPosition + 1) % 4
             imagePositionButton.text = when (imageOverlayPosition) {
@@ -609,9 +609,9 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        subtitleStyleRow.addView(subtitlePositionButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        subtitleStyleRow.addView(subtitleColorButton, LinearLayout.LayoutParams(0, dp(48), 1f))
-        subtitleStyleRow.addView(subtitleSizeButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        subtitleStyleRow.addView(subtitlePositionButton, LinearLayout.LayoutParams(0, dp(72), 1f))
+        subtitleStyleRow.addView(subtitleColorButton, LinearLayout.LayoutParams(0, dp(72), 1f))
+        subtitleStyleRow.addView(subtitleSizeButton, LinearLayout.LayoutParams(0, dp(72), 1f))
         val subtitleBackgroundRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         lateinit var subtitleBackgroundButton: Button
         subtitleBackgroundButton = actionButton("Subtitle background: Off") {
@@ -623,7 +623,7 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        subtitleBackgroundRow.addView(subtitleBackgroundButton, LinearLayout.LayoutParams(-1, dp(48)))
+        subtitleBackgroundRow.addView(subtitleBackgroundButton, LinearLayout.LayoutParams(-1, dp(72)))
         val subtitleShadowRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         lateinit var subtitleShadowButton: Button
         subtitleShadowButton = actionButton("Subtitle shadow: Off") {
@@ -635,7 +635,7 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        subtitleShadowRow.addView(subtitleShadowButton, LinearLayout.LayoutParams(-1, dp(48)))
+        subtitleShadowRow.addView(subtitleShadowButton, LinearLayout.LayoutParams(-1, dp(72)))
         val subtitleFontRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         lateinit var subtitleFontButton: Button
         subtitleFontButton = actionButton("Subtitle font: Normal") {
@@ -647,7 +647,7 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        subtitleFontRow.addView(subtitleFontButton, LinearLayout.LayoutParams(-1, dp(48)))
+        subtitleFontRow.addView(subtitleFontButton, LinearLayout.LayoutParams(-1, dp(72)))
         val subtitleOutlineRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         lateinit var subtitleOutlineButton: Button
         subtitleOutlineButton = actionButton("Subtitle outline: Off") {
@@ -659,19 +659,19 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        subtitleOutlineRow.addView(subtitleOutlineButton, LinearLayout.LayoutParams(-1, dp(48)))
+        subtitleOutlineRow.addView(subtitleOutlineButton, LinearLayout.LayoutParams(-1, dp(72)))
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         val captionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("✨ Free AI voice captions") { startFreeAiCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Import SRT ZIP") { openSrtZipImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Export all SRTs (ZIP)") { openAllSrtZipPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Sync subtitles") { shiftSelectedClipSubtitles() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Check overlaps") { checkSubtitleOverlaps() }, LinearLayout.LayoutParams(0, dp(48), 1f))
-        captionsRow.addView(actionButton("Clear all subtitles") { clearAllTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("✨ Free AI voice captions") { startFreeAiCaption() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Import SRT ZIP") { openSrtZipImportPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Export all SRTs (ZIP)") { openAllSrtZipPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Sync subtitles") { shiftSelectedClipSubtitles() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Check overlaps") { checkSubtitleOverlaps() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        captionsRow.addView(actionButton("Clear all subtitles") { clearAllTimedCaptions() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         overlayInput = EditText(this).apply {
             hint = "Optional text to place on every clip"
             setSingleLine(true)
@@ -3308,7 +3308,7 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(0, dp(3), 0, dp(3))
+            setPadding(0, dp(4), 0, dp(4))
         }
         row.addView(label(laneName, 11f, 0xFF8FC7FF.toInt()), LinearLayout.LayoutParams(dp(58), dp(48)))
         if (entries.isEmpty()) {
@@ -3323,7 +3323,7 @@ class MainActivity : Activity() {
                         minWidth = 0
                         minimumWidth = 0
                         setBackgroundColor(0xFF263449.toInt())
-                        layoutParams = LinearLayout.LayoutParams(dp(150), dp(42)).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(150), dp(68)).apply {
                             rightMargin = dp(5)
                         }
                     }
@@ -3331,7 +3331,7 @@ class MainActivity : Activity() {
                 }
                 addView(items)
             }
-            row.addView(laneScroll, LinearLayout.LayoutParams(0, dp(48), 1f))
+            row.addView(laneScroll, LinearLayout.LayoutParams(0, dp(72), 1f))
         }
         timelineLanesContainer.addView(row)
     }
