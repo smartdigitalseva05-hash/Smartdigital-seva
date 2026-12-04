@@ -80,6 +80,7 @@ import java.util.UUID
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipInputStream
 import kotlin.math.roundToLong
 import kotlin.math.roundToInt
 import org.json.JSONObject
@@ -519,6 +520,7 @@ class MainActivity : Activity() {
         captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("✨ Free AI voice captions") { startFreeAiCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Import SRT ZIP") { openSrtZipImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export all SRTs (ZIP)") { openAllSrtZipPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1365,6 +1367,18 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_SRT_IMPORT)
     }
 
+    private fun openSrtZipImportPicker() {
+        if (videoClips.isEmpty()) { toast("Add video clips first."); return }
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_SRT_ZIP_IMPORT)
+    }
+
     private fun openSrtExportPicker() {
         val key = clipKeys.getOrNull(selectedClipIndex)
         if (key == null) { toast("Select a video clip first."); return }
@@ -1464,6 +1478,38 @@ class MainActivity : Activity() {
         toast("SRT subtitles imported.")
     }
 
+    private fun importSrtZip(uri: Uri) {
+        val imported = linkedMapOf<String, List<CaptionSegment>>()
+        val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Cannot read subtitle ZIP")
+        ZipInputStream(input).use { zip ->
+            var entry = zip.nextEntry
+            var fallbackIndex = 0
+            while (entry != null) {
+                if (!entry.isDirectory && entry.name.lowercase(Locale.US).endsWith(".srt")) {
+                    val content = zip.readBytes().toString(Charsets.UTF_8)
+                    val number = Regex("(?i)clip[_ -]?(\\d+)").find(entry.name)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    val index = (number?.minus(1) ?: fallbackIndex)
+                    fallbackIndex++
+                    val key = clipKeys.getOrNull(index)
+                    if (key != null) {
+                        val parsed = parseSrtContent(content, key)
+                        if (parsed.isNotEmpty()) imported[key] = parsed
+                    }
+                }
+                zip.closeEntry()
+                entry = zip.nextEntry
+            }
+        }
+        if (imported.isEmpty()) throw IllegalArgumentException("No valid SRT files matched this timeline. Expected names such as Clip_01.srt.")
+        imported.forEach { (key, captions) ->
+            timedCaptions.removeAll { it.clipKey == key }
+            timedCaptions.addAll(captions)
+        }
+        saveProject()
+        val count = imported.values.sumOf { it.size }
+        status.text = "Imported " + count + " subtitles across " + imported.size + " clips."
+        toast("Subtitle ZIP imported for " + imported.size + " clips.")
+    }
     private fun shiftSelectedClipSubtitles() {
         val key = clipKeys.getOrNull(selectedClipIndex)
         if (key == null) { toast("Select a video clip first."); return }
@@ -1766,6 +1812,11 @@ class MainActivity : Activity() {
                 } catch (error: Exception) {
                     toast("SRT import failed: ${error.message ?: "invalid file"}")
                 }
+            }
+            REQUEST_SRT_ZIP_IMPORT -> {
+                val uri = data.data ?: return
+                try { importSrtZip(uri) }
+                catch (error: Exception) { toast("SRT ZIP import failed: " + (error.message ?: "invalid ZIP")) }
             }
             REQUEST_SRT_EXPORT -> {
                 val uri = data.data ?: return
@@ -3004,5 +3055,6 @@ class MainActivity : Activity() {
         private const val REQUEST_AI_CAPTION = 49
         private const val REQUEST_AI_MICROPHONE = 50
         private const val REQUEST_SRT_ZIP_EXPORT = 51
+        private const val REQUEST_SRT_ZIP_IMPORT = 52
     }
 }
