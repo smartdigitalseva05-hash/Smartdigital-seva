@@ -90,6 +90,7 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.ZipInputStream
 import kotlin.math.roundToLong
 import kotlin.math.roundToInt
+import kotlin.math.pow
 import org.json.JSONObject
 
 @UnstableApi
@@ -2893,14 +2894,14 @@ class MainActivity : Activity() {
             val start = trimStarts[key] ?: 0L
             val end = (trimEnds[key] ?: duration).coerceAtMost(duration)
             val effective = (end - start).coerceAtLeast(0L)
-            val details = "Source duration: \${formatSeconds(duration)} s\n" +
-                "Current trim: \${formatSeconds(start)} – \${formatSeconds(end)} s\n" +
-                "Edited duration: \${formatSeconds(effective)} s\n" +
-                "Resolution: \${width} × \${height}\n" +
-                "Rotation metadata: \${rotation}°\n" +
-                "Frame rate: \${String.format(Locale.US, "%.2f", fps)} FPS\n" +
-                "Audio track: \${if (hasAudio) "Detected" else "Not detected"}"
-            AlertDialog.Builder(this).setTitle("Selected clip • \${selectedClipIndex + 1}")
+            val details = "Source duration: ${formatSeconds(duration)} s\n" +
+                "Current trim: ${formatSeconds(start)} – ${formatSeconds(end)} s\n" +
+                "Edited duration: ${formatSeconds(effective)} s\n" +
+                "Resolution: ${width} × ${height}\n" +
+                "Rotation metadata: ${rotation}°\n" +
+                "Frame rate: ${String.format(Locale.US, "%.2f", fps)} FPS\n" +
+                "Audio track: ${if (hasAudio) "Detected" else "Not detected"}"
+            AlertDialog.Builder(this).setTitle("Selected clip • ${selectedClipIndex + 1}")
                 .setMessage(details).setPositiveButton("OK", null).show()
         } catch (t: Throwable) {
             AlertDialog.Builder(this).setTitle("Clip information unavailable")
@@ -2933,7 +2934,7 @@ class MainActivity : Activity() {
             retriever.setDataSource(this, uri)
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
         } catch (t: Throwable) {
-            toast("Could not read video duration: \${t.message ?: "unsupported file"}")
+            toast("Could not read video duration: ${t.message ?: "unsupported file"}")
             return
         } finally { runCatching { retriever.release() } }
         if (duration < 1000L) { toast("This clip is too short for smart trim presets."); return }
@@ -2959,7 +2960,7 @@ class MainActivity : Activity() {
         loadSelectedTrim()
         saveProject()
         previewSelectedClip()
-        status.text = "Smart trim applied: \${formatSeconds(newRange.first)}–\${formatSeconds(newRange.second)} s. Undo is available."
+        status.text = "Smart trim applied: ${formatSeconds(newRange.first)}–${formatSeconds(newRange.second)} s. Undo is available."
     }
 
     private data class SilenceRange(val startMs: Long, val endMs: Long)
@@ -2987,7 +2988,7 @@ class MainActivity : Activity() {
                 ranges = scanAudioSilence(uri, clipStart, clipEnd) { scannedMs ->
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed && dialog.isShowing) {
-                            dialog.setMessage("Analyzed audio through \${formatSeconds(scannedMs)} s…")
+                            dialog.setMessage("Analyzed audio through ${formatSeconds(scannedMs)} s…")
                         }
                     }
                 }
@@ -3015,21 +3016,21 @@ class MainActivity : Activity() {
                     toast("No qualifying silent sections found.")
                     return@runOnUiThread
                 }
-                val labels = ranges.map { "\${formatSeconds(it.startMs)}–\${formatSeconds(it.endMs)} s  (\${formatSeconds(it.endMs - it.startMs)} s)" }.toTypedArray()
-                AlertDialog.Builder(this).setTitle("Detected silence • \${ranges.size} section(s)")
+                val labels = ranges.map { "${formatSeconds(it.startMs)}–${formatSeconds(it.endMs)} s  (${formatSeconds(it.endMs - it.startMs)} s)" }.toTypedArray()
+                AlertDialog.Builder(this).setTitle("Detected silence • ${ranges.size} section(s)")
                     .setMessage("Audio-only RMS scan, threshold −42 dBFS, minimum 0.5 seconds. Review the ranges before making timeline cuts.")
                     .setItems(labels) { _, which ->
                         val range = ranges[which]
                         val relative = (range.startMs - clipStart).coerceAtLeast(0L)
                         player?.pause()
                         player?.seekTo(relative)
-                        status.text = "Silence candidate: \${labels[which]}. Use Split / trim to edit it."
+                        status.text = "Silence candidate: ${labels[which]}. Use Split / trim to edit it."
                     }
                     .setPositiveButton("Create review cuts") { _, _ ->
                         val boundaries = ranges.flatMap { listOf(it.startMs, it.endMs) }
                         splitSelectedClipAtAbsolutePositions(index, key, uri, clipStart, clipEnd, boundaries)
                     }.setNegativeButton("Close", null).show()
-                status.text = "Silence scan complete: \${ranges.size} candidate section(s). Review before deleting."
+                status.text = "Silence scan complete: ${ranges.size} candidate section(s). Review before deleting."
             }
         }.start()
     }
@@ -3070,7 +3071,7 @@ class MainActivity : Activity() {
             var lastProgressMs = trimStartMs
             var decodedDurationMs = trimStartMs
             val maxDurationMs = minOf(trimEndMs ?: Long.MAX_VALUE, trimStartMs + 10 * 60 * 1000L)
-            val threshold = kotlin.math.pow(10.0, -42.0 / 20.0)
+            val threshold = 10.0.pow(-42.0 / 20.0)
             while (!outputDone && !silenceScanCancelled) {
                 if (!inputDone) {
                     val inputIndex = decoder.dequeueInputBuffer(10_000)
