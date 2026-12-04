@@ -1297,12 +1297,24 @@ class MainActivity : Activity() {
             return
         }
         val startMs = (player?.currentPosition ?: 0L).coerceAtLeast(0L)
-        val durationMs = ((spokenText.length / 12.0) * 1000.0).toLong().coerceIn(1500L, 8000L)
-        timedCaptions.add(CaptionSegment(key, spokenText, startMs * 1000L, (startMs + durationMs) * 1000L))
+        // Estimate a readable display time from word count rather than raw character count.
+        // Keep captions from running into the next existing caption on this clip.
+        val wordCount = spokenText.split(Regex("\\s+")).count { it.isNotBlank() }.coerceAtLeast(1)
+        var durationMs = ((wordCount / 2.8) * 1000.0 + 350.0).toLong().coerceIn(1200L, 8000L)
+        val nextCaptionStartMs = timedCaptions
+            .asSequence()
+            .filter { it.clipKey == key && it.startUs > startMs * 1000L }
+            .minOfOrNull { it.startUs / 1000L }
+        if (nextCaptionStartMs != null) {
+            val availableMs = nextCaptionStartMs - startMs
+            if (availableMs > 0L) durationMs = minOf(durationMs, availableMs.coerceAtLeast(700L))
+        }
+        val endMs = startMs + durationMs
+        timedCaptions.add(CaptionSegment(key, spokenText, startMs * 1000L, endMs * 1000L))
         timedCaptions.sortBy { it.startUs }
         saveProject()
-        status.text = "Speech caption added at " + String.format(Locale.US, "%.2f", startMs / 1000.0) + "s. Check timing before export."
-        toast("Recognized text added as a timed subtitle.")
+        status.text = "AI caption added • " + String.format(Locale.US, "%.2f", startMs / 1000.0) + "s–" + String.format(Locale.US, "%.2f", endMs / 1000.0) + "s. Review timing before export."
+        toast("AI caption added with estimated reading time.")
     }
 
     private fun saveRecognizedCaption(data: Intent) {
