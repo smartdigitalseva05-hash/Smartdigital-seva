@@ -2773,10 +2773,56 @@ class MainActivity : Activity() {
                             .setMessage("This is an experimental frame-change estimate, not AI scene understanding. You can Undo the split.")
                             .setNegativeButton("Cancel", null)
                             .setPositiveButton("Split") { _, _ -> splitSelectedClipAtRelativePosition(relativeMs) }.show()
+                    }.setPositiveButton("Split all ${cuts.size}") { _, _ ->
+                        splitSelectedClipAtAbsolutePositions(index, key, uri, startMs, endLimit, cuts)
                     }.setNegativeButton("Close", null).show()
                 status.text = "Scene scan complete: ${cuts.size} likely cut(s) found. Review before splitting."
             }
         }.start()
+    }
+
+    private fun splitSelectedClipAtAbsolutePositions(
+        originalIndex: Int,
+        originalKey: String,
+        uri: Uri,
+        originalStartMs: Long,
+        originalEndMs: Long?,
+        detectedCuts: List<Long>
+    ) {
+        if (selectedClipIndex != originalIndex || clipKeys.getOrNull(originalIndex) != originalKey) {
+            toast("Selected clip changed. Run scene detection again.")
+            return
+        }
+        val validCuts = detectedCuts.distinct().sorted().filter { cut ->
+            cut > originalStartMs + 250L && (originalEndMs == null || cut < originalEndMs - 250L)
+        }
+        if (validCuts.isEmpty()) {
+            toast("No valid scene cut positions remain inside this clip.")
+            return
+        }
+        pushHistory()
+        trimStarts[originalKey] = originalStartMs
+        trimEnds[originalKey] = validCuts.first()
+        var insertAt = originalIndex + 1
+        validCuts.forEachIndexed { cutIndex, cutMs ->
+            val newKey = UUID.randomUUID().toString()
+            trimStarts[newKey] = cutMs
+            val nextCut = validCuts.getOrNull(cutIndex + 1)
+            if (nextCut != null) trimEnds[newKey] = nextCut
+            else if (originalEndMs != null) trimEnds[newKey] = originalEndMs
+            videoClips.add(insertAt, uri)
+            clipKeys.add(insertAt, newKey)
+            insertAt++
+        }
+        selectedClipIndex = originalIndex
+        restoringProject = true
+        loadSelectedTrim()
+        restoringProject = false
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "Automation split this clip into ${validCuts.size + 1} parts at ${validCuts.size} detected scene changes. Undo once to restore the original clip."
+        toast("Split into ${validCuts.size + 1} clips. One Undo restores the original.")
     }
 
     private fun getAudioDurationUs(uri: Uri): Long = runCatching {
