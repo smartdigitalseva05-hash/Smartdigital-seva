@@ -355,6 +355,8 @@ class MainActivity : Activity() {
             rippleDeleteSelectedClip()
         }
         val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        clipToolsRow.addView(actionButton("Clip information") { showSelectedClipInformation() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        clipToolsRow.addView(actionButton("Smart trim presets") { showSmartTrimPresets() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         clipToolsRow.addView(actionButton("Duplicate selected") {
             val uri = videoClips.getOrNull(selectedClipIndex)
             if (uri == null) {
@@ -2867,6 +2869,92 @@ class MainActivity : Activity() {
         player?.setMediaItem(MediaItem.fromUri(uri))
         player?.prepare()
         player?.playWhenReady = false
+    }
+
+    private fun showSelectedClipInformation() {
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (uri == null || key == null) { toast("Select a clip first."); return }
+        saveSelectedTrim()
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(this, uri)
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val width = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val height = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            val hasAudio = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO)?.equals("yes", true) == true
+            val fps = sourceFrameRate(uri, key)
+            val start = trimStarts[key] ?: 0L
+            val end = (trimEnds[key] ?: duration).coerceAtMost(duration)
+            val effective = (end - start).coerceAtLeast(0L)
+            val details = "Source duration: \${formatSeconds(duration)} s\n" +
+                "Current trim: \${formatSeconds(start)} – \${formatSeconds(end)} s\n" +
+                "Edited duration: \${formatSeconds(effective)} s\n" +
+                "Resolution: \${width} × \${height}\n" +
+                "Rotation metadata: \${rotation}°\n" +
+                "Frame rate: \${String.format(Locale.US, "%.2f", fps)} FPS\n" +
+                "Audio track: \${if (hasAudio) "Detected" else "Not detected"}"
+            AlertDialog.Builder(this).setTitle("Selected clip • \${selectedClipIndex + 1}")
+                .setMessage(details).setPositiveButton("OK", null).show()
+        } catch (t: Throwable) {
+            AlertDialog.Builder(this).setTitle("Clip information unavailable")
+                .setMessage(t.message ?: "Could not read this video's metadata.")
+                .setPositiveButton("OK", null).show()
+        } finally { runCatching { retriever.release() } }
+    }
+
+    private fun showSmartTrimPresets() {
+        if (videoClips.getOrNull(selectedClipIndex) == null) { toast("Select a clip first."); return }
+        val options = arrayOf(
+            "Remove first 1 second",
+            "Remove last 1 second",
+            "Remove first and last 1 second",
+            "Keep centered 15 seconds"
+        )
+        AlertDialog.Builder(this).setTitle("Non-destructive smart trim")
+            .setMessage("Choose a trim preset. Your source video is never modified; Undo restores the previous trim.")
+            .setItems(options) { _, which -> applySmartTrimPreset(which) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun applySmartTrimPreset(preset: Int) {
+        val uri = videoClips.getOrNull(selectedClipIndex)
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (uri == null || key == null) { toast("Select a clip first."); return }
+        saveSelectedTrim()
+        val retriever = MediaMetadataRetriever()
+        val duration = try {
+            retriever.setDataSource(this, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (t: Throwable) {
+            toast("Could not read video duration: \${t.message ?: "unsupported file"}")
+            return
+        } finally { runCatching { retriever.release() } }
+        if (duration < 1000L) { toast("This clip is too short for smart trim presets."); return }
+        val oldStart = trimStarts[key] ?: 0L
+        val oldEnd = (trimEnds[key] ?: duration).coerceAtMost(duration)
+        val range = oldEnd - oldStart
+        if (range < 1000L) { toast("Current selected range is too short."); return }
+        val newRange = when (preset) {
+            0 -> (oldStart + 1000L) to oldEnd
+            1 -> oldStart to (oldEnd - 1000L)
+            2 -> (oldStart + 1000L) to (oldEnd - 1000L)
+            3 -> {
+                val keep = minOf(15_000L, range)
+                val start = oldStart + (range - keep) / 2L
+                start to (start + keep)
+            }
+            else -> return
+        }
+        if (newRange.first >= newRange.second) { toast("Preset would leave no usable video."); return }
+        pushHistory()
+        trimStarts[key] = newRange.first
+        trimEnds[key] = newRange.second
+        loadSelectedTrim()
+        saveProject()
+        previewSelectedClip()
+        status.text = "Smart trim applied: \${formatSeconds(newRange.first)}–\${formatSeconds(newRange.second)} s. Undo is available."
     }
 
     private fun splitSelectedClip() {
