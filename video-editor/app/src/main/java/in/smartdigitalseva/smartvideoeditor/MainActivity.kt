@@ -276,6 +276,7 @@ class MainActivity : Activity() {
     private lateinit var timelineLanesContainer: LinearLayout
     private var timelineZoom = 1.0f
     private lateinit var root: LinearLayout
+    private lateinit var remoteUpdateLabel: TextView
     private val handler = Handler(Looper.getMainLooper())
 
     private val progressTask = object : Runnable {
@@ -296,6 +297,11 @@ class MainActivity : Activity() {
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
         restoreProject()
+        remoteUpdateLabel.text = "Checking live settings…"
+        RemoteConfigManager.sync(this) { config, changed ->
+            remoteUpdateLabel.text = if (changed) "Live settings updated • v${config.version}" else "Live settings connected • v${config.version}"
+            if (config.announcement.isNotBlank()) Toast.makeText(this, config.announcement, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun buildInterface() {
@@ -313,9 +319,17 @@ class MainActivity : Activity() {
             letterSpacing = 0.055f
             setPadding(dp(2), dp(8), 0, dp(2))
         }
-        val subtitle = label("STUDIO EDITION  •  Multi-track editing  •  MP4", 12f, 0xFF8FA7C7.toInt()).apply {
+        val livePreferences = getSharedPreferences("remote_editor_config", MODE_PRIVATE)
+        val subtitle = label(
+            livePreferences.getString("studio_subtitle", "STUDIO EDITION  •  Multi-track editing  •  MP4") ?: "STUDIO EDITION  •  Multi-track editing  •  MP4",
+            12f,
+            runCatching { Color.parseColor(livePreferences.getString("accent_color", "#8FA7C7")) }.getOrDefault(0xFF8FA7C7.toInt())
+        ).apply {
             letterSpacing = 0.045f
-            setPadding(dp(2), 0, 0, dp(14))
+            setPadding(dp(2), 0, 0, dp(8))
+        }
+        remoteUpdateLabel = label("Live settings: waiting", 11f, 0xFF69F0AE.toInt()).apply {
+            setPadding(dp(2), 0, 0, dp(12))
         }
         playerView = PlayerView(this).apply {
             useController = true
@@ -928,7 +942,7 @@ class MainActivity : Activity() {
             setColor(0xFF14243A.toInt())
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
-        listOf(title, subtitle, navigationScroll, playerView, importVideos, timelineHeader,
+        listOf(title, subtitle, remoteUpdateLabel, navigationScroll, playerView, importVideos, timelineHeader,
             zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectHeader, projectRow, projectBackupRow,
             audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
