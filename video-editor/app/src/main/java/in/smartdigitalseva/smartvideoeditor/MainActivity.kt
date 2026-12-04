@@ -12,6 +12,9 @@ import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Matrix
 import android.os.Bundle
 import android.text.SpannableString
@@ -23,6 +26,7 @@ import android.text.style.BackgroundColorSpan
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
+import android.text.style.ReplacementSpan
 import android.text.TextWatcher
 import android.text.Editable
 import android.os.Environment
@@ -95,7 +99,55 @@ class MainActivity : Activity() {
             textPaint.setShadowLayer(radius, 1f, 2f, color)
         }
     }
-    private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings, private val textColor: Int, private val textSizeSp: Int, private val backgroundPreset: Int, private val shadowPreset: Int, private val fontPreset: Int) : TextOverlay() {
+    private class CaptionOutlineSpan(private val strokeWidth: Float) : ReplacementSpan() {
+        private fun wrappedLines(text: String, paint: Paint): List<String> {
+            val maxWidth = 1600f
+            val result = mutableListOf<String>()
+            text.split('\\n').forEach { paragraph ->
+                var line = ""
+                paragraph.split(Regex("\\s+")).filter { it.isNotBlank() }.forEach { word ->
+                    val candidate = if (line.isEmpty()) word else "$line $word"
+                    if (line.isNotEmpty() && paint.measureText(candidate) > maxWidth) {
+                        result.add(line)
+                        line = word
+                    } else {
+                        line = candidate
+                    }
+                }
+                result.add(line)
+            }
+            return result.ifEmpty { listOf("") }
+        }
+
+        override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
+            val lines = wrappedLines(text.subSequence(start, end).toString(), paint)
+            val width = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+            if (fm != null && lines.size > 1) {
+                val extra = (lines.size - 1) * (paint.fontMetricsInt.descent - paint.fontMetricsInt.ascent + paint.fontMetricsInt.leading)
+                fm.descent += extra
+                fm.bottom += extra
+            }
+            return kotlin.math.ceil(width.toDouble()).toInt()
+        }
+
+        override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
+            val lines = wrappedLines(text.subSequence(start, end).toString(), paint)
+            val fill = TextPaint(paint)
+            val outline = TextPaint(paint).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = this@CaptionOutlineSpan.strokeWidth
+                strokeJoin = Paint.Join.ROUND
+                color = Color.argb(Color.alpha(paint.color), 0, 0, 0)
+            }
+            val lineHeight = paint.fontMetricsInt.descent - paint.fontMetricsInt.ascent + paint.fontMetricsInt.leading
+            lines.forEachIndexed { index, line ->
+                val baseline = y + index * lineHeight
+                canvas.drawText(line, x, baseline, outline)
+                canvas.drawText(line, x, baseline, fill)
+            }
+        }
+    }
+    private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings, private val textColor: Int, private val textSizeSp: Int, private val backgroundPreset: Int, private val shadowPreset: Int, private val fontPreset: Int, private val outlinePreset: Int) : TextOverlay() {
         override fun getText(presentationTimeUs: Long): SpannableString {
             val segment = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
             val caption = segment?.text.orEmpty()
@@ -116,6 +168,7 @@ class MainActivity : Activity() {
                     if (fontPreset == 1) setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (fontPreset == 2) setSpan(TypefaceSpan("serif"), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(AbsoluteSizeSpan(textSizeSp, true), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (outlinePreset > 0) setSpan(CaptionOutlineSpan(if (outlinePreset == 1) 2.5f else 5f), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
         }
@@ -2787,8 +2840,7 @@ class MainActivity : Activity() {
                     else -> 0xFFFFFFFF.toInt()
                 }
                 val captionSize = when (subtitleSizePreset) { 0 -> 16; 2 -> 30; else -> 22 }
-                val effectiveCaptionShadow = if (subtitleOutlinePreset > 0) subtitleOutlinePreset else subtitleShadowPreset
-                overlays.add(TimedCaptionOverlay(clipCaptions, captionSettings, captionColor, captionSize, subtitleBackgroundPreset, effectiveCaptionShadow, subtitleFontPreset))
+                overlays.add(TimedCaptionOverlay(clipCaptions, captionSettings, captionColor, captionSize, subtitleBackgroundPreset, subtitleShadowPreset, subtitleFontPreset, subtitleOutlinePreset))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
