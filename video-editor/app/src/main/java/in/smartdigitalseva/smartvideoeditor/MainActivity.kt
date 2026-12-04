@@ -875,7 +875,8 @@ class MainActivity : Activity() {
             "Choose deity + motion template",
             "YouTube / Shorts video format",
             "Devotional title & greeting pack",
-            "Deity portrait framing presets"
+            "Deity portrait framing presets",
+            "Deity portrait opacity presets"
         )
         AlertDialog.Builder(this).setTitle("Hindu Devotional Animation Studio")
             .setItems(actions) { _, which ->
@@ -884,6 +885,7 @@ class MainActivity : Activity() {
                     1 -> chooseDevotionalVideoFormat()
                     2 -> chooseDevotionalTitlePack()
                     3 -> chooseDeityPortraitFraming()
+                    4 -> chooseDeityPortraitOpacity()
                 }
             }
             .setNegativeButton("Close", null)
@@ -952,6 +954,33 @@ class MainActivity : Activity() {
                     "Portrait framing applied to " + imageOverlayUris.size + " image layer(s)."
                 }
                 toast("Deity portrait framing preset applied.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseDeityPortraitOpacity() {
+        val presets = arrayOf(
+            "Full devotional portrait • 100%",
+            "Soft blended portrait • 85%",
+            "Subtle divine watermark • 65%",
+            "Light background blend • 45%"
+        )
+        AlertDialog.Builder(this).setTitle("Deity portrait opacity")
+            .setMessage("Applies to all current deity image/sticker layers. Existing position and size settings are preserved.")
+            .setItems(presets) { _, which ->
+                val opacity = when (which) { 1 -> 0.85f; 2 -> 0.65f; 3 -> 0.45f; else -> 1.0f }
+                imageOverlayUris.forEach { uri ->
+                    val old = stickerSettings[uri.toString()] ?: StickerSettings(imageOverlayPosition, imageOverlaySize, 0.9f)
+                    stickerSettings[uri.toString()] = StickerSettings(old.position, old.size, opacity)
+                }
+                saveProject()
+                status.text = if (imageOverlayUris.isEmpty()) {
+                    "Portrait opacity preset saved for future image layers."
+                } else {
+                    "Portrait opacity set to " + (opacity * 100).toInt() + "% on " + imageOverlayUris.size + " image layer(s)."
+                }
+                toast("Deity portrait opacity applied.")
             }
             .setNegativeButton("Cancel", null)
             .show()
