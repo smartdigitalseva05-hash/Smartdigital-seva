@@ -877,6 +877,45 @@ class MainActivity : Activity() {
         stylePrimaryButton(importVideos)
         stylePrimaryButton(export)
         stylePrimaryButton(autoComplete)
+        val timelineHeader = sectionHeader("01  •  TIMELINE STUDIO")
+        val projectHeader = sectionHeader("02  •  PROJECT WORKSPACE")
+        val audioHeader = sectionHeader("03  •  AUDIO MIXER")
+        val visualHeader = sectionHeader("04  •  VISUAL DESIGN")
+        val captionsHeader = sectionHeader("05  •  CAPTIONS & MOTION")
+        val exportHeader = sectionHeader("06  •  EXPORT STUDIO")
+        val quickNavigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(2), dp(3), dp(2), dp(3))
+        }
+        val navigationScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(quickNavigation)
+        }
+        listOf(
+            "Timeline" to timelineHeader,
+            "Projects" to projectHeader,
+            "Audio" to audioHeader,
+            "Visuals" to visualHeader,
+            "Captions" to captionsHeader,
+            "Export" to exportHeader
+        ).forEach { (caption, target) ->
+            val navButton = actionButton(caption) {
+                scroll.post { scroll.smoothScrollTo(0, (target.top - dp(10)).coerceAtLeast(0)) }
+            }.apply {
+                textSize = 11f
+                minHeight = dp(38)
+                setPadding(dp(12), 0, dp(12), 0)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(18).toFloat()
+                    setColor(0xFF1A2D45.toInt())
+                    setStroke(dp(1), 0xFF3B5878.toInt())
+                }
+            }
+            quickNavigation.addView(navButton, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)
+            ).apply { marginEnd = dp(7) })
+        }
         playerView.background = android.graphics.drawable.GradientDrawable().apply {
             cornerRadius = dp(18).toFloat()
             setColor(0xFF050A12.toInt())
@@ -889,14 +928,14 @@ class MainActivity : Activity() {
             setColor(0xFF14243A.toInt())
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
-        listOf(title, subtitle, playerView, importVideos, sectionHeader("01  •  TIMELINE STUDIO"),
+        listOf(title, subtitle, navigationScroll, playerView, importVideos, timelineHeader,
             zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, sectionHeader("02  •  PROJECT WORKSPACE"), projectRow, projectBackupRow,
-            sectionHeader("03  •  AUDIO MIXER"), musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
-            sectionHeader("04  •  VISUAL DESIGN"), imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectHeader, projectRow, projectBackupRow,
+            audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
+            visualHeader, imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput,
-            sectionHeader("05  •  CAPTIONS & MOTION"), captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput,
-            sectionHeader("06  •  EXPORT STUDIO"), outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            captionsHeader, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput,
+            exportHeader, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton,
             muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
