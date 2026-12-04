@@ -1162,7 +1162,7 @@ class MainActivity : Activity() {
             .setItems(entries) { _, which ->
                 if (which !in timedCaptions.indices) return@setItems
                 val item = timedCaptions[which]
-                val actions = arrayOf("Edit text and timing", "Remove subtitle")
+                val actions = arrayOf("Edit text and timing", "Copy to another clip", "Remove subtitle")
                 AlertDialog.Builder(this).setTitle("Subtitle ${which + 1}")
                     .setItems(actions) { _, action ->
                         if (action == 0) {
@@ -1215,6 +1215,21 @@ class MainActivity : Activity() {
                                     toast("Subtitle updated.")
                                 }.show()
                         } else if (action == 1) {
+                            val targets = clipKeys.indices.filter { clipKeys[it] != item.clipKey }
+                            if (targets.isEmpty()) {
+                                toast("Add another video clip before copying this subtitle.")
+                                return@setItems
+                            }
+                            val labels = targets.map { "Clip " + (it + 1) }.toTypedArray()
+                            AlertDialog.Builder(this).setTitle("Copy subtitle to which clip?")
+                                .setItems(labels) { _, targetChoice ->
+                                    val targetIndex = targets.getOrNull(targetChoice) ?: return@setItems
+                                    timedCaptions.add(CaptionSegment(clipKeys[targetIndex], item.text, item.startUs, item.endUs))
+                                    saveProject()
+                                    status.text = "Subtitle copied to clip " + (targetIndex + 1) + "."
+                                    toast("Subtitle copied.")
+                                }.setNegativeButton("Cancel", null).show()
+                        } else if (action == 2) {
                             AlertDialog.Builder(this).setTitle("Remove subtitle?")
                                 .setMessage("This subtitle will be removed from the project.")
                                 .setNegativeButton("Cancel", null)
