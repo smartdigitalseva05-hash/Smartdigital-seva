@@ -402,7 +402,10 @@ class MainActivity : Activity() {
             saveProject()
         }
         val subtitleStyleRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val subtitlePositionButton = actionButton("Subtitle position: Bottom") {
+        lateinit var subtitlePositionButton: Button
+        lateinit var subtitleColorButton: Button
+        lateinit var subtitleSizeButton: Button
+        subtitlePositionButton = actionButton("Subtitle position: Bottom") {
             subtitlePositionPreset = (subtitlePositionPreset + 1) % 4
             subtitlePositionButton.text = when (subtitlePositionPreset) {
                 1 -> "Subtitle position: Top"
@@ -412,7 +415,7 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        val subtitleColorButton = actionButton("Subtitle colour: White") {
+        subtitleColorButton = actionButton("Subtitle colour: White") {
             subtitleColorPreset = (subtitleColorPreset + 1) % 5
             subtitleColorButton.text = when (subtitleColorPreset) {
                 1 -> "Subtitle colour: Yellow"
@@ -423,7 +426,7 @@ class MainActivity : Activity() {
             }
             saveProject()
         }
-        val subtitleSizeButton = actionButton("Subtitle size: Medium") {
+        subtitleSizeButton = actionButton("Subtitle size: Medium") {
             subtitleSizePreset = (subtitleSizePreset + 1) % 3
             subtitleSizeButton.text = when (subtitleSizePreset) {
                 0 -> "Subtitle size: Small"
