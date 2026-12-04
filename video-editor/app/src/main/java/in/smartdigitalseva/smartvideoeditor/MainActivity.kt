@@ -307,6 +307,7 @@ class MainActivity : Activity() {
         restoreProject()
     }
 
+    // Live presentation settings are refreshed on resume and every 60 seconds while foregrounded.
     private fun refreshRemoteConfig() {
         if (remoteConfigSyncInFlight || isFinishing || isDestroyed) return
         remoteConfigSyncInFlight = true
