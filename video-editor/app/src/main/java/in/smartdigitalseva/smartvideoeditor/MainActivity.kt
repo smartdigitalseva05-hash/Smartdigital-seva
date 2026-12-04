@@ -460,6 +460,7 @@ class MainActivity : Activity() {
         perClipMuteButton = actionButton("Selected clip audio: ON") { toggleSelectedClipMute() }
         val clipFadeButton = actionButton("Clip audio fade-in: Off") { cycleClipAudioFadeIn() }
         val copyClipAudioButton = actionButton("Apply selected audio to all clips") { copySelectedClipAudioToAll() }
+        val resetSelectedClipAudioButton = actionButton("Reset selected clip audio") { resetSelectedClipAudio() }
         val resetTrim = actionButton("Reset selected trim") {
             val key = clipKeys.getOrNull(selectedClipIndex)
             if (key == null) {
@@ -853,7 +854,7 @@ class MainActivity : Activity() {
         status = label("Ready. Add video clips to start editing.", 13f, 0xFFB7C5D8.toInt())
 
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
-            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, copyClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
+            clipToolsRow, projectRow, projectBackupRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -2494,6 +2495,21 @@ class MainActivity : Activity() {
         perClipMuteButton.text = if (key in mutedClipKeys) "Selected clip audio: MUTED" else "Selected clip audio: ON"
         saveProject()
         status.text = if (key in mutedClipKeys) "Audio muted for this clip only." else "Audio restored for this clip."
+    }
+
+    private fun resetSelectedClipAudio() {
+        val key = clipKeys.getOrNull(selectedClipIndex)
+        if (key == null) {
+            toast("Select a clip first.")
+            return
+        }
+        clipAudioGains[key] = 1f
+        mutedClipKeys.remove(key)
+        clipAudioGainInput.setText("1.0")
+        perClipMuteButton.text = "Selected clip audio: ON"
+        saveProject()
+        status.text = "Selected clip audio reset to 100% and unmuted. Other clips and global audio settings are unchanged."
+        toast("Selected clip audio reset.")
     }
 
     private fun cycleClipAudioFadeIn() {
