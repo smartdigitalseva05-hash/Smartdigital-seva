@@ -103,7 +103,7 @@ class MainActivity : Activity() {
         private fun wrappedLines(text: String, paint: Paint): List<String> {
             val maxWidth = 1600f
             val result = mutableListOf<String>()
-            text.split('\\n').forEach { paragraph ->
+            text.split('\n').forEach { paragraph ->
                 var line = ""
                 paragraph.split(Regex("\\s+")).filter { it.isNotBlank() }.forEach { word ->
                     val candidate = if (line.isEmpty()) word else "$line $word"
