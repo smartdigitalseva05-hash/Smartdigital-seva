@@ -874,7 +874,8 @@ class MainActivity : Activity() {
         val actions = arrayOf(
             "Choose deity + motion template",
             "YouTube / Shorts video format",
-            "Devotional title & greeting pack"
+            "Devotional title & greeting pack",
+            "Deity portrait framing presets"
         )
         AlertDialog.Builder(this).setTitle("Hindu Devotional Animation Studio")
             .setItems(actions) { _, which ->
@@ -882,6 +883,7 @@ class MainActivity : Activity() {
                     0 -> openDevotionalAnimationStudio()
                     1 -> chooseDevotionalVideoFormat()
                     2 -> chooseDevotionalTitlePack()
+                    3 -> chooseDeityPortraitFraming()
                 }
             }
             .setNegativeButton("Close", null)
@@ -907,6 +909,49 @@ class MainActivity : Activity() {
                 saveProject()
                 status.text = "Devotional format selected: " + formats[which] + ". Preview and export when ready."
                 toast("Devotional video format applied.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun chooseDeityPortraitFraming() {
+        val presets = arrayOf(
+            "Darshan corner • top-left • small",
+            "Temple poster • top-right • medium",
+            "Bhakti portrait • bottom-left • large",
+            "Classic devotional • bottom-right • medium",
+            "Subtle watermark • bottom-right • small",
+            "Grand portrait • top-left • large"
+        )
+        AlertDialog.Builder(this).setTitle("Deity portrait framing")
+            .setMessage("First add one or more deity images using + Add image / sticker. This preset applies to all current image layers.")
+            .setItems(presets) { _, which ->
+                val position = when (which) { 1 -> 1; 2 -> 2; else -> 0 }
+                val size = when (which) { 0, 4 -> 0; 2, 5 -> 2; else -> 1 }
+                imageOverlayPosition = position
+                imageOverlaySize = size
+                imageOverlayUris.forEach { uri ->
+                    val old = stickerSettings[uri.toString()] ?: StickerSettings(position, size, 0.9f)
+                    stickerSettings[uri.toString()] = StickerSettings(position, size, old.opacity)
+                }
+                imagePositionButton.text = when (position) {
+                    0 -> "Sticker position: Top-left"
+                    1 -> "Sticker position: Top-right"
+                    2 -> "Sticker position: Bottom-left"
+                    else -> "Sticker position: Bottom-right"
+                }
+                imageSizeButton.text = when (size) {
+                    0 -> "Sticker size: Small"
+                    2 -> "Sticker size: Large"
+                    else -> "Sticker size: Medium"
+                }
+                saveProject()
+                status.text = if (imageOverlayUris.isEmpty()) {
+                    "Framing preset saved for the next image layer. Add deity image to apply."
+                } else {
+                    "Portrait framing applied to " + imageOverlayUris.size + " image layer(s)."
+                }
+                toast("Deity portrait framing preset applied.")
             }
             .setNegativeButton("Cancel", null)
             .show()
