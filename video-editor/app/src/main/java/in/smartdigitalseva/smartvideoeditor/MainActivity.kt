@@ -78,6 +78,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.util.UUID
 import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.roundToLong
 import kotlin.math.roundToInt
 import org.json.JSONObject
@@ -518,6 +520,7 @@ class MainActivity : Activity() {
         captionsRow.addView(actionButton("✨ Free AI voice captions") { startFreeAiCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Import SRT") { openSrtImportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Export SRT") { openSrtExportPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        captionsRow.addView(actionButton("Export all SRTs (ZIP)") { openAllSrtZipPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Manage subtitles") { manageTimedCaptions() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Sync subtitles") { shiftSelectedClipSubtitles() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         captionsRow.addView(actionButton("Check overlaps") { checkSubtitleOverlaps() }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -1382,6 +1385,36 @@ class MainActivity : Activity() {
     }
 
     private var pendingSrtExport: String? = null
+    private var pendingSrtZipEntries: LinkedHashMap<String, String>? = null
+
+    private fun openAllSrtZipPicker() {
+        val entries = linkedMapOf<String, String>()
+        videoClips.indices.forEach { clipIndex ->
+            val key = clipKeys.getOrNull(clipIndex) ?: return@forEach
+            val captions = timedCaptions.filter { it.clipKey == key }.sortedBy { it.startUs }
+            if (captions.isNotEmpty()) {
+                val content = captions.mapIndexed { index, item ->
+                    "\${index + 1}\n\${formatSrtTime(item.startUs)} --> \${formatSrtTime(item.endUs)}\n\${item.text}"
+                }.joinToString("\n\n") + "\n"
+                entries["Clip_\${String.format(Locale.US, "%02d", clipIndex + 1)}.srt"] = content
+            }
+        }
+        if (entries.isEmpty()) {
+            toast("No subtitles found in any video clip.")
+            return
+        }
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, "SmartVideoEditor_All_Clip_Subtitles.zip")
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+        pendingSrtZipEntries = LinkedHashMap(entries)
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_SRT_ZIP_EXPORT)
+    }
+
+
     private var aiSpeechRecognizer: SpeechRecognizer? = null
     private var pendingAiLanguageTag: String? = null
 
@@ -1745,6 +1778,28 @@ class MainActivity : Activity() {
                         toast("SRT file exported successfully.")
                     } catch (error: Exception) {
                         toast("SRT export failed: ${error.message ?: "storage error"}")
+                    }
+                }
+            }
+            REQUEST_SRT_ZIP_EXPORT -> {
+                val uri = data.data ?: return
+                val entries = pendingSrtZipEntries
+                pendingSrtZipEntries = null
+                if (entries != null) {
+                    try {
+                        val output = contentResolver.openOutputStream(uri)
+                            ?: throw IllegalStateException("Cannot create ZIP output")
+                        ZipOutputStream(output).use { zip ->
+                            entries.forEach { (fileName, content) ->
+                                zip.putNextEntry(ZipEntry(fileName))
+                                zip.write(content.toByteArray(Charsets.UTF_8))
+                                zip.closeEntry()
+                            }
+                        }
+                        toast("\${entries.size} separate SRT file(s) exported in ZIP.")
+                        status.text = "Exported \${entries.size} clip subtitle file(s). Each SRT keeps its clip-local timestamps."
+                    } catch (error: Exception) {
+                        toast("SRT ZIP export failed: \${error.message ?: "storage error"}")
                     }
                 }
             }
@@ -2948,5 +3003,6 @@ class MainActivity : Activity() {
         private const val REQUEST_SRT_EXPORT = 48
         private const val REQUEST_AI_CAPTION = 49
         private const val REQUEST_AI_MICROPHONE = 50
+        private const val REQUEST_SRT_ZIP_EXPORT = 51
     }
 }
