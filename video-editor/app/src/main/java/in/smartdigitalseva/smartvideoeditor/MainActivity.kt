@@ -15,6 +15,8 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.os.Bundle
 import android.text.SpannableString
+import android.text.TextPaint
+import android.text.style.CharacterStyle
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.BackgroundColorSpan
@@ -79,7 +81,12 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
     private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
-    private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings, private val textColor: Int, private val textSizeSp: Int, private val backgroundPreset: Int) : TextOverlay() {
+    private class CaptionShadowSpan(private val radius: Float, private val color: Int) : CharacterStyle() {
+        override fun updateDrawState(textPaint: TextPaint) {
+            textPaint.setShadowLayer(radius, 1f, 2f, color)
+        }
+    }
+    private class TimedCaptionOverlay(private val segments: List<CaptionSegment>, private val settings: StaticOverlaySettings, private val textColor: Int, private val textSizeSp: Int, private val backgroundPreset: Int, private val shadowPreset: Int) : TextOverlay() {
         override fun getText(presentationTimeUs: Long): SpannableString {
             val segment = segments.firstOrNull { presentationTimeUs >= it.startUs && presentationTimeUs < it.endUs }
             val caption = segment?.text.orEmpty()
@@ -90,6 +97,11 @@ class MainActivity : Activity() {
                     val fadeOut = ((segment.endUs - presentationTimeUs).toFloat() / fadeUs).coerceIn(0f, 1f)
                     val alpha = (255f * minOf(fadeIn, fadeOut)).toInt().coerceIn(0, 255)
                     setSpan(ForegroundColorSpan((alpha shl 24) or (textColor and 0x00FFFFFF)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (shadowPreset in 1..2) {
+                        val shadowColor = (alpha shl 24) or 0x000000
+                        val shadowRadius = if (shadowPreset == 1) 3f else 6f
+                        setSpan(CaptionShadowSpan(shadowRadius, shadowColor), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                     val backgroundBaseAlpha = if (backgroundPreset == 1) 0x99 else 0xFF
                     if (backgroundPreset in 1..2) setSpan(BackgroundColorSpan(((backgroundBaseAlpha * alpha / 255) shl 24) or 0x000000), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     setSpan(AbsoluteSizeSpan(textSizeSp, true), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -161,6 +173,7 @@ class MainActivity : Activity() {
     private var subtitleColorPreset = 0
     private var subtitleSizePreset = 1
     private var subtitleBackgroundPreset = 0
+    private var subtitleShadowPreset = 0
     private lateinit var watermarkPositionButton: Button
     private lateinit var watermarkColorButton: Button
     private lateinit var watermarkSizeButton: Button
@@ -454,6 +467,18 @@ class MainActivity : Activity() {
             saveProject()
         }
         subtitleBackgroundRow.addView(subtitleBackgroundButton, LinearLayout.LayoutParams(-1, dp(48)))
+        val subtitleShadowRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        lateinit var subtitleShadowButton: Button
+        subtitleShadowButton = actionButton("Subtitle shadow: Off") {
+            subtitleShadowPreset = (subtitleShadowPreset + 1) % 3
+            subtitleShadowButton.text = when (subtitleShadowPreset) {
+                1 -> "Subtitle shadow: Soft"
+                2 -> "Subtitle shadow: Strong"
+                else -> "Subtitle shadow: Off"
+            }
+            saveProject()
+        }
+        subtitleShadowRow.addView(subtitleShadowButton, LinearLayout.LayoutParams(-1, dp(48)))
         val overlayTitle = label("TEXT / WATERMARK OVERLAY", 14f, 0xFFFFFFFF.toInt())
         val captionsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         captionsRow.addView(actionButton("＋ Add timed subtitle") { addTimedCaption() }, LinearLayout.LayoutParams(0, dp(48), 1f))
@@ -713,7 +738,7 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
@@ -1715,6 +1740,7 @@ class MainActivity : Activity() {
             .putInt("subtitle_color", subtitleColorPreset)
              .putInt("subtitle_size", subtitleSizePreset)
             .putInt("subtitle_background", subtitleBackgroundPreset)
+            .putInt("subtitle_shadow", subtitleShadowPreset)
             .putFloat("rotation_degrees", rotationDegrees)
             .putInt("crop_level", cropLevel)
             .putInt("ken_burns_mode", kenBurnsMode)
@@ -1898,6 +1924,7 @@ class MainActivity : Activity() {
         subtitleColorPreset = prefs.getInt("subtitle_color", 0).takeIf { it in 0..4 } ?: 0
         subtitleSizePreset = prefs.getInt("subtitle_size", 1).takeIf { it in 0..2 } ?: 1
         subtitleBackgroundPreset = prefs.getInt("subtitle_background", 0).takeIf { it in 0..2 } ?: 0
+        subtitleShadowPreset = prefs.getInt("subtitle_shadow", 0).takeIf { it in 0..2 } ?: 0
         aspectRatioButton.text = when (exportAspect) {
             1 -> "Aspect ratio: 16:9 (landscape)"
             2 -> "Aspect ratio: 9:16 (portrait)"
@@ -2349,7 +2376,7 @@ class MainActivity : Activity() {
                     else -> 0xFFFFFFFF.toInt()
                 }
                 val captionSize = when (subtitleSizePreset) { 0 -> 16; 2 -> 30; else -> 22 }
-                overlays.add(TimedCaptionOverlay(clipCaptions, captionSettings, captionColor, captionSize, subtitleBackgroundPreset))
+                overlays.add(TimedCaptionOverlay(clipCaptions, captionSettings, captionColor, captionSize, subtitleBackgroundPreset, subtitleShadowPreset))
             }
             if (overlays.isNotEmpty()) videoEffects.add(OverlayEffect(overlays))
             if (blurPreset == 1) videoEffects.add(GaussianBlur(3f))
