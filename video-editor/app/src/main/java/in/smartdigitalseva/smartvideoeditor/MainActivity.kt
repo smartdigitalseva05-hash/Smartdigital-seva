@@ -3256,7 +3256,7 @@ class MainActivity : Activity() {
             trimStarts.keys.toList().forEach { key -> trimStarts[key] = (trimStarts[key] ?: 0L) * 1000L }
             trimEnds.keys.toList().forEach { key -> trimEnds[key] = (trimEnds[key] ?: 0L) * 1000L }
         }
-        if (savedClipKeys != null && savedClipKeys.size == videoClips.size && savedClipKeys.distinct().size == savedClipKeys.size && savedClipKeys.all { it.length in 1..80 }) {
+        if (TimelineKeyValidation.isValidSavedKeys(savedClipKeys, videoClips.size)) {
             clipKeys.addAll(savedClipKeys)
         } else {
             val seenLegacyUris = mutableSetOf<String>()
