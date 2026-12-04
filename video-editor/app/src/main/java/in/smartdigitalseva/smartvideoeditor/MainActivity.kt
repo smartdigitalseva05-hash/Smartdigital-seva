@@ -1880,15 +1880,22 @@ class MainActivity : Activity() {
     }
 
     private fun actionButton(caption: String, action: () -> Unit) = Button(this).apply {
-        text = "${actionIcon(caption)}  $caption"
-        textSize = 12.5f
+        val icon = actionIcon(caption)
+        val tileLabel = "$icon\\n$caption"
+        text = android.text.SpannableString(tileLabel).apply {
+            setSpan(android.text.style.RelativeSizeSpan(1.55f), 0, icon.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, icon.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        gravity = android.view.Gravity.CENTER
+        textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER
+        textSize = 10.5f
         isAllCaps = false
-        letterSpacing = 0.01f
+        letterSpacing = 0.005f
         setTextColor(0xFFEAF2FF.toInt())
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        minHeight = dp(46)
-        minimumHeight = dp(46)
-        setPadding(dp(12), dp(8), dp(12), dp(8))
+        minHeight = dp(68)
+        minimumHeight = dp(68)
+        setPadding(dp(6), dp(7), dp(6), dp(7))
         background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = dp(13).toFloat()
