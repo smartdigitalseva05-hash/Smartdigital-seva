@@ -40,15 +40,21 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             echo "Build attempt ${attempt}/3"
-            gradle --no-daemon --max-workers=2 --stacktrace assembleDebug
-            status=$?
+            set +e
+            gradle --no-daemon --max-workers=2 --stacktrace assembleDebug 2>&1 | tee build-attempt.log
+            status=${PIPESTATUS[0]}
+            set -e
             if [ "$status" -eq 0 ]; then
               exit 0
             fi
-            if [ "${attempt}" -eq 3 ]; then
-              exit "${status}"
+            if ! grep -Eiq '(429|5[0-9][0-9]|timed out|Connection reset|Temporary failure|UnknownHostException|Could not GET|Could not resolve host)' build-attempt.log; then
+              echo "Non-transient build error; stopping retries."
+              exit "$status"
             fi
-            echo "Build failed; waiting before retrying transient dependency downloads..."
+            if [ "$attempt" -eq 3 ]; then
+              exit "$status"
+            fi
+            echo "Transient dependency/network error; waiting before retry..."
             sleep $((attempt * 20))
           done
       - name: Verify APK output
