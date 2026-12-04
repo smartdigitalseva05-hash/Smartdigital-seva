@@ -1705,7 +1705,8 @@ class MainActivity : Activity() {
 
     private fun showStickerSettings(uri: Uri) {
         val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
-        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings", "Duplicate sticker")
+        val layerIndex = imageOverlayUris.indexOf(uri)
+        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings", "Duplicate sticker", "Move layer earlier", "Move layer later")
         AlertDialog.Builder(this).setTitle("Sticker settings").setItems(choices) { dialog, which ->
             dialog.dismiss()
             when (which) {
@@ -1736,6 +1737,20 @@ class MainActivity : Activity() {
                         saveProject()
                         toast("Sticker duplicated. Copies share the same appearance settings.")
                     }
+                }
+                6 -> {
+                    if (layerIndex > 0) {
+                        java.util.Collections.swap(imageOverlayUris, layerIndex, layerIndex - 1)
+                        saveProject()
+                        toast("Sticker layer moved earlier.")
+                    } else toast("This sticker is already the first layer.")
+                }
+                7 -> {
+                    if (layerIndex >= 0 && layerIndex < imageOverlayUris.lastIndex) {
+                        java.util.Collections.swap(imageOverlayUris, layerIndex, layerIndex + 1)
+                        saveProject()
+                        toast("Sticker layer moved later.")
+                    } else toast("This sticker is already the last layer.")
                 }
             }
         }.setPositiveButton("Done", null).show()
