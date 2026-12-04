@@ -407,6 +407,7 @@ class MainActivity : Activity() {
         voiceoverButton = actionButton("● Record voice-over") { toggleVoiceoverRecording() }
         audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(48), 1f))
+        audioTracksRow.addView(actionButton("Audio mix presets") { showAudioMixPresets() }, LinearLayout.LayoutParams(0, dp(48), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         startInput = EditText(this).apply {
@@ -1013,6 +1014,55 @@ class MainActivity : Activity() {
         restoringProject = false
         saveProject()
         status.text = "Visual adjustments reset. Text, stickers, audio, trims and project media were kept."
+    }
+
+    private fun showAudioMixPresets() {
+        val presets = arrayOf(
+            "Balanced • Original 100%, music 35%, extra tracks 70%",
+            "Voice priority • Original 100%, music 18%, extra tracks 45%",
+            "Music focus • Original 35%, music 85%, extra tracks 80%",
+            "Music only • Original muted, music 90%, extra tracks 75%"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Choose audio mix preset")
+            .setItems(presets) { _, which ->
+                when (which) {
+                    0 -> {
+                        muteOriginalAudio = false
+                        originalVolumeInput.setText("1.0")
+                        musicVolumeInput.setText("0.35")
+                        clipAudioGains.keys.toList().forEach { clipAudioGains[it] = 1f }
+                        extraAudioGains.keys.toList().forEach { extraAudioGains[it] = 0.7f }
+                    }
+                    1 -> {
+                        muteOriginalAudio = false
+                        originalVolumeInput.setText("1.0")
+                        musicVolumeInput.setText("0.18")
+                        clipAudioGains.keys.toList().forEach { clipAudioGains[it] = 1f }
+                        extraAudioGains.keys.toList().forEach { extraAudioGains[it] = 0.45f }
+                    }
+                    2 -> {
+                        muteOriginalAudio = false
+                        originalVolumeInput.setText("0.35")
+                        musicVolumeInput.setText("0.85")
+                        clipAudioGains.keys.toList().forEach { clipAudioGains[it] = 1f }
+                        extraAudioGains.keys.toList().forEach { extraAudioGains[it] = 0.8f }
+                    }
+                    3 -> {
+                        muteOriginalAudio = true
+                        originalVolumeInput.setText("0.0")
+                        musicVolumeInput.setText("0.9")
+                        clipAudioGains.keys.toList().forEach { clipAudioGains[it] = 1f }
+                        extraAudioGains.keys.toList().forEach { extraAudioGains[it] = 0.75f }
+                    }
+                }
+                muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
+                saveProject()
+                status.text = "Audio mix preset applied. Fine-tune individual clip and track levels anytime."
+                toast("Audio mix preset saved.")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun resetAudioMix() {
