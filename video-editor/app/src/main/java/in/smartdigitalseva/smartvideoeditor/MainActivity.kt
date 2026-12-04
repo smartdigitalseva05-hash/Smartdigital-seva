@@ -142,8 +142,8 @@ class MainActivity : Activity() {
             val lineHeight = paint.fontMetricsInt.descent - paint.fontMetricsInt.ascent + paint.fontMetricsInt.leading
             lines.forEachIndexed { index, line ->
                 val baseline = y + index * lineHeight
-                canvas.drawText(line, x, baseline, outline)
-                canvas.drawText(line, x, baseline, fill)
+                canvas.drawText(line, x, baseline.toFloat(), outline)
+                canvas.drawText(line, x, baseline.toFloat(), fill)
             }
         }
     }
@@ -822,6 +822,7 @@ class MainActivity : Activity() {
                 exportProject()
             }
         }
+        val automationCenterButton = actionButton("⚙ AUTOMATION CENTER • Smart tasks") { openAutomationCenter() }
         cancelExportButton = actionButton("Cancel export") { cancelExport() }.apply { isEnabled = false }
         shareExportButton = actionButton("Share last exported video") { shareLastExport() }.apply { isEnabled = false }
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -833,13 +834,70 @@ class MainActivity : Activity() {
         listOf(title, subtitle, playerView, importVideos, zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, remove,
             clipToolsRow, projectRow, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, resetTrim, imageOverlayRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
-            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
+            resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput, muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
         scroll.addView(root)
         setContentView(scroll)
     }
 
 
+    private fun openAutomationCenter() {
+        val actions = arrayOf("Auto-organize subtitles by clip and time", "Run full project health check", "Save project and prepare MP4 export")
+        AlertDialog.Builder(this).setTitle("Automation Center").setItems(actions) { _, which ->
+            when (which) {
+                0 -> autoOrganizeSubtitles()
+                1 -> runProjectHealthCheck()
+                2 -> {
+                    if (videoClips.isEmpty()) toast("Add video clips before preparing an export.")
+                    else { saveSelectedTrim(); saveProject(); status.text = "Automation: project saved. Running export preflight…"; exportProject() }
+                }
+            }
+        }.setNegativeButton("Close", null).show()
+    }
+
+    private fun autoOrganizeSubtitles() {
+        if (timedCaptions.isEmpty()) { toast("No subtitles to organize yet."); return }
+        val before = timedCaptions.toList()
+        val clipOrder = clipKeys.withIndex().associate { it.value to it.index }
+        timedCaptions.sortWith(compareBy<CaptionSegment>({ clipOrder[it.clipKey] ?: Int.MAX_VALUE }, { it.startUs }, { it.endUs }))
+        val changed = before != timedCaptions
+        saveProject()
+        status.text = if (changed) "Automation complete: subtitles sorted by clip order and time. Text and timings were not changed." else "Subtitles are already organized."
+        toast(if (changed) "Subtitles organized safely." else "Subtitles already organized.")
+    }
+
+    private fun runProjectHealthCheck() {
+        saveSelectedTrim()
+        val unreadableClips = videoClips.count { !canReadMediaUri(it) }
+        val unreadableMusic = backgroundMusic?.let { !canReadMediaUri(it) } ?: false
+        val unreadableTracks = extraAudioTracks.count { !canReadMediaUri(it) }
+        val unreadableImages = imageOverlayUris.count { !canReadMediaUri(it) }
+        val invalidTrims = videoClips.indices.count { index ->
+            val key = clipKeys.getOrNull(index) ?: return@count true
+            val start = trimStarts[key] ?: 0L
+            val end = trimEnds[key]
+            start < 0L || (end != null && end <= start)
+        }
+        val invalidCaptions = timedCaptions.count { it.text.isBlank() || it.startUs < 0L || it.endUs <= it.startUs }
+        val orphanCaptions = timedCaptions.count { it.clipKey !in clipKeys }
+        val invalidAudioGains = extraAudioGains.values.count { !it.isFinite() || it !in 0f..1f }
+        val issues = unreadableClips + (if (unreadableMusic) 1 else 0) + unreadableTracks + unreadableImages + invalidTrims + invalidCaptions + orphanCaptions + invalidAudioGains
+        val report = listOf(
+            "Videos: ${videoClips.size} (unreadable: $unreadableClips)",
+            "Background music unavailable: ${if (unreadableMusic) "Yes" else "No"}",
+            "Audio/SFX tracks unavailable: $unreadableTracks",
+            "Sticker images unavailable: $unreadableImages",
+            "Invalid clip trims: $invalidTrims",
+            "Invalid subtitles: $invalidCaptions",
+            "Subtitles linked to missing clips: $orphanCaptions",
+            "Invalid audio levels: $invalidAudioGains",
+            "",
+            if (issues == 0) "Project check passed. Ready for export preflight." else "$issues issue(s) need attention before export."
+        ).joinToString("\n")
+        status.text = if (issues == 0) "Automation health check passed." else "Automation health check found $issues issue(s)."
+        if (issues == 0) saveProject()
+        AlertDialog.Builder(this).setTitle(if (issues == 0) "Project check passed" else "Project needs attention").setMessage(report).setPositiveButton("OK", null).show()
+    }
     private fun resetExportSettings() {
         exportHeight = 0
         exportFrameRate = 0
