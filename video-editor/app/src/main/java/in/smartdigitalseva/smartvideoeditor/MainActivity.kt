@@ -1702,12 +1702,11 @@ class MainActivity : Activity() {
 
     private fun showStickerSettings(uri: Uri) {
         val v = stickerSettings.getOrPut(uri.toString()) { StickerSettings(imageOverlayPosition, imageOverlaySize, overlayOpacityInput.text.toString().toFloatOrNull()?.coerceIn(0f, 1f) ?: 0.9f) }
-        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings")
+        val choices = arrayOf("Visibility: ${if (v.visible) "Shown" else "Hidden"}", "Size: ${listOf("Small", "Medium", "Large")[v.size]}", "Position: ${listOf("Top-left", "Top-right", "Bottom-left", "Bottom-right")[v.position]}", "Opacity: ${(v.opacity * 100).roundToInt()}%", "Reset sticker settings", "Duplicate sticker")
         AlertDialog.Builder(this).setTitle("Sticker settings").setItems(choices) { dialog, which ->
             dialog.dismiss()
             when (which) {
                 0 -> { v.visible = !v.visible; saveProject(); status.text = if (v.visible) "Sticker shown." else "Sticker hidden."; showStickerSettings(uri) }
-                1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
                 1 -> AlertDialog.Builder(this).setTitle("Sticker size").setSingleChoiceItems(arrayOf("Small", "Medium", "Large"), v.size) { d, n -> v.size = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
                 2 -> AlertDialog.Builder(this).setTitle("Sticker position").setSingleChoiceItems(arrayOf("Top-left", "Top-right", "Bottom-left", "Bottom-right"), v.position) { d, n -> v.position = n; saveProject(); d.dismiss(); showStickerSettings(uri) }.setNegativeButton("Cancel", null).show()
                 3 -> {
@@ -1725,6 +1724,15 @@ class MainActivity : Activity() {
                     saveProject()
                     toast("Sticker settings reset.")
                     showStickerSettings(uri)
+                }
+                5 -> {
+                    if (imageOverlayUris.size >= 8) {
+                        toast("Maximum 8 image stickers allowed.")
+                    } else {
+                        imageOverlayUris.add(uri)
+                        saveProject()
+                        toast("Sticker duplicated. Copies share the same appearance settings.")
+                    }
                 }
             }
         }.setPositiveButton("Done", null).show()
