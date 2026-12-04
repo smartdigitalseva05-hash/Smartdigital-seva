@@ -76,6 +76,7 @@ import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.io.FileInputStream
+import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.Locale
 import java.util.zip.ZipEntry
@@ -1482,18 +1483,42 @@ class MainActivity : Activity() {
     }
     private fun importSrtZip(uri: Uri) {
         val imported = linkedMapOf<String, List<CaptionSegment>>()
+        val assignedKeys = mutableSetOf<String>()
+        val maxSrtBytes = 2 * 1024 * 1024
+        val maxTotalBytes = 20 * 1024 * 1024
+        val maxSrtFiles = 100
+        var totalBytes = 0
+        var srtFiles = 0
         val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Cannot read subtitle ZIP")
         ZipInputStream(input).use { zip ->
             var entry = zip.nextEntry
             var fallbackIndex = 0
             while (entry != null) {
                 if (!entry.isDirectory && entry.name.lowercase(Locale.US).endsWith(".srt")) {
-                    val content = zip.readBytes().toString(Charsets.UTF_8)
+                    srtFiles++
+                    if (srtFiles > maxSrtFiles) throw IllegalArgumentException("ZIP contains too many SRT files (maximum 100).")
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var entryBytes = 0
+                    while (true) {
+                        val read = zip.read(buffer)
+                        if (read < 0) break
+                        entryBytes += read
+                        totalBytes += read
+                        if (entryBytes > maxSrtBytes || totalBytes > maxTotalBytes) {
+                            throw IllegalArgumentException("Subtitle ZIP is too large. Each SRT must be under 2 MB and total SRT data under 20 MB.")
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                    val content = output.toByteArray().toString(Charsets.UTF_8)
                     val number = Regex("(?i)clip[_ -]?(\\d+)").find(entry.name)?.groupValues?.getOrNull(1)?.toIntOrNull()
-                    val index = (number?.minus(1) ?: fallbackIndex)
+                    val index = number?.minus(1) ?: fallbackIndex
                     fallbackIndex++
                     val key = clipKeys.getOrNull(index)
                     if (key != null) {
+                        if (!assignedKeys.add(key)) {
+                            throw IllegalArgumentException("ZIP maps more than one SRT file to Clip " + (index + 1) + ". Keep one SRT per clip.")
+                        }
                         val parsed = parseSrtContent(content, key)
                         if (parsed.isNotEmpty()) imported[key] = parsed
                     }
@@ -1503,6 +1528,7 @@ class MainActivity : Activity() {
             }
         }
         if (imported.isEmpty()) throw IllegalArgumentException("No valid SRT files matched this timeline. Expected names such as Clip_01.srt.")
+        // Apply only after the complete ZIP has passed validation; existing captions remain intact on failure.
         imported.forEach { (key, captions) ->
             timedCaptions.removeAll { it.clipKey == key }
             timedCaptions.addAll(captions)
