@@ -186,6 +186,7 @@ class MainActivity : Activity() {
     private var voiceRecordingFile: File? = null
     private var isVoiceRecording = false
     @Volatile private var sceneScanCancelled = false
+    @Volatile private var sceneScanRunning = false
     private lateinit var voiceoverButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
     private val timedCaptions = mutableListOf<CaptionSegment>()
@@ -2707,6 +2708,7 @@ class MainActivity : Activity() {
     }
 
     private fun detectSceneCutsInSelectedClip() {
+        if (sceneScanRunning) { toast("Scene detection is already running."); return }
         val index = selectedClipIndex
         val uri = videoClips.getOrNull(index)
         val key = clipKeys.getOrNull(index)
@@ -2715,6 +2717,7 @@ class MainActivity : Activity() {
         val startMs = trimStarts[key] ?: 0L
         val endLimit = trimEnds[key]
         sceneScanCancelled = false
+        sceneScanRunning = true
         status.text = "Scene detection running…"
         val scanDialog = AlertDialog.Builder(this)
             .setTitle("Detecting scene cuts")
@@ -2775,6 +2778,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (scanDialog.isShowing) scanDialog.dismiss()
+                sceneScanRunning = false
                 if (sceneScanCancelled) {
                     status.text = "Scene detection cancelled. Your timeline was not changed."
                     toast("Scene scan cancelled.")
