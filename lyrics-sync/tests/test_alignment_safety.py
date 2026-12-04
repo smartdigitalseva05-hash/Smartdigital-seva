@@ -1,5 +1,10 @@
 """Regression tests for conservative AI lyric timing interpolation."""
+import sys
 import unittest
+from pathlib import Path
+
+# unittest discovery adds tests/, not the lyrics-sync package directory.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lyrics_core import interpolate_unmatched_lines
 
