@@ -1451,10 +1451,7 @@ class MainActivity : Activity() {
         return (((h * 60 + m) * 60 + s) * 1000 + ms) * 1000L
     }
 
-    private fun importSrt(uri: Uri) {
-        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
-        val source = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-            ?: throw IllegalStateException("Cannot read selected subtitle file")
+    private fun parseSrtContent(source: String, key: String): List<CaptionSegment> {
         val blocks = source.replace("\r", "").trim().split(Regex("\\n\\s*\\n"))
         val parsed = mutableListOf<CaptionSegment>()
         blocks.forEach { block ->
@@ -1466,18 +1463,23 @@ class MainActivity : Activity() {
             val start = parseSrtTime(times[0].trim().substringBefore(" "))
             val end = parseSrtTime(times[1].trim().substringBefore(" "))
             val textValue = lines.drop(timingIndex + 1).joinToString("\n").trim()
-            if (start != null && end != null && end > start && textValue.isNotBlank()) {
-                parsed.add(CaptionSegment(key, textValue, start, end))
-            }
+            if (start != null && end != null && end > start && textValue.isNotBlank()) parsed.add(CaptionSegment(key, textValue, start, end))
         }
-        if (parsed.isEmpty()) throw IllegalArgumentException("No valid SRT subtitle entries were found")
-        timedCaptions.removeAll { it.clipKey == key }
-        timedCaptions.addAll(parsed.sortedBy { it.startUs })
-        saveProject()
-        status.text = "${parsed.size} SRT subtitle(s) imported for clip ${selectedClipIndex + 1}."
-        toast("SRT subtitles imported.")
+        return parsed.sortedBy { it.startUs }
     }
 
+    private fun importSrt(uri: Uri) {
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
+        val source = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            ?: throw IllegalStateException("Cannot read selected subtitle file")
+        val parsed = parseSrtContent(source, key)
+        if (parsed.isEmpty()) throw IllegalArgumentException("No valid SRT subtitle entries were found")
+        timedCaptions.removeAll { it.clipKey == key }
+        timedCaptions.addAll(parsed)
+        saveProject()
+        status.text = parsed.size.toString() + " SRT subtitle(s) imported for clip " + (selectedClipIndex + 1) + "."
+        toast("SRT subtitles imported.")
+    }
     private fun importSrtZip(uri: Uri) {
         val imported = linkedMapOf<String, List<CaptionSegment>>()
         val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Cannot read subtitle ZIP")
