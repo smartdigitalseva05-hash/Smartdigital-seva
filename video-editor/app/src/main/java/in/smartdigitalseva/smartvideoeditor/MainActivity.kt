@@ -977,6 +977,94 @@ class MainActivity : Activity() {
             "Captions" to captionsHeader,
             "Export" to exportHeader
         )
+        val radialWheel = object : View(this) {
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            private val labels = listOf("EDIT", "PROJECT", "AUDIO", "FX", "TEXT", "EXPORT")
+            private val targets = navigationItems.map { it.second }
+            private val angles = listOf(-90.0, -30.0, 30.0, 90.0, 150.0, 210.0)
+            private val nodes = mutableListOf<Pair<Float, Float>>()
+            private fun d(value: Float) = value * resources.displayMetrics.density
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val cx = width / 2f
+                val cy = height / 2f
+                val orbit = d(51f)
+                val nodeRadius = d(24f)
+                nodes.clear()
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                paint.color = 0xFF31516F.toInt()
+                canvas.drawCircle(cx, cy, orbit, paint)
+                angles.forEachIndexed { index, angle ->
+                    val radians = Math.toRadians(angle)
+                    val x = cx + kotlin.math.cos(radians).toFloat() * orbit
+                    val y = cy + kotlin.math.sin(radians).toFloat() * orbit
+                    nodes += x to y
+                    paint.style = Paint.Style.FILL
+                    paint.color = 0xFF123B62.toInt()
+                    canvas.drawCircle(x, y, nodeRadius, paint)
+                    paint.style = Paint.Style.STROKE
+                    paint.strokeWidth = d(1.5f)
+                    paint.color = 0xFF35D7F5.toInt()
+                    canvas.drawCircle(x, y, nodeRadius, paint)
+                    paint.style = Paint.Style.FILL
+                    paint.color = Color.WHITE
+                    paint.textAlign = Paint.Align.CENTER
+                    paint.textSize = d(8.5f)
+                    paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                    canvas.drawText(labels[index], x, y + d(3f), paint)
+                }
+                paint.style = Paint.Style.FILL
+                paint.color = 0xFF087E9B.toInt()
+                canvas.drawCircle(cx, cy, d(28f), paint)
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = d(2f)
+                paint.color = 0xFF6BEAFF.toInt()
+                canvas.drawCircle(cx, cy, d(28f), paint)
+                paint.style = Paint.Style.FILL
+                paint.color = Color.WHITE
+                paint.textAlign = Paint.Align.CENTER
+                paint.textSize = d(9f)
+                paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                canvas.drawText("TOOLS", cx, cy + d(3f), paint)
+            }
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                    val index = nodes.indices.minByOrNull { i ->
+                        val dx = event.x - nodes[i].first
+                        val dy = event.y - nodes[i].second
+                        dx * dx + dy * dy
+                    } ?: return true
+                    val dx = event.x - nodes[index].first
+                    val dy = event.y - nodes[index].second
+                    if (dx * dx + dy * dy <= d(31f) * d(31f)) {
+                        val target = targets[index]
+                        scroll.post { scroll.smoothScrollTo(0, (target.top - d(10f).toInt()).coerceAtLeast(0)) }
+                        performClick()
+                    }
+                }
+                return true
+            }
+            override fun performClick(): Boolean {
+                super.performClick()
+                return true
+            }
+        }.apply {
+            contentDescription = "Circular editing tools: edit, project, audio, effects, text and export"
+            setOnClickListener { }
+        }
+        val editorStage = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(18).toFloat()
+                setColor(0xFF101D30.toInt())
+                setStroke(dp(1), 0xFF294766.toInt())
+            }
+            addView(playerView, LinearLayout.LayoutParams(0, dp(205), 1f))
+            addView(radialWheel, LinearLayout.LayoutParams(dp(158), dp(174)))
+        }
         var navigationRow: LinearLayout? = null
         val navigationButtons = mutableListOf<Button>()
         val styleNavigationButton: (Button, Boolean) -> Unit = { button, selected ->
@@ -1039,7 +1127,7 @@ class MainActivity : Activity() {
             setColor(0xFF14243A.toInt())
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
-        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, playerView, importVideos, timelineHeader,
+        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, editorStage, importVideos, timelineHeader,
             zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectHeader, projectRow, projectBackupRow,
             audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
