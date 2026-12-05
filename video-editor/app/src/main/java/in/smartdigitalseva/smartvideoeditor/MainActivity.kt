@@ -4776,6 +4776,17 @@ class MainActivity : Activity() {
             toast("Export a video to Movies first. Sharing is available after publishing.")
             return
         }
+        val exportIsReadable = runCatching {
+            contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
+        }.getOrDefault(false)
+        if (!exportIsReadable) {
+            lastPublishedExport = null
+            shareExportButton.isEnabled = false
+            getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
+                .remove("last_published_export").apply()
+            toast("The saved export is no longer available. Export the video again before sharing.")
+            return
+        }
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "video/mp4"
             putExtra(Intent.EXTRA_STREAM, uri)
