@@ -1,10 +1,10 @@
-# Smart Video Editor Pro — signed APK updates
+# Smart Video Editor Pro — permanent signed APK updates
 
-The in-app updater downloads only a newer release APK, checks its SHA-256 digest against the release manifest, checks the package/version, and then opens Android's installer. Android's install confirmation and the per-app “Install unknown apps” permission remain mandatory.
+The app checks the latest public GitHub Release manifest, downloads only a higher-version APK, verifies its SHA-256 digest, confirms the Android package and version, then opens Android's installer. Android's install confirmation and the per-app “Install unknown apps” permission remain mandatory.
 
-## One-time GitHub signing setup
+## One-time permanent signing setup
 
-Create a permanent Android release keystore on a trusted computer. Keep a private backup; never commit the keystore to this repository.
+Create the release keystore on a trusted computer. Keep at least two secure offline backups. Never commit the keystore or passwords to GitHub source code.
 
 ```bash
 keytool -genkeypair -v -keystore smart-video-editor-release.jks -alias smartvideoeditor -keyalg RSA -keysize 2048 -validity 10000
@@ -13,20 +13,31 @@ base64 -w 0 smart-video-editor-release.jks
 
 On macOS, use `base64 -i smart-video-editor-release.jks | tr -d '\n'` for the second command.
 
-In GitHub repository **Settings → Secrets and variables → Actions**, add these repository secrets:
+In GitHub repository **Settings → Secrets and variables → Actions**, add these four repository secrets:
 
-- `ANDROID_KEYSTORE_BASE64` — the complete base64 output from the keystore file
+- `ANDROID_KEYSTORE_BASE64` — complete base64 output
 - `ANDROID_KEYSTORE_PASSWORD` — keystore password
-- `ANDROID_KEY_ALIAS` — `smartvideoeditor` (or the alias you created)
+- `ANDROID_KEY_ALIAS` — `smartvideoeditor` (or your chosen alias)
 - `ANDROID_KEY_PASSWORD` — key password
 
-Then open **Actions → Smart Video Editor Signed Release → Run workflow**. A successful run publishes the signed APK and `update.json` as assets of a GitHub Release. The app checks that release manifest automatically at startup.
+Do not send these secrets in chat or put them in source files.
 
-## Important first-install migration
+## Automatic future updates
 
-Earlier CI debug APKs were signed with temporary runner-generated debug keys. Android will reject an update signed with the new permanent release key. Before moving to the first signed release, export/backup any projects from the currently installed app, uninstall that old debug-signed app, and install the first signed release APK once. This one-time signature migration may remove app-local data if it is not backed up. After that, future releases signed with the same keystore can update the installed app while retaining its app data.
+After the four secrets exist, every push to `video-editor-prototype` that changes files under `video-editor/` automatically:
+1. Runs the unit tests and builds a release APK
+2. Verifies the APK's signing and calculates its SHA-256
+3. Assigns a higher Android version code and a unique release version
+4. Publishes `Smart-Video-Editor-Pro.apk` and `update.json` to GitHub Releases
 
-Do not lose the keystore or its passwords: Android requires the same signing identity for every future in-place update. If the key is lost, users must uninstall and reinstall again.
+The app checks the latest release manifest on startup. Users choose Update, and Android asks them to confirm installation. A manual run is also available under **Actions → Smart Video Editor Signed Release → Run workflow**.
 
+## One-time migration from earlier debug APK
 
-The normal Android CI workflow also compiles the updater on every editor-source change; signed publishing is a separate manual workflow so signing secrets are never needed for ordinary debug builds.
+The earlier CI debug APKs used temporary debug signing keys. Android cannot update those in place with the new permanent release key. Back up/export projects first, uninstall the old debug APK, then install the first permanent signed release once. App-local data may be lost if it is not backed up.
+
+After this one-time migration, every future release must use the exact same keystore and passwords. Keep secure backups forever; losing the signing key means users must uninstall and reinstall to move to a new key.
+
+## What still needs owner action
+
+The repository cannot create or recover your private signing key or enter GitHub secrets on your behalf. The automatic pipeline becomes live only after the four secrets above are configured and the first signed release succeeds.
