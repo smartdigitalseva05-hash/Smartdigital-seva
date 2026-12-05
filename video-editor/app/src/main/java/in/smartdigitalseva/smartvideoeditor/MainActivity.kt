@@ -979,21 +979,20 @@ class MainActivity : Activity() {
         )
         val radialWheel = object : View(this) {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            private val labels = listOf("EDIT", "PROJECT", "AUDIO", "FX", "TEXT", "EXPORT")
-            private val targets = navigationItems.map { it.second }
-            private val angles = listOf(-90.0, -30.0, 30.0, 90.0, 150.0, 210.0)
+            private val labels = listOf("MEDIA", "LAYER", "AUDIO", "VOICE")
+            private val angles = listOf(-90.0, 0.0, 90.0, 180.0)
             private val nodes = mutableListOf<Pair<Float, Float>>()
             private fun d(value: Float) = value * resources.displayMetrics.density
             override fun onDraw(canvas: Canvas) {
                 super.onDraw(canvas)
                 val cx = width / 2f
                 val cy = height / 2f
-                val orbit = d(51f)
-                val nodeRadius = d(24f)
+                val orbit = d(48f)
+                val nodeRadius = d(22f)
                 nodes.clear()
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = d(2f)
-                paint.color = 0xFF31516F.toInt()
+                paint.color = 0xFF46617F.toInt()
                 canvas.drawCircle(cx, cy, orbit, paint)
                 angles.forEachIndexed { index, angle ->
                     val radians = Math.toRadians(angle)
@@ -1001,7 +1000,7 @@ class MainActivity : Activity() {
                     val y = cy + kotlin.math.sin(radians).toFloat() * orbit
                     nodes += x to y
                     paint.style = Paint.Style.FILL
-                    paint.color = 0xFF123B62.toInt()
+                    paint.color = 0xFF263B57.toInt()
                     canvas.drawCircle(x, y, nodeRadius, paint)
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = d(1.5f)
@@ -1010,26 +1009,38 @@ class MainActivity : Activity() {
                     paint.style = Paint.Style.FILL
                     paint.color = Color.WHITE
                     paint.textAlign = Paint.Align.CENTER
-                    paint.textSize = d(8.5f)
+                    paint.textSize = d(7.5f)
                     paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-                    canvas.drawText(labels[index], x, y + d(3f), paint)
+                    canvas.drawText(labels[index], x, y + d(2.5f), paint)
                 }
                 paint.style = Paint.Style.FILL
-                paint.color = 0xFF087E9B.toInt()
-                canvas.drawCircle(cx, cy, d(28f), paint)
+                paint.color = 0xFFE53955.toInt()
+                canvas.drawCircle(cx, cy, d(27f), paint)
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = d(2f)
-                paint.color = 0xFF6BEAFF.toInt()
-                canvas.drawCircle(cx, cy, d(28f), paint)
+                paint.color = 0xFFFFA0AD.toInt()
+                canvas.drawCircle(cx, cy, d(27f), paint)
                 paint.style = Paint.Style.FILL
                 paint.color = Color.WHITE
                 paint.textAlign = Paint.Align.CENTER
                 paint.textSize = d(9f)
                 paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-                canvas.drawText("TOOLS", cx, cy + d(3f), paint)
+                canvas.drawText("PLAY", cx, cy + d(3f), paint)
             }
             override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
                 if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+                    val cx = width / 2f
+                    val cy = height / 2f
+                    val dxCenter = event.x - cx
+                    val dyCenter = event.y - cy
+                    if (dxCenter * dxCenter + dyCenter * dyCenter <= d(29f) * d(29f)) {
+                        val activePlayer = player
+                        if (activePlayer != null) {
+                            if (activePlayer.isPlaying) activePlayer.pause() else activePlayer.play()
+                        } else toast("Add a video clip first.")
+                        performClick()
+                        return true
+                    }
                     val index = nodes.indices.minByOrNull { i ->
                         val dx = event.x - nodes[i].first
                         val dy = event.y - nodes[i].second
@@ -1037,9 +1048,13 @@ class MainActivity : Activity() {
                     } ?: return true
                     val dx = event.x - nodes[index].first
                     val dy = event.y - nodes[index].second
-                    if (dx * dx + dy * dy <= d(31f) * d(31f)) {
-                        val target = targets[index]
-                        scroll.post { scroll.smoothScrollTo(0, (target.top - d(10f).toInt()).coerceAtLeast(0)) }
+                    if (dx * dx + dy * dy <= d(28f) * d(28f)) {
+                        when (index) {
+                            0 -> openVideoPicker()
+                            1 -> openImagePicker()
+                            2 -> openMusicPicker()
+                            3 -> toggleVoiceoverRecording()
+                        }
                         performClick()
                     }
                 }
@@ -1050,8 +1065,7 @@ class MainActivity : Activity() {
                 return true
             }
         }.apply {
-            contentDescription = "Circular editing tools: edit, project, audio, effects, text and export"
-            setOnClickListener { }
+            contentDescription = "KineMaster-style radial editor wheel: Media, Layer, Audio, Voice and Play"
         }
         val editorStage = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
