@@ -183,7 +183,10 @@ def interpolate_unmatched_lines(aligned, duration):
         return aligned
 
     def weight(index):
-        return max(1, len(tokens(aligned[index].get("text", ""))))
+        item = aligned[index]
+        if not isinstance(item, dict):
+            return 1
+        return max(1, len(tokens(item.get("text", ""))))
 
     def fill(indices, begin, finish):
         indices = list(indices)
@@ -195,8 +198,9 @@ def interpolate_unmatched_lines(aligned, duration):
         for index, item_weight in zip(indices, weights):
             start = cursor
             cursor += (finish - begin) * item_weight / total
-            if cursor > start:
-                aligned[index].update(
+            item = aligned[index]
+            if cursor > start and isinstance(item, dict):
+                item.update(
                     start=round(start, 3),
                     end=round(cursor, 3),
                     confidence="estimated",
