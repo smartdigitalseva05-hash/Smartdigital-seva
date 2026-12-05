@@ -194,6 +194,8 @@ class MainActivity : Activity() {
     private val undoStack = ArrayDeque<TimelineSnapshot>()
     private val redoStack = ArrayDeque<TimelineSnapshot>()
     private var selectedClipIndex = 0
+    private var multiSelectEnabled = false
+    private val multiSelectedClipKeys = mutableSetOf<String>()
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
@@ -3270,6 +3272,22 @@ class MainActivity : Activity() {
     private fun refreshClipList() {
         clipList.removeAllViews()
         clipList.addView(label("${videoClips.size} clips", 13f, 0xFFD6E0EF.toInt()))
+        val multiSelectButton = actionButton(if (multiSelectEnabled) "✓ Multi-select ON" else "Select multiple") {
+            multiSelectEnabled = !multiSelectEnabled
+            if (!multiSelectEnabled) multiSelectedClipKeys.clear()
+            refreshClipList()
+        }
+        multiSelectButton.minWidth = 0
+        multiSelectButton.minimumWidth = 0
+        clipList.addView(multiSelectButton, LinearLayout.LayoutParams(dp(132), dp(48)).apply { rightMargin = dp(6) })
+        if (multiSelectEnabled) {
+            val selectedCount = multiSelectedClipKeys.size
+            val deleteSelectedButton = actionButton("Delete selected ($selectedCount)") { deleteMultiSelectedClips() }
+            deleteSelectedButton.minWidth = 0
+            deleteSelectedButton.minimumWidth = 0
+            deleteSelectedButton.isEnabled = selectedCount > 0
+            clipList.addView(deleteSelectedButton, LinearLayout.LayoutParams(dp(160), dp(48)).apply { rightMargin = dp(6) })
+        }
         if (::selectedClipInfoLabel.isInitialized) {
             val selectedUri = videoClips.getOrNull(selectedClipIndex)
             selectedClipInfoLabel.text = if (selectedUri == null) {
@@ -3288,16 +3306,31 @@ class MainActivity : Activity() {
             val button = actionButton(
                 "${if (selected) "▶ " else ""}${index + 1}. ${uri.lastPathSegment ?: "Video clip"}"
             ) {
-                saveSelectedTrim()
-                selectedClipIndex = index
-                loadSelectedTrim()
-                saveProject()
-                refreshClipList()
-                previewSelectedClip()
-                status.text = "Selected clip ${index + 1}. Trim values apply to this clip only."
+                if (multiSelectEnabled) {
+                    val key = clipKeys.getOrNull(index)
+                    if (key != null) {
+                        if (!multiSelectedClipKeys.add(key)) multiSelectedClipKeys.remove(key)
+                        refreshClipList()
+                        status.text = "${multiSelectedClipKeys.size} clip(s) selected for batch action."
+                    }
+                } else {
+                    saveSelectedTrim()
+                    selectedClipIndex = index
+                    loadSelectedTrim()
+                    saveProject()
+                    refreshClipList()
+                    previewSelectedClip()
+                    status.text = "Selected clip ${index + 1}. Trim values apply to this clip only."
+                }
             }
             button.isAllCaps = false
-            button.setBackgroundColor(if (selected) 0xFF245B80.toInt() else 0xFF263449.toInt())
+            val batchSelected = clipKeys.getOrNull(index) in multiSelectedClipKeys
+            button.setBackgroundColor(when {
+                batchSelected -> 0xFF286B58.toInt()
+                selected -> 0xFF245B80.toInt()
+                else -> 0xFF263449.toInt()
+            })
+            if (batchSelected) button.text = "✓ " + button.text
             button.minWidth = 0
             button.minimumWidth = 0
             button.layoutParams = LinearLayout.LayoutParams(dp((140f * timelineZoom).roundToInt()), dp(68)).apply {
@@ -3334,6 +3367,35 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun deleteMultiSelectedClips() {
+        val indexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
+        if (indexes.isEmpty()) {
+            toast("Select at least one clip first.")
+            return
+        }
+        saveSelectedTrim()
+        pushHistory()
+        val removedKeys = indexes.mapNotNull { clipKeys.getOrNull(it) }.toSet()
+        for (index in indexes.asReversed()) {
+            videoClips.removeAt(index)
+            clipKeys.removeAt(index)
+        }
+        removedKeys.forEach { key ->
+            trimStarts.remove(key)
+            trimEnds.remove(key)
+            clipAudioGains.remove(key)
+            mutedClipKeys.remove(key)
+        }
+        multiSelectedClipKeys.clear()
+        multiSelectEnabled = false
+        selectedClipIndex = if (videoClips.isEmpty()) 0 else selectedClipIndex.coerceAtMost(videoClips.lastIndex)
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        if (videoClips.isEmpty()) player?.stop() else previewSelectedClip()
+        status.text = "${indexes.size} selected clip(s) deleted. Undo can restore the previous timeline."
+    }
 
     private fun rippleDeleteSelectedClip() {
         if (selectedClipIndex !in videoClips.indices) {
