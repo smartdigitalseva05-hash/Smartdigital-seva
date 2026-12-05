@@ -23,6 +23,7 @@ object AppUpdateManager {
     private const val MANIFEST_URL =
         "https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/latest/download/update.json"
     private const val MAX_APK_BYTES = 200L * 1024L * 1024L
+    @Volatile private var awaitingUnknownSourcesPermission = false
 
     fun check(activity: Activity) {
         Thread {
@@ -60,10 +61,15 @@ object AppUpdateManager {
     }
 
     fun resumeInstallIfAllowed(activity: Activity) {
+        if (!awaitingUnknownSourcesPermission) return
         val apk = File(activity.cacheDir, "update-ready.apk")
-        if (!apk.isFile) return
+        if (!apk.isFile) {
+            awaitingUnknownSourcesPermission = false
+            return
+        }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
             activity.packageManager.canRequestPackageInstalls()) {
+            awaitingUnknownSourcesPermission = false
             install(activity, apk)
         }
     }
@@ -144,14 +150,16 @@ object AppUpdateManager {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                 result.onSuccess {
                     Toast.makeText(activity, "Update verified. Preparing installer…", Toast.LENGTH_LONG).show()
-                    resumeInstallIfAllowed(activity)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                         !activity.packageManager.canRequestPackageInstalls()) {
+                        awaitingUnknownSourcesPermission = true
                         val permissionIntent = Intent(
                             Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                             Uri.parse("package:${activity.packageName}")
                         )
                         activity.startActivity(permissionIntent)
+                    } else {
+                        install(activity, it)
                     }
                 }.onFailure {
                     Toast.makeText(activity, "Update failed: ${it.message ?: "Please try again"}", Toast.LENGTH_LONG).show()
