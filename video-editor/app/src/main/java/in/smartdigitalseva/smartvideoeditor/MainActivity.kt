@@ -3342,6 +3342,7 @@ class MainActivity : Activity() {
             button.layoutParams = LinearLayout.LayoutParams(dp((140f * timelineZoom).roundToInt()), dp(68)).apply {
                 rightMargin = dp(6)
             }
+            button.tag = index
             button.contentDescription = "Clip ${index + 1}. Long press and drag to reorder."
             button.setOnLongClickListener {
                 val dragData = ClipData.newPlainText("video-clip-index", index.toString())
@@ -3358,12 +3359,17 @@ class MainActivity : Activity() {
                 DragEvent.ACTION_DROP -> {
                     val from = event.clipData.getItemAt(0).text?.toString()?.toIntOrNull()
                     if (from != null && from in videoClips.indices) {
-                        val targetViewIndex = (1 until clipList.childCount).firstOrNull { childIndex ->
+                        val target = (0 until clipList.childCount).firstNotNullOfOrNull { childIndex ->
                             val child = clipList.getChildAt(childIndex)
-                            event.x < child.left + child.width / 2f
-                        } ?: (clipList.childCount - 1)
-                        val target = (targetViewIndex - 1).coerceIn(videoClips.indices)
-                        if (target != from) moveClip(from, target - from)
+                            val clipIndex = child.tag as? Int
+                            if (clipIndex != null && event.x < child.left + child.width / 2f) clipIndex else null
+                        } ?: videoClips.lastIndex
+                        val draggedKey = clipKeys.getOrNull(from)
+                        if (multiSelectEnabled && draggedKey != null && draggedKey in multiSelectedClipKeys) {
+                            moveClipBlockTo(target)
+                        } else if (target != from) {
+                            moveClip(from, target - from)
+                        }
                     }
                     true
                 }
@@ -3373,6 +3379,32 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun moveClipBlockTo(targetIndex: Int) {
+        val movingIndexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
+        if (movingIndexes.isEmpty() || targetIndex !in videoClips.indices) return
+        if (targetIndex in movingIndexes) {
+            toast("Drop the selected group before or after another clip.")
+            return
+        }
+        saveSelectedTrim()
+        val selectedKey = clipKeys.getOrNull(selectedClipIndex)
+        val movingSet = movingIndexes.toSet()
+        val movingItems = movingIndexes.map { videoClips[it] to clipKeys[it] }
+        val insertionIndex = (targetIndex - movingIndexes.count { it < targetIndex }).coerceIn(0, videoClips.size - movingIndexes.size)
+        pushHistory()
+        for (index in movingIndexes.asReversed()) {
+            videoClips.removeAt(index)
+            clipKeys.removeAt(index)
+        }
+        videoClips.addAll(insertionIndex, movingItems.map { it.first })
+        clipKeys.addAll(insertionIndex, movingItems.map { it.second })
+        selectedClipIndex = selectedKey?.let { clipKeys.indexOf(it) }?.takeIf { it >= 0 } ?: insertionIndex
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "${movingItems.size} selected clip(s) moved together. Their order is preserved."
+    }
 
     private fun duplicateMultiSelectedClips() {
         val indexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
