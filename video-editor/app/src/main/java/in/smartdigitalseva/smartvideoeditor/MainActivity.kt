@@ -285,6 +285,7 @@ class MainActivity : Activity() {
     private var exportCancelledByUser = false
     private var restoringProject = false
     private lateinit var clipList: LinearLayout
+    private lateinit var selectedClipInfoLabel: TextView
     private lateinit var timelineLanesContainer: LinearLayout
     private var timelineZoom = 1.0f
     private lateinit var root: LinearLayout
@@ -389,6 +390,14 @@ class MainActivity : Activity() {
         val importVideos = actionButton("＋ Add video clips") { openVideoPicker() }
         clipList = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         clipList.addView(label("Add clips →", 13f, 0xFFD6E0EF.toInt()))
+        selectedClipInfoLabel = label("NO CLIP SELECTED  •  Add a video to begin", 11f, 0xFF8FE8FF.toInt()).apply {
+            setPadding(dp(11), dp(8), dp(11), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(10).toFloat()
+                setColor(0xFF14243A.toInt())
+                setStroke(dp(1), 0xFF31516F.toInt())
+            }
+        }
         val timelineScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = true
             addView(clipList)
@@ -1182,7 +1191,7 @@ class MainActivity : Activity() {
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
         listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, editorStage, importVideos, quickEditToolbar, timelineHeader,
-            zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
+            zoomRow, timelineScroll, selectedClipInfoLabel, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectHeader, projectRow, projectBackupRow,
             audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
             visualHeader, imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
@@ -1231,7 +1240,7 @@ class MainActivity : Activity() {
         }
         val leftWorkspaceViews = setOf<View>(
             title, remoteSubtitleLabel, remoteUpdateLabel, editorStage, importVideos, quickEditToolbar,
-            timelineHeader, zoomRow, timelineScroll, timelineLanesContainer,
+            timelineHeader, zoomRow, timelineScroll, selectedClipInfoLabel, timelineLanesContainer,
             selectionRow, historyRow, reorder, split, detectScenesButton, remove, clipToolsRow
         )
         val existingViews = (0 until root.childCount).map { root.getChildAt(it) }
@@ -3261,6 +3270,15 @@ class MainActivity : Activity() {
     private fun refreshClipList() {
         clipList.removeAllViews()
         clipList.addView(label("${videoClips.size} clips", 13f, 0xFFD6E0EF.toInt()))
+        if (::selectedClipInfoLabel.isInitialized) {
+            val selectedUri = videoClips.getOrNull(selectedClipIndex)
+            selectedClipInfoLabel.text = if (selectedUri == null) {
+                "NO CLIP SELECTED  •  Add a video to begin"
+            } else {
+                val displayName = (selectedUri.lastPathSegment ?: "Video clip").substringAfterLast('/')
+                "SELECTED  ${selectedClipIndex + 1}/${videoClips.size}  •  $displayName"
+            }
+        }
         if (videoClips.isEmpty()) {
             clipList.addView(label("Add video clips to start", 13f, 0xFFD6E0EF.toInt()))
             return
