@@ -4629,7 +4629,13 @@ class MainActivity : Activity() {
                         }
                         toast("Project MP4 export completed.")
                     } else {
-                        status.text = "Export ended but output file was not found."
+                        val incompleteOutputRemoved = deleteIncompleteExport()
+                        status.text = if (incompleteOutputRemoved) {
+                            "Export ended with a missing or empty output file. Please try again."
+                        } else {
+                            "Export ended with a missing or empty output file. An incomplete file remains in app storage."
+                        }
+                        toast("Export output was empty or missing. Please try again.")
                     }
                     transformer = null
                     cancelExportButton.isEnabled = false
@@ -4816,7 +4822,7 @@ class MainActivity : Activity() {
                 FileInputStream(source).use { input -> input.copyTo(stream) }
             }
             val expectedBytes = source.length()
-            if (copiedBytes != expectedBytes || copiedBytes <= 0L) {
+            if (!matchesExpectedExportSize(expectedBytes, copiedBytes)) {
                 throw IllegalStateException("Export copy is incomplete")
             }
             val storedBytes = contentResolver.query(
@@ -4828,7 +4834,7 @@ class MainActivity : Activity() {
             )?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)) else -1L
             } ?: -1L
-            if (storedBytes != expectedBytes) {
+            if (!matchesExpectedExportSize(expectedBytes, storedBytes)) {
                 throw IllegalStateException("Published export size does not match source")
             }
             val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
