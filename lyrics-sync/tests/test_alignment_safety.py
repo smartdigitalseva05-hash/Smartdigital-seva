@@ -58,6 +58,17 @@ class InterpolationSafetyTests(unittest.TestCase):
         self.assertIsNone(lines[1]["start"])
         self.assertIsNone(lines[1]["end"])
 
+    def test_malformed_entries_do_not_crash_interpolation(self):
+        malformed = ["unexpected", None]
+        lines = [
+            {"text": "confirmed one", "start": 2.0, "end": 4.0, "confidence": 0.9},
+            *malformed,
+            {"text": "confirmed two", "start": 8.0, "end": 10.0, "confidence": 0.9},
+        ]
+        result = interpolate_unmatched_lines(lines, 12)
+        self.assertIs(result, lines)
+        self.assertEqual(lines[1:3], malformed)
+
     def test_empty_and_non_list_inputs_are_safe(self):
         self.assertEqual(interpolate_unmatched_lines([], 10), [])
         self.assertIsNone(interpolate_unmatched_lines(None, 10))
