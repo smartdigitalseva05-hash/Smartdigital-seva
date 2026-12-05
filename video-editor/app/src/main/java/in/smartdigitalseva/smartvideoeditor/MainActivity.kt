@@ -1177,7 +1177,7 @@ class MainActivity : Activity() {
             }
         }
         scroll.setBackgroundColor(0xFF080D18.toInt())
-        // Landscape NLE workspace: preview/timeline on the left, editing controls on the right.
+        // Compact editing workspace: preview/timeline stay visible; tools are grouped into switchable panels.
         val leftWorkspace = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(5), dp(8))
@@ -1199,14 +1199,79 @@ class MainActivity : Activity() {
         val existingViews = (0 until root.childCount).map { root.getChildAt(it) }
         root.removeAllViews()
         root.orientation = LinearLayout.HORIZONTAL
-        existingViews.forEach { child ->
-            (if (child in leftWorkspaceViews) leftWorkspace else rightTools).addView(
-                child,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(6)
-                }
-            )
+
+        existingViews.filter { it in leftWorkspaceViews }.forEach { child ->
+            leftWorkspace.addView(child, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(6) })
         }
+
+        // Navigation stays in one compact area. Each category opens only its own tools,
+        // preventing the long, continuously stacked control list from overwhelming the editor.
+        quickNavigation.orientation = LinearLayout.VERTICAL
+        quickNavigation.setPadding(dp(2), dp(2), dp(2), dp(5))
+        rightTools.addView(quickNavigation, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val sectionHeaders = listOf(projectHeader, audioHeader, visualHeader, captionsHeader, exportHeader)
+        val sectionPanels = linkedMapOf<TextView, LinearLayout>()
+        var activePanel: LinearLayout? = null
+        existingViews.filter { it !in leftWorkspaceViews && it !== quickNavigation }.forEach { child ->
+            if (sectionHeaders.any { it === child }) {
+                activePanel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(5), dp(5), dp(5), dp(5))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = dp(12).toFloat()
+                        setColor(0xFF14243A.toInt())
+                        setStroke(dp(1), 0xFF2D496A.toInt())
+                    }
+                }
+                val header = child as TextView
+                sectionPanels[header] = activePanel!!
+                rightTools.addView(activePanel, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(7) })
+            }
+            val panel = activePanel
+            if (panel != null) {
+                panel.addView(child, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(5) })
+            }
+        }
+
+        // Category buttons act as tabs; only one tools panel is expanded at a time.
+        navigationItems.forEachIndexed { index, (_, target) ->
+            val panelHeader = when (index) {
+                0 -> timelineHeader
+                1 -> projectHeader
+                2 -> audioHeader
+                3 -> visualHeader
+                4 -> captionsHeader
+                else -> exportHeader
+            }
+            val navButton = navigationButtons.getOrNull(index) ?: return@forEachIndexed
+            navButton.setOnClickListener {
+                if (index == 0) {
+                    sectionPanels.values.forEach { it.visibility = View.GONE }
+                    styleNavigationButton(navButton, true)
+                    scroll.post { scroll.smoothScrollTo(0, (timelineHeader.top - dp(10)).coerceAtLeast(0)) }
+                } else {
+                    sectionPanels.forEach { (header, panel) ->
+                        panel.visibility = if (header === panelHeader) View.VISIBLE else View.GONE
+                    }
+                    navigationButtons.forEach { styleNavigationButton(it, false) }
+                    styleNavigationButton(navButton, true)
+                }
+            }
+        }
+        sectionPanels.forEach { (header, panel) ->
+            panel.visibility = if (header === projectHeader) View.VISIBLE else View.GONE
+        }
+        navigationButtons.forEachIndexed { index, button -> styleNavigationButton(button, index == 1) }
+
         leftWorkspace.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.12f)
         rightTools.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.88f)
         root.addView(leftWorkspace)
