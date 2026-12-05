@@ -4625,7 +4625,7 @@ class MainActivity : Activity() {
                         } else if (published != null) {
                             "Export complete • Saved in Movies/SmartVideoEditor. A private duplicate remains in app storage."
                         } else {
-                            "Export complete • Saved in app Movies folder."
+                            "Export complete • Saved in app-private Movies storage. It is not yet visible in Gallery/Movies; free storage and export again if you need a public copy."
                         }
                         toast("Project MP4 export completed.")
                     } else {
