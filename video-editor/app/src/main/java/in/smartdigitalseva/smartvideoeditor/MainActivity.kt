@@ -456,6 +456,44 @@ class MainActivity : Activity() {
             rippleDeleteSelectedClip()
         }
         val clipToolsRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        // Frequently used YouTube editing actions are kept beside the preview/timeline.
+        val quickEditToolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(14).toFloat()
+                setColor(0xFF14243A.toInt())
+                setStroke(dp(1), 0xFF31516F.toInt())
+            }
+        }
+        fun addQuickTool(caption: String, action: () -> Unit) {
+            val button = actionButton(caption, action).apply {
+                minHeight = dp(54)
+                minimumHeight = dp(54)
+                textSize = 9f
+                setPadding(dp(2), dp(3), dp(2), dp(3))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    setColor(0xFF203954.toInt())
+                    setStroke(dp(1), 0xFF416587.toInt())
+                }
+            }
+            quickEditToolbar.addView(button, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                marginEnd = dp(3)
+            })
+        }
+        addQuickTool("Split") { splitSelectedClip() }
+        addQuickTool("Trim") { showSmartTrimPresets() }
+        addQuickTool("Delete") { rippleDeleteSelectedClip() }
+        addQuickTool("Speed") {
+            speedInput.requestFocus()
+            val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            imm.showSoftInput(speedInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+        addQuickTool("Color") { filterButton.performClick() }
+        addQuickTool("Music") { openMusicPicker() }
+        addQuickTool("Voice") { toggleVoiceoverRecording() }
         clipToolsRow.addView(actionButton("Clip information") { showSelectedClipInformation() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         clipToolsRow.addView(actionButton("Smart trim presets") { showSmartTrimPresets() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         clipToolsRow.addView(actionButton("Detect silence") { detectSilenceInSelectedClip() }, LinearLayout.LayoutParams(0, dp(72), 1f))
@@ -1143,7 +1181,7 @@ class MainActivity : Activity() {
             setColor(0xFF14243A.toInt())
             setStroke(dp(1), 0xFF2E4969.toInt())
         }
-        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, editorStage, importVideos, timelineHeader,
+        listOf(title, remoteSubtitleLabel, remoteUpdateLabel, quickNavigation, editorStage, importVideos, quickEditToolbar, timelineHeader,
             zoomRow, timelineScroll, timelineLanesContainer, selectionRow, historyRow, reorder, split, detectScenesButton, remove,
             clipToolsRow, projectHeader, projectRow, projectBackupRow,
             audioHeader, musicRow, audioTracksRow, voiceoverButton, trimTitle, trimRow, framePrecisionTitle, frameRow, frameSnapButton, clipAudioTitle, clipAudioGainInput, perClipMuteButton, selectedClipFadeButton, selectedClipFadeOutButton, copyClipAudioButton, resetSelectedClipAudioButton, clipFadeButton, resetTrim,
@@ -1192,7 +1230,7 @@ class MainActivity : Activity() {
             }
         }
         val leftWorkspaceViews = setOf<View>(
-            title, remoteSubtitleLabel, remoteUpdateLabel, editorStage, importVideos,
+            title, remoteSubtitleLabel, remoteUpdateLabel, editorStage, importVideos, quickEditToolbar,
             timelineHeader, zoomRow, timelineScroll, timelineLanesContainer,
             selectionRow, historyRow, reorder, split, detectScenesButton, remove, clipToolsRow
         )
