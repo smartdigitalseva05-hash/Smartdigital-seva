@@ -27,3 +27,6 @@ Then open **Actions → Smart Video Editor Signed Release → Run workflow**. A 
 Earlier CI debug APKs were signed with temporary runner-generated debug keys. Android will reject an update signed with the new permanent release key. Before moving to the first signed release, export/backup any projects from the currently installed app, uninstall that old debug-signed app, and install the first signed release APK once. This one-time signature migration may remove app-local data if it is not backed up. After that, future releases signed with the same keystore can update the installed app while retaining its app data.
 
 Do not lose the keystore or its passwords: Android requires the same signing identity for every future in-place update. If the key is lost, users must uninstall and reinstall again.
+
+
+The normal Android CI workflow also compiles the updater on every editor-source change; signed publishing is a separate manual workflow so signing secrets are never needed for ordinary debug builds.
