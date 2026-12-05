@@ -106,7 +106,8 @@ class MainActivity : Activity() {
         val audioGains: Map<String, Float>,
         val mutedKeys: Set<String>,
         val fadeIns: Map<String, Long>,
-        val fadeOuts: Map<String, Long>
+        val fadeOuts: Map<String, Long>,
+        val groupNames: Map<String, String>
     )
     private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
     private class CaptionShadowSpan(private val radius: Float, private val color: Int) : CharacterStyle() {
@@ -196,6 +197,7 @@ class MainActivity : Activity() {
     private var selectedClipIndex = 0
     private var multiSelectEnabled = false
     private val multiSelectedClipKeys = mutableSetOf<String>()
+    private val clipGroupNames = mutableMapOf<String, String>()
     private val trimStarts = mutableMapOf<String, Long>()
     private val trimEnds = mutableMapOf<String, Long>()
     private var backgroundMusic: Uri? = null
@@ -3289,6 +3291,9 @@ class MainActivity : Activity() {
                 actionView.isEnabled = enabled
                 clipList.addView(actionView, LinearLayout.LayoutParams(dp(width), dp(48)).apply { rightMargin = dp(6) })
             }
+            addBatchAction("Group", 90) { groupSelectedClips() }
+            addBatchAction("Rename group", 130) { renameSelectedClipGroup() }
+            addBatchAction("Ungroup", 105) { ungroupSelectedClips() }
             addBatchAction("Duplicate ($selectedCount)", 150) { duplicateMultiSelectedClips() }
             addBatchAction("← Move", 105) { moveMultiSelectedClips(-1) }
             addBatchAction("Move →", 105) { moveMultiSelectedClips(1) }
@@ -3310,7 +3315,7 @@ class MainActivity : Activity() {
         videoClips.forEachIndexed { index, uri ->
             val selected = index == selectedClipIndex
             val button = actionButton(
-                "${if (selected) "▶ " else ""}${index + 1}. ${uri.lastPathSegment ?: "Video clip"}"
+                "${if (selected) "▶ " else ""}${index + 1}. ${clipGroupNames[clipKeys.getOrNull(index)]?.let { "[$it] " } ?: ""}${uri.lastPathSegment ?: "Video clip"}"
             ) {
                 if (multiSelectEnabled) {
                     val key = clipKeys.getOrNull(index)
@@ -3389,7 +3394,7 @@ class MainActivity : Activity() {
 
     private fun moveClipBlockTo(targetIndex: Int) {
         val movingIndexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
-        if (movingIndexes.isEmpty() || targetIndex !in videoClips.indices) return
+        if (movingIndexes.isEmpty() || targetIndex !in 0..videoClips.size) return
         if (targetIndex in movingIndexes) {
             toast("Drop the selected group before or after another clip.")
             return
@@ -3412,6 +3417,45 @@ class MainActivity : Activity() {
         status.text = "${movingItems.size} selected clip(s) moved together. Their order is preserved."
     }
 
+    private fun groupSelectedClips() {
+        val keys = multiSelectedClipKeys.filter { it in clipKeys }.toSet()
+        if (keys.isEmpty()) { toast("Select clips before grouping."); return }
+        val groupName = "Group " + ((clipGroupNames.values.mapNotNull { it.substringAfterLast(' ').toIntOrNull() }.maxOrNull() ?: 0) + 1)
+        pushHistory()
+        keys.forEach { clipGroupNames[it] = groupName }
+        saveProject()
+        refreshClipList()
+        status.text = "$groupName created with ${keys.size} clips. Undo can restore the previous grouping."
+    }
+
+    private fun renameSelectedClipGroup() {
+        val keys = multiSelectedClipKeys.filter { it in clipKeys }.toSet()
+        if (keys.isEmpty()) { toast("Select clips in a group first."); return }
+        val existingNames = keys.mapNotNull { clipGroupNames[it] }.distinct()
+        if (existingNames.size != 1) { toast("Select clips from one group to rename it."); return }
+        val currentName = existingNames.first()
+        val input = EditText(this).apply { setSingleLine(true); setText(currentName); setSelection(text.length); hint = "Group name" }
+        AlertDialog.Builder(this).setTitle("Rename clip group").setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val newName = input.text.toString().trim().take(40)
+                if (newName.isBlank()) { toast("Group name cannot be empty."); return@setPositiveButton }
+                pushHistory()
+                clipGroupNames.entries.filter { it.value == currentName }.forEach { it.setValue(newName) }
+                saveProject()
+                refreshClipList()
+                status.text = "Group renamed to $newName."
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun ungroupSelectedClips() {
+        val keys = multiSelectedClipKeys.filter { it in clipKeys && clipGroupNames.containsKey(it) }.toSet()
+        if (keys.isEmpty()) { toast("Select grouped clips to ungroup."); return }
+        pushHistory()
+        keys.forEach { clipGroupNames.remove(it) }
+        saveProject()
+        refreshClipList()
+        status.text = "${keys.size} selected clip(s) removed from their groups."
+    }
     private fun duplicateMultiSelectedClips() {
         val indexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
         if (indexes.isEmpty()) { toast("Select at least one clip first."); return }
@@ -3736,6 +3780,7 @@ class MainActivity : Activity() {
         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
             .putString("clips", videoClips.joinToString("\n") { it.toString() })
             .putString("clip_keys", clipKeys.joinToString("\n"))
+            .putString("clip_group_names", JSONObject(clipGroupNames as Map<*, *>).toString())
             .putString("music", backgroundMusic?.toString())
             .putString("extra_audio_tracks", extraAudioTracks.joinToString("\n") { it.toString() })
             .putString("extra_audio_gains", JSONObject(extraAudioGains.mapValues { it.value.toDouble() }).toString())
@@ -4025,6 +4070,11 @@ class MainActivity : Activity() {
             trimStarts.keys.toList().forEach { key -> trimStarts[key] = (trimStarts[key] ?: 0L) * 1000L }
             trimEnds.keys.toList().forEach { key -> trimEnds[key] = (trimEnds[key] ?: 0L) * 1000L }
         }
+        clipGroupNames.clear()
+        runCatching {
+            val savedGroups = JSONObject(prefs.getString("clip_group_names", "{}") ?: "{}")
+            savedGroups.keys().forEach { key -> savedGroups.optString(key).trim().takeIf { it.isNotEmpty() }?.let { clipGroupNames[key] = it } }
+        }
         if (TimelineKeyValidation.isValidSavedKeys(savedClipKeys, videoClips.size)) {
             clipKeys.addAll(savedClipKeys.orEmpty())
         } else {
@@ -4062,7 +4112,7 @@ class MainActivity : Activity() {
     private fun captureTimelineSnapshot(): TimelineSnapshot = TimelineSnapshot(
         videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap(),
         timedCaptions.toList(), clipAudioGains.toMap(), mutedClipKeys.toSet(),
-        clipAudioFadeIns.toMap(), clipAudioFadeOuts.toMap()
+        clipAudioFadeIns.toMap(), clipAudioFadeOuts.toMap(), clipGroupNames.toMap()
     )
 
     private fun restoreTimelineSnapshot(snapshot: TimelineSnapshot) {
@@ -4070,6 +4120,8 @@ class MainActivity : Activity() {
         videoClips.addAll(snapshot.clips)
         clipKeys.clear()
         clipKeys.addAll(snapshot.keys)
+        clipGroupNames.clear()
+        clipGroupNames.putAll(snapshot.groupNames)
         trimStarts.clear()
         trimStarts.putAll(snapshot.starts)
         trimEnds.clear()
