@@ -4812,8 +4812,11 @@ class MainActivity : Activity() {
             val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
             pendingUri = uri
             val output = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("Cannot open MediaStore output")
-            output.use { stream ->
+            val copiedBytes = output.use { stream ->
                 FileInputStream(source).use { input -> input.copyTo(stream) }
+            }
+            if (copiedBytes != source.length() || copiedBytes <= 0L) {
+                throw IllegalStateException("Export copy is incomplete")
             }
             val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
             if (contentResolver.update(uri, ready, null, null) <= 0) throw IllegalStateException("Cannot publish exported video")
