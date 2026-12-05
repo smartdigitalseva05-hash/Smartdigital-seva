@@ -1,0 +1,76 @@
+name: Smart Video Editor Signed Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smart-video-editor-release
+  cancel-in-progress: false
+
+jobs:
+  signed-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: video-editor-prototype
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Validate signing secrets and install private keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/smart-video-editor-release.jks"
+          test -s "$RUNNER_TEMP/smart-video-editor-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/smart-video-editor-release.jks" >> "$GITHUB_ENV"
+      - name: Run tests and assemble signed release APK
+        working-directory: video-editor
+        run: gradle --no-daemon --max-workers=2 testDebugUnitTest assembleRelease
+      - name: Create version manifest with APK SHA-256
+        id: release_meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="video-editor/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          SHA="$(sha256sum "$APK" | awk '{print $1}')"
+          VERSION_NAME="$(grep -o 'versionName = "[^"]*"' video-editor/app/build.gradle.kts | head -1 | cut -d '"' -f2)"
+          VERSION_CODE="$(grep -o 'versionCode = [0-9]*' video-editor/app/build.gradle.kts | head -1 | awk '{print $3}')"
+          test -n "$VERSION_NAME" && test -n "$VERSION_CODE" && test -n "$SHA"
+          mkdir -p release-assets
+          cp "$APK" release-assets/Smart-Video-Editor-Pro.apk
+          jq -n --argjson version_code "$VERSION_CODE" --arg version_name "$VERSION_NAME" --arg sha256 "$SHA" --arg apk_url "https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/latest/download/Smart-Video-Editor-Pro.apk" --arg changelog "Smart Video Editor Pro update with verified in-app APK updater." '{schema_version:1,version_code:$version_code,version_name:$version_name,sha256:$sha256,apk_url:$apk_url,changelog:$changelog}' > release-assets/update.json
+          echo "tag=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
+      - name: Publish signed APK and update manifest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: Smart Video Editor Pro ${{ steps.release_meta.outputs.tag }}
+          target_commitish: video-editor-prototype
+          generate_release_notes: true
+          files: |
+            release-assets/Smart-Video-Editor-Pro.apk
+            release-assets/update.json
