@@ -3359,11 +3359,18 @@ class MainActivity : Activity() {
                 DragEvent.ACTION_DROP -> {
                     val from = event.clipData.getItemAt(0).text?.toString()?.toIntOrNull()
                     if (from != null && from in videoClips.indices) {
-                        val target = (0 until clipList.childCount).firstNotNullOfOrNull { childIndex ->
-                            val child = clipList.getChildAt(childIndex)
-                            val clipIndex = child.tag as? Int
-                            if (clipIndex != null && event.x < child.left + child.width / 2f) clipIndex else null
-                        } ?: videoClips.lastIndex
+                        val clipViews = (0 until clipList.childCount)
+                            .map { clipList.getChildAt(it) }
+                            .filter { it.tag is Int }
+                        val lastClipView = clipViews.lastOrNull()
+                        val target = if (lastClipView != null && event.x >= lastClipView.right) {
+                            videoClips.size
+                        } else {
+                            clipViews.firstNotNullOfOrNull { child ->
+                                val clipIndex = child.tag as? Int
+                                if (clipIndex != null && event.x < child.left + child.width / 2f) clipIndex else null
+                            } ?: videoClips.lastIndex
+                        }
                         val draggedKey = clipKeys.getOrNull(from)
                         if (multiSelectEnabled && draggedKey != null && draggedKey in multiSelectedClipKeys) {
                             moveClipBlockTo(target)
@@ -3389,7 +3396,6 @@ class MainActivity : Activity() {
         }
         saveSelectedTrim()
         val selectedKey = clipKeys.getOrNull(selectedClipIndex)
-        val movingSet = movingIndexes.toSet()
         val movingItems = movingIndexes.map { videoClips[it] to clipKeys[it] }
         val insertionIndex = (targetIndex - movingIndexes.count { it < targetIndex }).coerceIn(0, videoClips.size - movingIndexes.size)
         pushHistory()
