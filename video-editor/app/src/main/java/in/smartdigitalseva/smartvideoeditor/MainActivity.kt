@@ -32,6 +32,7 @@ import android.text.style.ReplacementSpan
 import android.text.TextWatcher
 import android.text.Editable
 import android.os.Environment
+import android.os.StatFs
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -4272,7 +4273,7 @@ class MainActivity : Activity() {
         return runCatching { contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
     }
 
-    private fun exportProject() {
+    private fun exportProject(allowLowStorage: Boolean = false) {
         if (videoClips.isEmpty()) {
             toast("Add at least one video clip first.")
             return
@@ -4576,6 +4577,18 @@ class MainActivity : Activity() {
         val folder = getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: filesDir
         if (!folder.exists() && !folder.mkdirs()) {
             toast("Cannot create export folder.")
+            return
+        }
+        val availableBytes = runCatching { StatFs(folder.absolutePath).availableBytes }.getOrDefault(0L)
+        val lowStorageThreshold = 512L * 1024L * 1024L
+        if (!allowLowStorage && availableBytes < lowStorageThreshold) {
+            val availableLabel = android.text.format.Formatter.formatFileSize(this, availableBytes)
+            AlertDialog.Builder(this)
+                .setTitle("Low storage space")
+                .setMessage("Only $availableLabel is available for export. Video exports may need much more space depending on duration and quality. Free up storage for a safer export, or continue at your own risk.")
+                .setNegativeButton("Cancel export", null)
+                .setPositiveButton("Continue anyway") { _, _ -> exportProject(allowLowStorage = true) }
+                .show()
             return
         }
         val safeBaseName = outputNameInput.text.toString().trim()
