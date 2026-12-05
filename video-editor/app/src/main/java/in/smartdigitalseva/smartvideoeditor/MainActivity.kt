@@ -828,6 +828,8 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF9AA9BD.toInt())
         }
+        val originalVolumeSlider = createVolumeSlider(originalVolumeInput, originalVolumeTitle)
+        val musicVolumeSlider = createVolumeSlider(musicVolumeInput, musicVolumeTitle)
         frameRateButton = actionButton("Export frame rate: Source") {
             exportFrameRate = when (exportFrameRate) { 0 -> 30; 30 -> 60; else -> 0 }
             frameRateButton.text = if (exportFrameRate == 0) "Export frame rate: Source" else "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
@@ -1033,7 +1035,7 @@ class MainActivity : Activity() {
             visualHeader, imageOverlayRow, stickerVisibilityRow, imagePositionButton, imageSizeButton, overlayTitle, overlayInput, watermarkPositionButton, watermarkColorButton, watermarkSizeButton, filterButton, blurButton, resetVisualButton, overlayOpacityTitle, overlayOpacityInput, contrastTitle, contrastInput,
             brightnessTitle, brightnessInput, saturationTitle, saturationInput, hueTitle, hueInput, lightnessTitle, lightnessInput,
             captionsHeader, captionsRow, subtitleStyleRow, subtitleBackgroundRow, subtitleShadowRow, subtitleFontRow, subtitleOutlineRow, speedTitle, speedInput,
-            exportHeader, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, musicVolumeTitle, musicVolumeInput,
+            exportHeader, outputNameTitle, outputNameInput, originalVolumeTitle, originalVolumeInput, originalVolumeSlider, musicVolumeTitle, musicVolumeInput, musicVolumeSlider,
             resolutionButton, frameRateButton, exportPresetButton, resetExportSettingsButton, thumbnailButton, aspectRatioButton, rotationButton, cropButton, kenBurnsButton,
             muteOriginalButton, resetAudioMixButton, export, autoComplete, automationCenterButton, devotionalAnimationButton, cancelExportButton, shareExportButton, progress, status).forEach { root.addView(it) }
         muteOriginalButton.text = if (muteOriginalAudio) "Original audio: OFF" else "Original audio: ON"
@@ -1064,6 +1066,40 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+
+    private fun createVolumeSlider(input: EditText, title: TextView): android.widget.SeekBar {
+        val baseTitle = title.text.toString().substringBefore(" (")
+        val slider = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = ((input.text.toString().toFloatOrNull() ?: 1f).coerceIn(0f, 1f) * 100f).roundToInt()
+            contentDescription = "$baseTitle volume"
+        }
+        fun refreshTitle(value: Int) {
+            title.text = "$baseTitle • $value%"
+        }
+        refreshTitle(slider.progress)
+        slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                refreshTitle(progress)
+                if (fromUser) input.setText(String.format(Locale.US, "%.2f", progress / 100f))
+            }
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {
+                saveProject()
+            }
+        })
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val value = s?.toString()?.toFloatOrNull()?.coerceIn(0f, 1f) ?: return
+                val progress = (value * 100f).roundToInt()
+                if (slider.progress != progress) slider.progress = progress
+                refreshTitle(progress)
+            }
+            override fun afterTextChanged(s: Editable?) = Unit
+        })
+        return slider
+    }
 
     private fun openDevotionalStudioMenu() {
         val actions = arrayOf(
