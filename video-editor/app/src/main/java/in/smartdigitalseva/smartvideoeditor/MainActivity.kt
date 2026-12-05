@@ -317,6 +317,7 @@ class MainActivity : Activity() {
         player = ExoPlayer.Builder(this).build()
         playerView.player = player
         restoreProject()
+        AppUpdateManager.check(this)
     }
 
     // Live presentation settings are refreshed on resume and every 60 seconds while foregrounded.
@@ -342,6 +343,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshRemoteConfig()
+        AppUpdateManager.resumeInstallIfAllowed(this)
         handler.removeCallbacks(remoteConfigRefreshTask)
         handler.postDelayed(remoteConfigRefreshTask, 60_000L)
     }
