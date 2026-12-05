@@ -3500,18 +3500,6 @@ class MainActivity : Activity() {
         musicVolumeInput.setText(prefs.getString("music_volume", "0.8"))
         exportFrameRate = prefs.getInt("export_frame_rate", 0).takeIf { it in listOf(0, 30, 60) } ?: 0
         frameRateButton.text = if (exportFrameRate == 0) "Export frame rate: Source" else "Export frame rate: " + exportFrameRate + " FPS (source-limited)"
-        timedCaptions.clear()
-        runCatching {
-            val savedCaptions = org.json.JSONArray(prefs.getString("timed_captions", "[]") ?: "[]")
-            for (i in 0 until savedCaptions.length()) {
-                val item = savedCaptions.optJSONObject(i) ?: continue
-                val textValue = item.optString("text", "").trim()
-                val start = item.optLong("start_us", -1L)
-                val end = item.optLong("end_us", -1L)
-                val clipKey = item.optString("clip_key", clipKeys.firstOrNull().orEmpty())
-                if (clipKey in clipKeys && textValue.isNotBlank() && start >= 0L && end > start) timedCaptions.add(CaptionSegment(clipKey, textValue, start, end))
-            }
-        }
         exportHeight = prefs.getInt("export_height", 0).takeIf { it in listOf(0, 480, 720, 1080, 1440, 2160) } ?: 0
         resolutionButton.text = if (exportHeight == 0) "Export resolution: Original" else "Export resolution: " + exportHeight + "p"
         exportAspect = prefs.getInt("export_aspect", 0).takeIf { it in 0..3 } ?: 0
@@ -3610,6 +3598,18 @@ class MainActivity : Activity() {
                     trimEnds[legacyKey]?.let { trimEnds[key] = it }
                 }
                 clipKeys.add(key)
+            }
+        }
+        timedCaptions.clear()
+        runCatching {
+            val savedCaptions = org.json.JSONArray(prefs.getString("timed_captions", "[]") ?: "[]")
+            for (i in 0 until savedCaptions.length()) {
+                val item = savedCaptions.optJSONObject(i) ?: continue
+                val textValue = item.optString("text", "").trim()
+                val start = item.optLong("start_us", -1L)
+                val end = item.optLong("end_us", -1L)
+                val clipKey = item.optString("clip_key", clipKeys.firstOrNull().orEmpty())
+                if (clipKey in clipKeys && textValue.isNotBlank() && start >= 0L && end > start) timedCaptions.add(CaptionSegment(clipKey, textValue, start, end))
             }
         }
         refreshClipList()
