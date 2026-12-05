@@ -3324,7 +3324,7 @@ class MainActivity : Activity() {
                 }
             }
             button.isAllCaps = false
-            val batchSelected = clipKeys.getOrNull(index) in multiSelectedClipKeys
+            val batchSelected = clipKeys.getOrNull(index)?.let { it in multiSelectedClipKeys } == true
             button.setBackgroundColor(when {
                 batchSelected -> 0xFF286B58.toInt()
                 selected -> 0xFF245B80.toInt()
