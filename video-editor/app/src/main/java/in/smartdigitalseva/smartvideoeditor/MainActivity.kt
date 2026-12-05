@@ -3291,6 +3291,7 @@ class MainActivity : Activity() {
                 actionView.isEnabled = enabled
                 clipList.addView(actionView, LinearLayout.LayoutParams(dp(width), dp(48)).apply { rightMargin = dp(6) })
             }
+            addBatchAction("Select group", 120) { selectGroupsForCurrentSelection() }
             addBatchAction("Group", 90) { groupSelectedClips() }
             addBatchAction("Rename group", 130) { renameSelectedClipGroup() }
             addBatchAction("Ungroup", 105) { ungroupSelectedClips() }
@@ -3377,8 +3378,12 @@ class MainActivity : Activity() {
                             } ?: videoClips.lastIndex
                         }
                         val draggedKey = clipKeys.getOrNull(from)
-                        if (multiSelectEnabled && draggedKey != null && draggedKey in multiSelectedClipKeys) {
-                            moveClipBlockTo(target)
+                        if (multiSelectEnabled && draggedKey != null) {
+                            val groupName = clipGroupNames[draggedKey]
+                            if (groupName != null) {
+                                clipKeys.filter { clipGroupNames[it] == groupName }.forEach { multiSelectedClipKeys.add(it) }
+                            }
+                            if (draggedKey in multiSelectedClipKeys) moveClipBlockTo(target)
                         } else if (target != from) {
                             moveClip(from, target - from)
                         }
@@ -3417,6 +3422,17 @@ class MainActivity : Activity() {
         status.text = "${movingItems.size} selected clip(s) moved together. Their order is preserved."
     }
 
+    private fun selectGroupsForCurrentSelection() {
+        val selectedKeys = multiSelectedClipKeys.toList()
+        if (selectedKeys.isEmpty()) { toast("Select a clip in a group first."); return }
+        val names = selectedKeys.mapNotNull { clipGroupNames[it] }.toSet()
+        if (names.isEmpty()) { toast("The selected clips are not in a group."); return }
+        val expandedKeys = clipKeys.filter { clipGroupNames[it] in names }.toSet()
+        multiSelectedClipKeys.clear()
+        multiSelectedClipKeys.addAll(expandedKeys)
+        refreshClipList()
+        status.text = "${expandedKeys.size} clips across ${names.size} group(s) selected."
+    }
     private fun groupSelectedClips() {
         val keys = multiSelectedClipKeys.filter { it in clipKeys }.toSet()
         if (keys.isEmpty()) { toast("Select clips before grouping."); return }
@@ -3471,6 +3487,7 @@ class MainActivity : Activity() {
             clipAudioGains[sourceKey]?.let { clipAudioGains[newKey] = it }
             clipAudioFadeIns[sourceKey]?.let { clipAudioFadeIns[newKey] = it }
             clipAudioFadeOuts[sourceKey]?.let { clipAudioFadeOuts[newKey] = it }
+            clipGroupNames[sourceKey]?.let { clipGroupNames[newKey] = it }
             if (sourceKey in mutedClipKeys) mutedClipKeys.add(newKey)
             videoClips.add(insertAt, sourceUri)
             clipKeys.add(insertAt, newKey)
@@ -3537,6 +3554,9 @@ class MainActivity : Activity() {
             trimEnds.remove(key)
             clipAudioGains.remove(key)
             mutedClipKeys.remove(key)
+            clipAudioFadeIns.remove(key)
+            clipAudioFadeOuts.remove(key)
+            clipGroupNames.remove(key)
         }
         multiSelectedClipKeys.clear()
         multiSelectEnabled = false
