@@ -4815,8 +4815,21 @@ class MainActivity : Activity() {
             val copiedBytes = output.use { stream ->
                 FileInputStream(source).use { input -> input.copyTo(stream) }
             }
-            if (copiedBytes != source.length() || copiedBytes <= 0L) {
+            val expectedBytes = source.length()
+            if (copiedBytes != expectedBytes || copiedBytes <= 0L) {
                 throw IllegalStateException("Export copy is incomplete")
+            }
+            val storedBytes = contentResolver.query(
+                uri,
+                arrayOf(MediaStore.Video.Media.SIZE),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Video.Media.SIZE)) else -1L
+            } ?: -1L
+            if (storedBytes != expectedBytes) {
+                throw IllegalStateException("Published export size does not match source")
             }
             val ready = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
             if (contentResolver.update(uri, ready, null, null) <= 0) throw IllegalStateException("Cannot publish exported video")
