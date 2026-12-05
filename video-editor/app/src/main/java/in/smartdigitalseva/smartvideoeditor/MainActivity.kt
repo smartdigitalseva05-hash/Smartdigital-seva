@@ -1175,7 +1175,42 @@ class MainActivity : Activity() {
             }
         }
         scroll.setBackgroundColor(0xFF080D18.toInt())
+        // Landscape NLE workspace: preview/timeline on the left, editing controls on the right.
+        val leftWorkspace = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(5), dp(8))
+        }
+        val rightTools = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(5), dp(8), dp(8), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF0D1929.toInt())
+                setStroke(dp(1), 0xFF294766.toInt())
+                cornerRadius = dp(14).toFloat()
+            }
+        }
+        val leftWorkspaceViews = setOf<View>(
+            title, remoteSubtitleLabel, remoteUpdateLabel, editorStage, importVideos,
+            timelineHeader, zoomRow, timelineScroll, timelineLanesContainer,
+            selectionRow, historyRow, reorder, split, detectScenesButton, remove, clipToolsRow
+        )
+        val existingViews = (0 until root.childCount).map { root.getChildAt(it) }
+        root.removeAllViews()
+        root.orientation = LinearLayout.HORIZONTAL
+        existingViews.forEach { child ->
+            (if (child in leftWorkspaceViews) leftWorkspace else rightTools).addView(
+                child,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(6)
+                }
+            )
+        }
+        leftWorkspace.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.12f)
+        rightTools.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.88f)
+        root.addView(leftWorkspace)
+        root.addView(rightTools)
         scroll.addView(root)
+        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         setContentView(scroll)
     }
 
