@@ -194,6 +194,7 @@ class MainActivity : Activity() {
     @Volatile private var silenceScanCancelled = false
     @Volatile private var silenceScanRunning = false
     private lateinit var voiceoverButton: Button
+    private lateinit var audioTracksManageButton: Button
     private val extraAudioTracks = mutableListOf<Uri>()
     private val timedCaptions = mutableListOf<CaptionSegment>()
     private val extraAudioGains = mutableMapOf<String, Float>()
@@ -488,7 +489,8 @@ class MainActivity : Activity() {
         val audioTracksRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         voiceoverButton = actionButton("● Record voice-over") { toggleVoiceoverRecording() }
         audioTracksRow.addView(actionButton("＋ Add audio / SFX track") { openExtraAudioPicker() }, LinearLayout.LayoutParams(0, dp(72), 1f))
-        audioTracksRow.addView(actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }, LinearLayout.LayoutParams(0, dp(72), 1f))
+        audioTracksManageButton = actionButton("Manage audio tracks (${extraAudioTracks.size})") { manageExtraAudioTracks() }
+        audioTracksRow.addView(audioTracksManageButton, LinearLayout.LayoutParams(0, dp(72), 1f))
         audioTracksRow.addView(actionButton("Audio mix presets") { showAudioMixPresets() }, LinearLayout.LayoutParams(0, dp(72), 1f))
         val trimTitle = label("TRIM SELECTED CLIP (seconds)", 14f, 0xFFFFFFFF.toInt())
         val trimRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2185,6 +2187,7 @@ class MainActivity : Activity() {
         if (uri !in extraAudioTracks) {
             extraAudioTracks.add(uri)
             extraAudioGains[uri.toString()] = 1f
+            refreshAudioTrackCount()
         }
         saveProject()
         status.text = "Voice-over saved and added as an audio track. It starts at the beginning of the export."
@@ -2764,6 +2767,12 @@ class MainActivity : Activity() {
         startActivityForResult(intent, REQUEST_AUDIO_TRACKS)
     }
 
+    private fun refreshAudioTrackCount() {
+        if (::audioTracksManageButton.isInitialized) {
+            audioTracksManageButton.text = "Manage audio tracks (${extraAudioTracks.size})"
+        }
+    }
+
     private fun manageExtraAudioTracks() {
         if (extraAudioTracks.isEmpty()) { toast("No extra audio tracks added yet."); return }
         val labels = extraAudioTracks.mapIndexed { index, uri ->
@@ -2801,6 +2810,7 @@ class MainActivity : Activity() {
                             } else {
                                 extraAudioTracks.remove(uri)
                                 extraAudioGains.remove(uri.toString())
+                                refreshAudioTrackCount()
                                 saveProject()
                                 status.text = "Audio track removed. ${extraAudioTracks.size} extra track(s) remain."
                             }
@@ -2951,6 +2961,7 @@ class MainActivity : Activity() {
                     try { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                     catch (_: SecurityException) { }
                     if (uri !in extraAudioTracks) extraAudioTracks.add(uri)
+                refreshAudioTrackCount()
                 }
                 saveProject()
                 status.text = "${extraAudioTracks.size} extra audio / SFX track(s) saved. All tracks are mixed into MP4 export."
@@ -3393,6 +3404,7 @@ class MainActivity : Activity() {
         backgroundMusic = prefs.getString("music", null)?.let { Uri.parse(it) }
         extraAudioTracks.clear()
         prefs.getString("extra_audio_tracks", "").orEmpty().lineSequence().filter { it.isNotBlank() }.forEach { raw -> runCatching { extraAudioTracks.add(Uri.parse(raw)) } }
+        refreshAudioTrackCount()
         extraAudioGains.clear()
         runCatching {
             val savedGains = JSONObject(prefs.getString("extra_audio_gains", "{}") ?: "{}")
