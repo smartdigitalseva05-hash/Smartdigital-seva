@@ -4608,17 +4608,22 @@ class MainActivity : Activity() {
                     val file = outputFile
                     if (file != null && file.exists() && file.length() > 0L) {
                         val published = publishToMovies(file)
-                        if (published != null) {
-                            // MediaStore now owns the published copy; remove the private duplicate to save app storage.
-                            runCatching { file.delete() }
-                            outputFile = null
+                        val privateCopyRemoved = if (published != null) {
+                            // Keep the private path tracked if deletion fails so the user can recover the export.
+                            val removed = runCatching { !file.exists() || file.delete() }.getOrDefault(false)
+                            if (removed) outputFile = null
+                            removed
+                        } else {
+                            false
                         }
                         lastPublishedExport = published
                         getSharedPreferences("video_editor_project", MODE_PRIVATE).edit()
                             .putString("last_published_export", published?.toString()).apply()
                         shareExportButton.isEnabled = published != null
-                        status.text = if (published != null) {
+                        status.text = if (published != null && privateCopyRemoved) {
                             "Export complete • Saved in Movies/SmartVideoEditor."
+                        } else if (published != null) {
+                            "Export complete • Saved in Movies/SmartVideoEditor. A private duplicate remains in app storage."
                         } else {
                             "Export complete • Saved in app Movies folder."
                         }
@@ -4638,14 +4643,25 @@ class MainActivity : Activity() {
                     handler.removeCallbacks(progressTask)
                     transformer = null
                     cancelExportButton.isEnabled = false
+                    val temporaryOutputRemoved = deleteIncompleteExport()
                     if (exportCancelledByUser) {
-                        deleteIncompleteExport()
-                        status.text = "Export cancelled. Temporary output cleaned up."
+                        status.text = if (temporaryOutputRemoved) {
+                            "Export cancelled. Temporary output cleaned up."
+                        } else {
+                            "Export cancelled. Temporary file could not be removed; it remains in app storage."
+                        }
                         exportCancelledByUser = false
                     } else {
-                        deleteIncompleteExport()
-                        status.text = "Export failed: ${exportException.errorCodeName}"
-                        toast("Export failed. Temporary output cleaned up; check source formats and free storage.")
+                        status.text = if (temporaryOutputRemoved) {
+                            "Export failed: ${exportException.errorCodeName}"
+                        } else {
+                            "Export failed: ${exportException.errorCodeName}. Temporary file could not be removed and remains in app storage."
+                        }
+                        toast(if (temporaryOutputRemoved) {
+                            "Export failed. Temporary output cleaned up; check source formats and free storage."
+                        } else {
+                            "Export failed. Temporary file remains in app storage; check available storage."
+                        })
                     }
                 }
             })
@@ -4659,17 +4675,28 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             transformer = null
             cancelExportButton.isEnabled = false
-            deleteIncompleteExport()
-            status.text = "Could not start export: ${e.message ?: "unknown error"}"
+            val temporaryOutputRemoved = deleteIncompleteExport()
+            status.text = if (temporaryOutputRemoved) {
+                "Could not start export: ${e.message ?: "unknown error"}"
+            } else {
+                "Could not start export: ${e.message ?: "unknown error"}. Temporary file remains in app storage."
+            }
             toast("Could not start project export.")
         }
     }
 
-    private fun deleteIncompleteExport() {
-        outputFile?.let { file ->
-            if (file.exists()) runCatching { file.delete() }
+    private fun deleteIncompleteExport(): Boolean {
+        val file = outputFile ?: return true
+        if (!file.exists()) {
+            outputFile = null
+            return true
         }
-        outputFile = null
+        val removed = runCatching { file.delete() }.getOrDefault(false)
+        if (removed || !file.exists()) {
+            outputFile = null
+            return true
+        }
+        return false
     }
 
     private fun cancelExport() {
