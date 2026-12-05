@@ -3282,11 +3282,17 @@ class MainActivity : Activity() {
         clipList.addView(multiSelectButton, LinearLayout.LayoutParams(dp(132), dp(48)).apply { rightMargin = dp(6) })
         if (multiSelectEnabled) {
             val selectedCount = multiSelectedClipKeys.size
-            val deleteSelectedButton = actionButton("Delete selected ($selectedCount)") { deleteMultiSelectedClips() }
-            deleteSelectedButton.minWidth = 0
-            deleteSelectedButton.minimumWidth = 0
-            deleteSelectedButton.isEnabled = selectedCount > 0
-            clipList.addView(deleteSelectedButton, LinearLayout.LayoutParams(dp(160), dp(48)).apply { rightMargin = dp(6) })
+            fun addBatchAction(title: String, width: Int, enabled: Boolean = selectedCount > 0, action: () -> Unit) {
+                val actionView = actionButton(title, action)
+                actionView.minWidth = 0
+                actionView.minimumWidth = 0
+                actionView.isEnabled = enabled
+                clipList.addView(actionView, LinearLayout.LayoutParams(dp(width), dp(48)).apply { rightMargin = dp(6) })
+            }
+            addBatchAction("Duplicate ($selectedCount)", 150) { duplicateMultiSelectedClips() }
+            addBatchAction("← Move", 105) { moveMultiSelectedClips(-1) }
+            addBatchAction("Move →", 105) { moveMultiSelectedClips(1) }
+            addBatchAction("Delete ($selectedCount)", 140) { deleteMultiSelectedClips() }
         }
         if (::selectedClipInfoLabel.isInitialized) {
             val selectedUri = videoClips.getOrNull(selectedClipIndex)
@@ -3367,6 +3373,69 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun duplicateMultiSelectedClips() {
+        val indexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
+        if (indexes.isEmpty()) { toast("Select at least one clip first."); return }
+        saveSelectedTrim()
+        pushHistory()
+        var insertAt = (indexes.last() + 1).coerceAtMost(videoClips.size)
+        indexes.forEach { sourceIndex ->
+            val sourceUri = videoClips[sourceIndex]
+            val sourceKey = clipKeys[sourceIndex]
+            val newKey = UUID.randomUUID().toString()
+            trimStarts[sourceKey]?.let { trimStarts[newKey] = it }
+            trimEnds[sourceKey]?.let { trimEnds[newKey] = it }
+            clipAudioGains[sourceKey]?.let { clipAudioGains[newKey] = it }
+            clipAudioFadeIns[sourceKey]?.let { clipAudioFadeIns[newKey] = it }
+            clipAudioFadeOuts[sourceKey]?.let { clipAudioFadeOuts[newKey] = it }
+            if (sourceKey in mutedClipKeys) mutedClipKeys.add(newKey)
+            videoClips.add(insertAt, sourceUri)
+            clipKeys.add(insertAt, newKey)
+            insertAt++
+        }
+        multiSelectedClipKeys.clear()
+        multiSelectEnabled = false
+        selectedClipIndex = (insertAt - 1).coerceIn(0, videoClips.lastIndex)
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "${indexes.size} selected clip(s) duplicated with their trim and audio settings."
+    }
+
+    private fun moveMultiSelectedClips(direction: Int) {
+        if (direction != -1 && direction != 1) return
+        val selectedIndexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
+        if (selectedIndexes.isEmpty()) { toast("Select at least one clip first."); return }
+        val selectedKey = clipKeys.getOrNull(selectedClipIndex)
+        val selectedIndexSet = selectedIndexes.toSet()
+        val movable = if (direction < 0) selectedIndexes else selectedIndexes.asReversed()
+        val swaps = movable.filter { index ->
+            val neighbor = index + direction
+            neighbor in videoClips.indices && neighbor !in selectedIndexSet
+        }
+        if (swaps.isEmpty()) {
+            toast(if (direction < 0) "Selected clips are already at the beginning." else "Selected clips are already at the end.")
+            return
+        }
+        saveSelectedTrim()
+        pushHistory()
+        swaps.forEach { index ->
+            val target = index + direction
+            val uri = videoClips[index]
+            videoClips[index] = videoClips[target]
+            videoClips[target] = uri
+            val key = clipKeys[index]
+            clipKeys[index] = clipKeys[target]
+            clipKeys[target] = key
+        }
+        selectedClipIndex = selectedKey?.let { clipKeys.indexOf(it) }?.takeIf { it >= 0 } ?: selectedClipIndex
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+        status.text = "${selectedIndexes.size} selected clip(s) moved ${if (direction < 0) "left" else "right"}."
+    }
 
     private fun deleteMultiSelectedClips() {
         val indexes = videoClips.indices.filter { clipKeys.getOrNull(it) in multiSelectedClipKeys }
