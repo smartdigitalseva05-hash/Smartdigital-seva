@@ -2,6 +2,12 @@ name: Smart Video Editor Signed Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - video-editor-prototype
+    paths:
+      - "video-editor/**"
+      - ".github/workflows/video-editor-signed-release.yml"
 
 permissions:
   contents: write
@@ -45,24 +51,31 @@ jobs:
           done
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/smart-video-editor-release.jks"
           test -s "$RUNNER_TEMP/smart-video-editor-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/smart-video-editor-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/smart-video-editor-release.jks" >> "$GITHUB_ENV"
+      - name: Assign a unique, increasing Android version
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ANDROID_VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=1.${GITHUB_RUN_NUMBER}.0" >> "$GITHUB_ENV"
       - name: Run tests and assemble signed release APK
         working-directory: video-editor
         run: gradle --no-daemon --max-workers=2 testDebugUnitTest assembleRelease
-      - name: Create version manifest with APK SHA-256
+      - name: Verify signed APK and create update manifest
         id: release_meta
         shell: bash
         run: |
           set -euo pipefail
           APK="video-editor/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
           SHA="$(sha256sum "$APK" | awk '{print $1}')"
-          VERSION_NAME="$(grep -o 'versionName = "[^"]*"' video-editor/app/build.gradle.kts | head -1 | cut -d '"' -f2)"
-          VERSION_CODE="$(grep -o 'versionCode = [0-9]*' video-editor/app/build.gradle.kts | head -1 | awk '{print $3}')"
-          test -n "$VERSION_NAME" && test -n "$VERSION_CODE" && test -n "$SHA"
+          VERSION_NAME="$ANDROID_VERSION_NAME"
+          VERSION_CODE="$ANDROID_VERSION_CODE"
           mkdir -p release-assets
           cp "$APK" release-assets/Smart-Video-Editor-Pro.apk
-          jq -n --argjson version_code "$VERSION_CODE" --arg version_name "$VERSION_NAME" --arg sha256 "$SHA" --arg apk_url "https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/latest/download/Smart-Video-Editor-Pro.apk" --arg changelog "Smart Video Editor Pro update with verified in-app APK updater." '{schema_version:1,version_code:$version_code,version_name:$version_name,sha256:$sha256,apk_url:$apk_url,changelog:$changelog}' > release-assets/update.json
+          jq -n --argjson version_code "$VERSION_CODE" --arg version_name "$VERSION_NAME" --arg sha256 "$SHA" --arg apk_url "https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/latest/download/Smart-Video-Editor-Pro.apk" --arg changelog "Smart Video Editor Pro verified automatic update." '{schema_version:1,version_code:$version_code,version_name:$version_name,sha256:$sha256,apk_url:$apk_url,changelog:$changelog}' > release-assets/update.json
           echo "tag=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
       - name: Publish signed APK and update manifest
         uses: softprops/action-gh-release@v2
