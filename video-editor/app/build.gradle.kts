@@ -16,8 +16,8 @@ android {
         applicationId = "com.smartdigitalseva.smartvideoeditor"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = System.getenv("ANDROID_VERSION_CODE")?.toIntOrNull() ?: 2
+        versionName = System.getenv("ANDROID_VERSION_NAME") ?: "0.2.0"
     }
 
     if (!releaseKeystorePath.isNullOrBlank()) {
