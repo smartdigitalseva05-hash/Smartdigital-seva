@@ -97,7 +97,17 @@ import org.json.JSONObject
 @UnstableApi
 class MainActivity : Activity() {
     private var pendingProjectBackupJson: String? = null
-    private data class TimelineSnapshot(val clips: List<Uri>, val keys: List<String>, val starts: Map<String, Long>, val ends: Map<String, Long>)
+    private data class TimelineSnapshot(
+        val clips: List<Uri>,
+        val keys: List<String>,
+        val starts: Map<String, Long>,
+        val ends: Map<String, Long>,
+        val captions: List<CaptionSegment>,
+        val audioGains: Map<String, Float>,
+        val mutedKeys: Set<String>,
+        val fadeIns: Map<String, Long>,
+        val fadeOuts: Map<String, Long>
+    )
     private data class CaptionSegment(val clipKey: String, val text: String, val startUs: Long, val endUs: Long)
     private class CaptionShadowSpan(private val radius: Float, private val color: Int) : CharacterStyle() {
         override fun updateDrawState(textPaint: TextPaint) {
@@ -3620,50 +3630,56 @@ class MainActivity : Activity() {
         if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
     }
 
+    private fun captureTimelineSnapshot(): TimelineSnapshot = TimelineSnapshot(
+        videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap(),
+        timedCaptions.toList(), clipAudioGains.toMap(), mutedClipKeys.toSet(),
+        clipAudioFadeIns.toMap(), clipAudioFadeOuts.toMap()
+    )
+
+    private fun restoreTimelineSnapshot(snapshot: TimelineSnapshot) {
+        videoClips.clear()
+        videoClips.addAll(snapshot.clips)
+        clipKeys.clear()
+        clipKeys.addAll(snapshot.keys)
+        trimStarts.clear()
+        trimStarts.putAll(snapshot.starts)
+        trimEnds.clear()
+        trimEnds.putAll(snapshot.ends)
+        timedCaptions.clear()
+        timedCaptions.addAll(snapshot.captions)
+        clipAudioGains.clear()
+        clipAudioGains.putAll(snapshot.audioGains)
+        mutedClipKeys.clear()
+        mutedClipKeys.addAll(snapshot.mutedKeys)
+        clipAudioFadeIns.clear()
+        clipAudioFadeIns.putAll(snapshot.fadeIns)
+        clipAudioFadeOuts.clear()
+        clipAudioFadeOuts.putAll(snapshot.fadeOuts)
+        selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
+        loadSelectedTrim()
+        saveProject()
+        refreshClipList()
+        previewSelectedClip()
+    }
+
     private fun pushHistory() {
-        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
+        undoStack.addLast(captureTimelineSnapshot())
         while (undoStack.size > 30) undoStack.removeFirst()
         redoStack.clear()
     }
 
     private fun undoEdit() {
         if (undoStack.isEmpty()) { toast("Nothing to undo."); return }
-        redoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
-        val snapshot = undoStack.removeLast()
-        videoClips.clear()
-        videoClips.addAll(snapshot.clips)
-        clipKeys.clear()
-        clipKeys.addAll(snapshot.keys)
-        trimStarts.clear()
-        trimStarts.putAll(snapshot.starts)
-        trimEnds.clear()
-        trimEnds.putAll(snapshot.ends)
-        selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
-        loadSelectedTrim()
-        saveProject()
-        refreshClipList()
-        previewSelectedClip()
-        status.text = "Last timeline change undone."
+        redoStack.addLast(captureTimelineSnapshot())
+        restoreTimelineSnapshot(undoStack.removeLast())
+        status.text = "Last timeline change undone, including clip subtitles and audio settings."
     }
 
     private fun redoEdit() {
         if (redoStack.isEmpty()) { toast("Nothing to redo."); return }
-        undoStack.addLast(TimelineSnapshot(videoClips.toList(), clipKeys.toList(), trimStarts.toMap(), trimEnds.toMap()))
-        val snapshot = redoStack.removeLast()
-        videoClips.clear()
-        videoClips.addAll(snapshot.clips)
-        clipKeys.clear()
-        clipKeys.addAll(snapshot.keys)
-        trimStarts.clear()
-        trimStarts.putAll(snapshot.starts)
-        trimEnds.clear()
-        trimEnds.putAll(snapshot.ends)
-        selectedClipIndex = selectedClipIndex.coerceIn(0, (videoClips.size - 1).coerceAtLeast(0))
-        loadSelectedTrim()
-        saveProject()
-        refreshClipList()
-        previewSelectedClip()
-        status.text = "Timeline change restored."
+        undoStack.addLast(captureTimelineSnapshot())
+        restoreTimelineSnapshot(redoStack.removeLast())
+        status.text = "Timeline change restored, including clip subtitles and audio settings."
     }
     private fun reverseTimelineOrder() {
         if (videoClips.size < 2) {
@@ -4100,6 +4116,34 @@ class MainActivity : Activity() {
         trimEnds[key] = splitAtMs
         trimStarts[secondKey] = splitAtMs
         if (originalEndMs != null) trimEnds[secondKey] = originalEndMs
+
+        // Preserve per-clip sound settings on both halves of the split.
+        clipAudioGains[key]?.let { clipAudioGains[secondKey] = it }
+        if (key in mutedClipKeys) mutedClipKeys.add(secondKey)
+        clipAudioFadeIns[key]?.let { clipAudioFadeIns[secondKey] = it }
+        clipAudioFadeOuts[key]?.let { clipAudioFadeOuts[secondKey] = it }
+
+        // Subtitle timestamps are clip-local. Rebase the right side to the new clip.
+        val splitUs = playheadMs.coerceAtLeast(0L) * 1_000L
+        val splitCaptions = timedCaptions.filter { it.clipKey == key }
+        val rightCaptions = mutableListOf<CaptionSegment>()
+        splitCaptions.forEach { caption ->
+            when {
+                caption.endUs <= splitUs -> Unit
+                caption.startUs >= splitUs -> {
+                    timedCaptions.remove(caption)
+                    rightCaptions.add(caption.copy(clipKey = secondKey, startUs = caption.startUs - splitUs, endUs = caption.endUs - splitUs))
+                }
+                else -> {
+                    val position = timedCaptions.indexOf(caption)
+                    if (position >= 0) timedCaptions[position] = caption.copy(endUs = splitUs)
+                    rightCaptions.add(caption.copy(clipKey = secondKey, startUs = 0L, endUs = caption.endUs - splitUs))
+                }
+            }
+        }
+        timedCaptions.addAll(rightCaptions)
+        timedCaptions.sortBy { it.startUs }
+
         videoClips.add(index + 1, uri)
         clipKeys.add(index + 1, secondKey)
         selectedClipIndex = index + 1
