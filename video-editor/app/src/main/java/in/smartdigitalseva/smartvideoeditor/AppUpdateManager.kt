@@ -82,11 +82,12 @@ object AppUpdateManager {
         val changelog: String
     )
 
-    private fun currentVersionCode(activity: Activity): Long =
-        if (Build.VERSION.SDK_INT >= 28) activity.packageManager
-            .getPackageInfo(activity.packageName, 0).longVersionCode
-        else @Suppress("DEPRECATION") activity.packageManager
-            .getPackageInfo(activity.packageName, 0).versionCode.toLong()
+    @Suppress("DEPRECATION")
+    private fun currentVersionCode(activity: Activity): Long {
+        val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        return if (Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode
+        else packageInfo.versionCode.toLong()
+    }
 
     private fun showUpdateDialog(activity: Activity, info: UpdateInfo) {
         if (activity.isFinishing || activity.isDestroyed) return
@@ -110,7 +111,7 @@ object AppUpdateManager {
                 }
                 try {
                     if (connection.responseCode !in 200..299) error("Download server returned ${connection.responseCode}")
-                    val length = connection.contentLengthLong
+                    val length = connection.contentLength.toLong()
                     if (length > MAX_APK_BYTES) error("APK is larger than the allowed download size")
                     val target = File(activity.cacheDir, "update-ready.apk")
                     val digest = MessageDigest.getInstance("SHA-256")
@@ -137,7 +138,7 @@ object AppUpdateManager {
                         ?: run { target.delete(); error("Downloaded file is not a valid Android APK") }
                     val archiveVersion = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
                     if (archive.packageName != activity.packageName ||
-                        archiveVersion < info.versionCode) {
+                        archiveVersion != info.versionCode) {
                         target.delete()
                         error("This update does not match this app")
                     }
