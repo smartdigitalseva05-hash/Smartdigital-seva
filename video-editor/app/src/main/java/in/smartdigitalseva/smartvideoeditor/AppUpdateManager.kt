@@ -1,4 +1,4 @@
-package in.smartdigitalseva.smartvideoeditor
+package com.smartdigitalseva.smartvideoeditor
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -129,8 +129,9 @@ object AppUpdateManager {
                     }
                     val archive = activity.packageManager.getPackageArchiveInfo(target.absolutePath, 0)
                         ?: run { target.delete(); error("Downloaded file is not a valid Android APK") }
+                    val archiveVersion = if (Build.VERSION.SDK_INT >= 28) archive.longVersionCode else archive.versionCode.toLong()
                     if (archive.packageName != activity.packageName ||
-                        archive.longVersionCode < info.versionCode) {
+                        archiveVersion < info.versionCode) {
                         target.delete()
                         error("This update does not match this app")
                     }
