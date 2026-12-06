@@ -3589,7 +3589,8 @@ class MainActivity : Activity() {
     }
 
     private fun selectClip(delta: Int) {
-        if (videoClips.isEmpty()) return        saveSelectedTrim()
+        if (videoClips.isEmpty()) return
+        saveSelectedTrim()
         selectedClipIndex = (selectedClipIndex + delta).coerceIn(0, videoClips.lastIndex)
         loadSelectedTrim()
         saveProject()
