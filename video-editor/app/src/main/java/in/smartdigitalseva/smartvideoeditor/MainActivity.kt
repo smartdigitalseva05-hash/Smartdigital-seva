@@ -3169,7 +3169,9 @@ class MainActivity : Activity() {
                     if (hasPersistableReadGrant) {
                         try {
                             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        } catch (_: SecurityException) {
+                        } catch (_: Exception) {
+                            // Some providers allow temporary reads but reject persisted grants.
+                            // Keep this session's import usable and warn about reopening later.
                             persistPermissionWarning = true
                         }
                     } else {
@@ -3187,6 +3189,10 @@ class MainActivity : Activity() {
                 }
 
                 if (newUris.isNotEmpty()) {
+                    // Activate the newest imported clip instead of leaving preview on an older clip.
+                    saveSelectedTrim()
+                    selectedClipIndex = videoClips.lastIndex
+                    loadSelectedTrim()
                     saveProject()
                     refreshClipList()
                     previewSelectedClip()
@@ -4859,7 +4865,18 @@ class MainActivity : Activity() {
 
     private fun canReadMediaUri(uri: Uri): Boolean {
         if (uri.scheme == "file") return uri.path?.let { File(it).isFile && File(it).canRead() } == true
-        return runCatching { contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false }.getOrDefault(false)
+        // Document providers expose different read APIs; probe safely before rejecting a URI.
+        val descriptorReadable = runCatching {
+            contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+        }.getOrDefault(false)
+        if (descriptorReadable) return true
+        val assetReadable = runCatching {
+            contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
+        }.getOrDefault(false)
+        if (assetReadable) return true
+        return runCatching {
+            contentResolver.openInputStream(uri)?.use { it.read() >= -1 } ?: false
+        }.getOrDefault(false)
     }
 
     private fun exportProject(allowLowStorage: Boolean = false) {
