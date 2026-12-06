@@ -171,9 +171,15 @@ function dimensions(){
   const r = $("ratio").value;
   if(r === "original") return {w,h};
   const parts = r.split(":").map(Number);
-  let nw = w, nh = Math.round(w * parts[1] / parts[0]);
-  if(nh > h * 2){nh=h;nw=Math.round(h*parts[0]/parts[1]);}
-  return {w:nw,h:nh};
+  const ratio = parts[0] / parts[1];
+  if(!Number.isFinite(ratio) || ratio <= 0) return {w,h};
+
+  // Exact output ratio, bounded by source dimensions. The source frame is
+  // contained inside this canvas; it is never stretched or cropped.
+  if(w / h > ratio){
+    return {w:Math.max(2,Math.round(h * ratio)),h};
+  }
+  return {w,h:Math.max(2,Math.round(w / ratio))};
 }
 function draw(){
   if(!ready() || !video.videoWidth) return;
@@ -184,9 +190,15 @@ function draw(){
   if(canvas.width !== cw || canvas.height !== ch){canvas.width=cw;canvas.height=ch;}
   ctx.save();
   ctx.clearRect(0,0,cw,ch);
+  // Opaque black letterboxing keeps preview and exported frames consistent.
+  ctx.fillStyle="#000";
+  ctx.fillRect(0,0,cw,ch);
   ctx.translate(cw/2,ch/2);
   ctx.rotate(angle*Math.PI/180);
-  const targetW = swap ? h : w, targetH = swap ? w : h;
+  // Draw in the unrotated source coordinate space. The canvas dimensions
+  // are swapped above for 90°/270° rotation; using cw/ch here would shrink
+  // the rotated frame.
+  const targetW = w, targetH = h;
   const scale = Math.min(targetW/video.videoWidth,targetH/video.videoHeight);
   const dw = video.videoWidth*scale, dh=video.videoHeight*scale;
   ctx.filter = `brightness(${$("brightness").value}%) contrast(${$("contrast").value}%) saturate(${$("saturation").value}%) grayscale(${$("gray").value}%)`;
