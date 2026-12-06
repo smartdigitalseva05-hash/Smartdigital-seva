@@ -53,6 +53,7 @@ import android.widget.Toast
 import androidx.media3.common.MediaItem
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.audio.GainProcessor
 import androidx.media3.common.audio.DefaultGainProvider
@@ -320,6 +321,17 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         buildInterface()
         player = ExoPlayer.Builder(this).build()
+        player?.addListener(object : androidx.media3.common.Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                val detail = error.errorCodeName
+                status.text = "Preview failed ($detail). Re-select the video or try another MP4 file."
+                Toast.makeText(
+                    this@MainActivity,
+                    "Video preview failed: $detail",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        })
         playerView.player = player
         restoreProject()
         AppUpdateManager.check(this)
