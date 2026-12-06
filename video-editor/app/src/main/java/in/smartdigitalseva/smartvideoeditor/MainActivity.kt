@@ -3214,7 +3214,10 @@ class MainActivity : Activity() {
                         loadSelectedTrim()
                         saveProject()
                         refreshClipList()
-                        previewSelectedClip()
+                        // Import must not initialize a hardware decoder automatically. The user can
+                        // open preview by tapping the imported clip after the timeline is stable.
+                        player?.stop()
+                        player?.clearMediaItems()
                     } else {
                         refreshClipList()
                     }
