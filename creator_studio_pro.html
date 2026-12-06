@@ -241,18 +241,21 @@ function startLoop(){cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function updateTrim(){
   if(!ready()) return;
   const duration=video.duration||0;
-  let start=Math.max(0,Math.min(duration,Number($("trimStart").value)||0));
+  const minGap=Math.min(0.05,duration);
+  let start=Math.max(0,Math.min(duration-minGap,Number($("trimStart").value)||0));
   let end=Number($("trimEnd").value);
   if(!Number.isFinite(end)||end<=0)end=duration;
-  end=Math.max(start,Math.min(duration,end));
+  end=Math.max(start+minGap,Math.min(duration,end));
   $("trimStart").value=start.toFixed(2);
   $("trimEnd").value=end.toFixed(2);
-  $("trimEnd").value=b.toFixed(2);
 }
 $("file").addEventListener("change",()=>{
   const file=$("file").files[0]; if(!file)return;
   if(!file.type.startsWith("video/")){status("Please choose a valid video file.");return;}
+  video.pause();
   if(fileURL)URL.revokeObjectURL(fileURL);
+  if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null;}
+  $("download").hidden=true;
   fileURL=URL.createObjectURL(file);
   video.src=fileURL;video.load();
   status("Loading video: "+file.name);
@@ -327,11 +330,17 @@ $("export").onclick=async()=>{
   const originalTime=video.currentTime,wasMuted=video.muted,originalRate=video.playbackRate;
   let stream=null,audioStream=null,combined=null;
   try{
-    video.pause();video.currentTime=a;
+    video.pause();
     await new Promise((resolve,reject)=>{
       if(Math.abs(video.currentTime-a)<.04&&video.readyState>=2){resolve();return;}
-      const timer=setTimeout(()=>reject(new Error("Video seek timed out.")),10000);
-      video.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});
+      let timer;
+      const onSeeked=()=>{clearTimeout(timer);resolve();};
+      timer=setTimeout(()=>{
+        video.removeEventListener("seeked",onSeeked);
+        reject(new Error("Video seek timed out."));
+      },10000);
+      video.addEventListener("seeked",onSeeked,{once:true});
+      video.currentTime=a;
     });
     draw();
     const targetHeight=Number($("quality").value);
@@ -381,7 +390,6 @@ $("export").onclick=async()=>{
     };
     video.playbackRate=Number($("speed").value);
     video.muted=false;
-    video.currentTime=a;
     await video.play();
     recorder.start(250);
     status("Exporting... Keep this page open.");
