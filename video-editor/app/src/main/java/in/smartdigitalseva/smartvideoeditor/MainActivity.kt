@@ -4862,18 +4862,40 @@ class MainActivity : Activity() {
         toast("Split into ${validCuts.size + 1} clips. One Undo restores the original.")
     }
 
-    private fun getAudioDurationUs(uri: Uri): Long = runCatching {
-        val retriever = android.media.MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(this, uri)
-            val durationMs = retriever.extractMetadata(
-                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
-            )?.toLongOrNull() ?: 0L
-            durationMs.coerceAtLeast(0L) * 1_000L
-        } finally {
-            retriever.release()
-        }
-    }.getOrDefault(0L)
+    private fun getAudioDurationUs(uri: Uri): Long {
+        val metadataDurationUs = runCatching {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(this, uri)
+                val durationMs = retriever.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_DURATION
+                )?.toLongOrNull() ?: 0L
+                durationMs.coerceAtLeast(0L) * 1_000L
+            } finally {
+                retriever.release()
+            }
+        }.getOrDefault(0L)
+        if (metadataDurationUs > 0L) return metadataDurationUs
+
+        // Some document providers fail MediaMetadataRetriever but still expose
+        // track metadata through MediaExtractor. Use the longest track duration.
+        return runCatching {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(this, uri, null)
+                (0 until extractor.trackCount).mapNotNull { trackIndex ->
+                    val format = extractor.getTrackFormat(trackIndex)
+                    if (format.containsKey(MediaFormat.KEY_DURATION)) {
+                        format.getLong(MediaFormat.KEY_DURATION).takeIf { it > 0L }
+                    } else {
+                        null
+                    }
+                }.maxOrNull() ?: 0L
+            } finally {
+                extractor.release()
+            }
+        }.getOrDefault(0L)
+    }
 
     private fun canReadMediaUri(uri: Uri): Boolean {
         if (uri.scheme == "file") return uri.path?.let { File(it).isFile && File(it).canRead() } == true
