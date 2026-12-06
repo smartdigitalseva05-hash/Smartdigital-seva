@@ -3153,25 +3153,58 @@ class MainActivity : Activity() {
                 saveRecognizedCaption(data)
             }
             REQUEST_VIDEOS -> {
-                val added = mutableListOf<Uri>()
+                val selectedUris = mutableListOf<Uri>()
                 val clipData = data.clipData
                 if (clipData != null) {
-                    for (i in 0 until clipData.itemCount) added.add(clipData.getItemAt(i).uri)
-                } else data.data?.let { added.add(it) }
-                if (added.isNotEmpty()) pushHistory()
-                added.forEach { uri ->
-                    try {
-                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    } catch (_: SecurityException) { }
-                    if (!videoClips.contains(uri)) {
-                        videoClips.add(uri)
-                        clipKeys.add(UUID.randomUUID().toString())
+                    for (i in 0 until clipData.itemCount) selectedUris.add(clipData.getItemAt(i).uri)
+                } else data.data?.let { selectedUris.add(it) }
+
+                val readableUris = mutableListOf<Uri>()
+                var skippedUnreadable = 0
+                var persistPermissionWarning = false
+                selectedUris.distinct().forEach { uri ->
+                    val hasPersistableReadGrant =
+                        (data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 &&
+                        (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
+                    if (hasPersistableReadGrant) {
+                        try {
+                            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        } catch (_: SecurityException) {
+                            persistPermissionWarning = true
+                        }
+                    } else {
+                        persistPermissionWarning = true
                     }
+
+                    if (canReadMediaUri(uri)) readableUris.add(uri) else skippedUnreadable++
                 }
-                saveProject()
-                refreshClipList()
-                previewSelectedClip()
-                status.text = "${added.size} clip(s) added. Total timeline clips: ${videoClips.size}."
+
+                val newUris = readableUris.filterNot { it in videoClips }
+                if (newUris.isNotEmpty()) pushHistory()
+                newUris.forEach { uri ->
+                    videoClips.add(uri)
+                    clipKeys.add(UUID.randomUUID().toString())
+                }
+
+                if (newUris.isNotEmpty()) {
+                    saveProject()
+                    refreshClipList()
+                    previewSelectedClip()
+                } else if (skippedUnreadable > 0) {
+                    refreshClipList()
+                }
+
+                val warning = buildList {
+                    if (skippedUnreadable > 0) add("$skippedUnreadable unreadable")
+                    if (persistPermissionWarning && newUris.isNotEmpty()) add("reopen may be needed if access expires")
+                }.joinToString("; ")
+                status.text = if (newUris.isEmpty()) {
+                    if (skippedUnreadable > 0) "No readable videos were added. Re-select the files and allow access."
+                    else "No new videos selected. Total timeline clips: ${videoClips.size}."
+                } else {
+                    "${newUris.size} clip(s) added. Total timeline clips: ${videoClips.size}." +
+                        if (warning.isNotEmpty()) " Warning: $warning." else ""
+                }
             }
             REQUEST_IMAGE -> {
                 val selectedImages = mutableListOf<Uri>()
