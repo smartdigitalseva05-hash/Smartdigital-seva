@@ -18,7 +18,7 @@ button,.filebtn{background:#304fbb;color:white;border:0;border-radius:7px;paddin
 button:disabled{opacity:.45;cursor:not-allowed}
 button.secondary{background:#293244}
 button.danger{background:#9d3345}
-input,select{background:#0c111b;color:white;border:1px solid #3a455b;border-radius:6px;padding:10px;max-width:100%;width:100%}
+input,select,textarea{background:#0c111b;color:white;border:1px solid #3a455b;border-radius:6px;padding:10px;max-width:100%;width:100%}
 input[type=range]{padding:0;accent-color:#7c9cff}
 input[type=file]{display:none}
 label{font-size:12px;color:#bac5d9;display:block;margin:12px 0 6px}
@@ -123,7 +123,7 @@ small,.muted{color:#a7b3c9;font-size:12px}
 <section class="panel">
 <h2>5. Text Overlay</h2>
 <label>Overlay Text</label>
-<input id="overlay" type="text" maxlength="150" placeholder="Enter title or caption">
+<textarea id="overlay" maxlength="150" rows="3" placeholder="Enter title or caption"></textarea>
 <div class="grid">
 <div><label>Font Size</label><input id="fontSize" type="number" min="12" max="120" value="36"></div>
 <div><label>Text Color</label><input id="textColor" type="color" value="#ffffff"></div>
@@ -279,7 +279,7 @@ $("pause").onclick=()=>video.pause();
 $("start").onclick=()=>{video.pause();video.currentTime=trimValues().a;draw();};
 $("seek").oninput=()=>{if(ready()){const {a,b}=trimValues();video.currentTime=Math.max(a,Math.min(b,video.duration*Number($("seek").value)/100));draw();}};
 $("trimStart").onchange=()=>{updateTrim();if(ready()&&video.currentTime<trimValues().a)video.currentTime=trimValues().a;draw();};
-$("trimEnd").onchange=()=>{updateTrim();draw();};
+$("trimEnd").onchange=()=>{updateTrim();if(ready()&&video.currentTime>trimValues().b)video.currentTime=trimValues().b;draw();};
 ["brightness","contrast","saturation","gray","rotate","ratio","fitMode","overlay","fontSize","textColor","textY","textBg"].forEach(id=>{
   $(id).addEventListener("input",draw);$(id).addEventListener("change",draw);
 });
@@ -391,6 +391,7 @@ $("export").onclick=async()=>{
     video.playbackRate=Number($("speed").value);
     video.muted=false;
     await video.play();
+    if(cancelled)throw new Error("Export cancelled.");
     recorder.start(250);
     status("Exporting... Keep this page open.");
     const monitor=()=>{
