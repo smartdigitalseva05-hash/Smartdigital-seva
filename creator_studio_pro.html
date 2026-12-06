@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Creator Studio Pro - Offline Video Editor</title>
+<title>Smart Video Editor Pro - Offline Video Editor</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0e14;color:#f4f6fc;font-family:Arial,sans-serif}
@@ -18,7 +18,7 @@ button,.filebtn{background:#304fbb;color:white;border:0;border-radius:7px;paddin
 button:disabled{opacity:.45;cursor:not-allowed}
 button.secondary{background:#293244}
 button.danger{background:#9d3345}
-input,select{background:#0c111b;color:white;border:1px solid #3a455b;border-radius:6px;padding:10px;max-width:100%;width:100%}
+input,select,textarea{background:#0c111b;color:white;border:1px solid #3a455b;border-radius:6px;padding:10px;max-width:100%;width:100%}
 input[type=range]{padding:0;accent-color:#7c9cff}
 input[type=file]{display:none}
 label{font-size:12px;color:#bac5d9;display:block;margin:12px 0 6px}
@@ -36,7 +36,7 @@ small,.muted{color:#a7b3c9;font-size:12px}
 </head>
 <body>
 <header>
-<h1>🎬 Creator Studio Pro</h1>
+<h1>🎬 Smart Video Editor Pro</h1>
 <p>Offline Video Editor · Local Processing · No Account Required</p>
 </header>
 <main>
@@ -90,7 +90,7 @@ small,.muted{color:#a7b3c9;font-size:12px}
 <button id="export" disabled style="width:100%;margin-top:12px">⬇ Export Edited Video</button>
 <button id="cancel" class="danger" hidden style="width:100%;margin-top:8px">Cancel Export</button>
 <p class="muted">Exports WebM where supported. Keep this page open while exporting.</p>
-<a id="download" hidden style="display:block;margin-top:12px;color:#91b4ff" download="creator-studio-pro.webm">Download exported video</a>
+<a id="download" hidden style="display:block;margin-top:12px;color:#91b4ff" download="smart-video-editor-pro.webm">Download exported video</a>
 </section>
 </div>
 
@@ -113,6 +113,8 @@ small,.muted{color:#a7b3c9;font-size:12px}
 <option value="1:1">1:1 - Square</option>
 <option value="4:3">4:3</option>
 </select>
+<label>Frame Mode</label>
+<select id="fitMode"><option value="fit">Fit - Show full video</option><option value="fill">Fill - Crop to frame</option></select>
 <label>Rotate Video</label>
 <select id="rotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
 <button id="reset" class="secondary" style="margin-top:14px;width:100%">Reset Adjustments</button>
@@ -121,7 +123,7 @@ small,.muted{color:#a7b3c9;font-size:12px}
 <section class="panel">
 <h2>5. Text Overlay</h2>
 <label>Overlay Text</label>
-<input id="overlay" type="text" maxlength="150" placeholder="Enter title or caption">
+<textarea id="overlay" maxlength="150" rows="3" placeholder="Enter title or caption"></textarea>
 <div class="grid">
 <div><label>Font Size</label><input id="fontSize" type="number" min="12" max="120" value="36"></div>
 <div><label>Text Color</label><input id="textColor" type="color" value="#ffffff"></div>
@@ -171,9 +173,15 @@ function dimensions(){
   const r = $("ratio").value;
   if(r === "original") return {w,h};
   const parts = r.split(":").map(Number);
-  let nw = w, nh = Math.round(w * parts[1] / parts[0]);
-  if(nh > h * 2){nh=h;nw=Math.round(h*parts[0]/parts[1]);}
-  return {w:nw,h:nh};
+  const ratio = parts[0] / parts[1];
+  if(!Number.isFinite(ratio) || ratio <= 0) return {w,h};
+
+  // Exact output ratio, bounded by source dimensions. The source frame is
+  // contained inside this canvas; it is never stretched or cropped.
+  if(w / h > ratio){
+    return {w:Math.max(2,Math.round(h * ratio)),h};
+  }
+  return {w,h:Math.max(2,Math.round(w / ratio))};
 }
 function draw(){
   if(!ready() || !video.videoWidth) return;
@@ -184,14 +192,24 @@ function draw(){
   if(canvas.width !== cw || canvas.height !== ch){canvas.width=cw;canvas.height=ch;}
   ctx.save();
   ctx.clearRect(0,0,cw,ch);
+  // Opaque black letterboxing keeps preview and exported frames consistent.
+  ctx.fillStyle="#000";
+  ctx.fillRect(0,0,cw,ch);
   ctx.translate(cw/2,ch/2);
   ctx.rotate(angle*Math.PI/180);
-  const targetW = swap ? h : w, targetH = swap ? w : h;
-  const scale = Math.min(targetW/video.videoWidth,targetH/video.videoHeight);
+  // Draw in the unrotated source coordinate space. The canvas dimensions
+  // are swapped above for 90°/270° rotation; using cw/ch here would shrink
+  // the rotated frame.
+  const targetW = w, targetH = h;
+  const scale = $("fitMode").value === "fill"
+    ? Math.max(targetW/video.videoWidth,targetH/video.videoHeight)
+    : Math.min(targetW/video.videoWidth,targetH/video.videoHeight);
   const dw = video.videoWidth*scale, dh=video.videoHeight*scale;
   ctx.filter = `brightness(${$("brightness").value}%) contrast(${$("contrast").value}%) saturate(${$("saturation").value}%) grayscale(${$("gray").value}%)`;
   ctx.drawImage(video,-dw/2,-dh/2,dw,dh);
   ctx.filter="none";
+  ctx.restore();
+  // Draw captions in final canvas coordinates so they remain upright after rotation.
   const text=$("overlay").value;
   if(text.trim()){
     const size=Math.max(12,Math.min(120,Number($("fontSize").value)||36));
@@ -207,7 +225,6 @@ function draw(){
     ctx.fillStyle=$("textColor").value;
     lines.forEach((line,i)=>ctx.fillText(line,cw/2,y+(i-(lines.length-1)/2)*lineH,cw*.92));
   }
-  ctx.restore();
 }
 function loop(now){
   if(!ready()) return;
@@ -223,14 +240,22 @@ function loop(now){
 function startLoop(){cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);}
 function updateTrim(){
   if(!ready()) return;
-  const {a,b}=trimValues();
-  $("trimStart").value=a.toFixed(2);
-  $("trimEnd").value=b.toFixed(2);
+  const duration=video.duration||0;
+  const minGap=Math.min(0.05,duration);
+  let start=Math.max(0,Math.min(duration-minGap,Number($("trimStart").value)||0));
+  let end=Number($("trimEnd").value);
+  if(!Number.isFinite(end)||end<=0)end=duration;
+  end=Math.max(start+minGap,Math.min(duration,end));
+  $("trimStart").value=start.toFixed(2);
+  $("trimEnd").value=end.toFixed(2);
 }
 $("file").addEventListener("change",()=>{
   const file=$("file").files[0]; if(!file)return;
   if(!file.type.startsWith("video/")){status("Please choose a valid video file.");return;}
+  video.pause();
   if(fileURL)URL.revokeObjectURL(fileURL);
+  if(outputURL){URL.revokeObjectURL(outputURL);outputURL=null;}
+  $("download").hidden=true;
   fileURL=URL.createObjectURL(file);
   video.src=fileURL;video.load();
   status("Loading video: "+file.name);
@@ -252,10 +277,10 @@ $("play").onclick=async()=>{
 };
 $("pause").onclick=()=>video.pause();
 $("start").onclick=()=>{video.pause();video.currentTime=trimValues().a;draw();};
-$("seek").oninput=()=>{if(ready()){video.currentTime=video.duration*Number($("seek").value)/100;draw();}};
+$("seek").oninput=()=>{if(ready()){const {a,b}=trimValues();video.currentTime=Math.max(a,Math.min(b,video.duration*Number($("seek").value)/100));draw();}};
 $("trimStart").onchange=()=>{updateTrim();if(ready()&&video.currentTime<trimValues().a)video.currentTime=trimValues().a;draw();};
-$("trimEnd").onchange=()=>{updateTrim();draw();};
-["brightness","contrast","saturation","gray","rotate","ratio","overlay","fontSize","textColor","textY","textBg"].forEach(id=>{
+$("trimEnd").onchange=()=>{updateTrim();if(ready()&&video.currentTime>trimValues().b)video.currentTime=trimValues().b;draw();};
+["brightness","contrast","saturation","gray","rotate","ratio","fitMode","overlay","fontSize","textColor","textY","textBg"].forEach(id=>{
   $(id).addEventListener("input",draw);$(id).addEventListener("change",draw);
 });
 $("speed").onchange=()=>video.playbackRate=Number($("speed").value);
@@ -263,7 +288,7 @@ $("volume").oninput=()=>video.volume=Number($("volume").value)/100;
 $("mute").onclick=()=>{video.muted=!video.muted;$("mute").textContent=video.muted?"Unmute Audio":"Mute Audio";};
 $("reset").onclick=()=>{
   $("brightness").value=100;$("contrast").value=100;$("saturation").value=100;$("gray").value=0;
-  $("rotate").value=0;$("ratio").value="original";$("overlay").value="";
+  $("rotate").value=0;$("ratio").value="original";$("fitMode").value="fit";$("overlay").value="";
   $("fontSize").value=36;$("textColor").value="#ffffff";$("textY").value=85;$("textBg").value="yes";
   $("speed").value=1;video.playbackRate=1;draw();
 };
@@ -272,7 +297,7 @@ $("snapshot").onclick=()=>{
   draw();canvas.toBlob(blob=>{
     if(!blob){status("Could not capture frame.");return;}
     const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download="creator-studio-frame.png";a.click();
+    a.href=url;a.download="smart-video-editor-frame.png";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
     status("Frame image saved.");
   },"image/png");
@@ -305,11 +330,17 @@ $("export").onclick=async()=>{
   const originalTime=video.currentTime,wasMuted=video.muted,originalRate=video.playbackRate;
   let stream=null,audioStream=null,combined=null;
   try{
-    video.pause();video.currentTime=a;
+    video.pause();
     await new Promise((resolve,reject)=>{
       if(Math.abs(video.currentTime-a)<.04&&video.readyState>=2){resolve();return;}
-      const timer=setTimeout(()=>reject(new Error("Video seek timed out.")),10000);
-      video.addEventListener("seeked",()=>{clearTimeout(timer);resolve();},{once:true});
+      let timer;
+      const onSeeked=()=>{clearTimeout(timer);resolve();};
+      timer=setTimeout(()=>{
+        video.removeEventListener("seeked",onSeeked);
+        reject(new Error("Video seek timed out."));
+      },10000);
+      video.addEventListener("seeked",onSeeked,{once:true});
+      video.currentTime=a;
     });
     draw();
     const targetHeight=Number($("quality").value);
@@ -346,7 +377,7 @@ $("export").onclick=async()=>{
         if(outputURL)URL.revokeObjectURL(outputURL);
         outputURL=URL.createObjectURL(blob);
         $("download").href=outputURL;
-        $("download").download="creator-studio-pro.webm";
+        $("download").download="smart-video-editor-pro.webm";
         $("download").hidden=false;
         status("Export complete · "+(blob.size/1048576).toFixed(2)+" MB · Use the download link below.");
       }else status(cancelled?"Export cancelled.":"No output was produced.");
@@ -359,8 +390,8 @@ $("export").onclick=async()=>{
     };
     video.playbackRate=Number($("speed").value);
     video.muted=false;
-    video.currentTime=a;
     await video.play();
+    if(cancelled)throw new Error("Export cancelled.");
     recorder.start(250);
     status("Exporting... Keep this page open.");
     const monitor=()=>{
