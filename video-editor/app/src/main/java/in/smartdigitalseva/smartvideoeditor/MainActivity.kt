@@ -3165,74 +3165,81 @@ class MainActivity : Activity() {
                 saveRecognizedCaption(data)
             }
             REQUEST_VIDEOS -> {
-                // Merge both result locations: providers may populate data and ClipData.
-                val selectedUris = linkedSetOf<Uri>()
-                data.clipData?.let { clips ->
-                    for (index in 0 until clips.itemCount) {
-                        clips.getItemAt(index).uri?.let { selectedUris.add(it) }
+                // Keep picker/import failures visible instead of letting a provider exception
+                // terminate the editor Activity.
+                try {
+                    val selectedUris = linkedSetOf<Uri>()
+                    data.clipData?.let { clips ->
+                        for (index in 0 until clips.itemCount) {
+                            clips.getItemAt(index).uri?.let { selectedUris.add(it) }
+                        }
                     }
-                }
-                data.data?.let { selectedUris.add(it) }
+                    data.data?.let { selectedUris.add(it) }
 
-                var skippedUnreadable = 0
-                var persistPermissionWarning = false
-                val readableUris = selectedUris.filter { uri ->
-                    val hasPersistableReadGrant =
-                        (data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 &&
-                        (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
-                    if (hasPersistableReadGrant) {
-                        try {
-                            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        } catch (_: Exception) {
-                            // Temporary access may still be valid for this editing session.
+                    var skippedUnreadable = 0
+                    var persistPermissionWarning = false
+                    val readableUris = selectedUris.filter { uri ->
+                        val hasPersistableReadGrant =
+                            (data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 &&
+                            (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
+                        if (hasPersistableReadGrant) {
+                            try {
+                                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            } catch (_: Exception) {
+                                persistPermissionWarning = true
+                            }
+                        } else {
                             persistPermissionWarning = true
                         }
+                        val readable = canReadMediaUri(uri)
+                        if (!readable) skippedUnreadable++
+                        readable
+                    }
+
+                    while (clipKeys.size > videoClips.size) clipKeys.removeAt(clipKeys.lastIndex)
+                    while (clipKeys.size < videoClips.size) clipKeys.add(UUID.randomUUID().toString())
+
+                    val newUris = readableUris.filterNot { it in videoClips }
+                    var previousTrimWasInvalid = false
+                    if (newUris.isNotEmpty()) {
+                        // A malformed unsaved trim field must not prevent adding another video.
+                        // saveSelectedTrim leaves the last valid stored trim untouched on failure.
+                        previousTrimWasInvalid = !saveSelectedTrim()
+                        pushHistory()
+                        newUris.forEach { uri ->
+                            videoClips.add(uri)
+                            clipKeys.add(UUID.randomUUID().toString())
+                        }
+                        selectedClipIndex = videoClips.lastIndex
+                        loadSelectedTrim()
+                        saveProject()
+                        refreshClipList()
+                        previewSelectedClip()
                     } else {
-                        persistPermissionWarning = true
+                        refreshClipList()
                     }
-                    val readable = canReadMediaUri(uri)
-                    if (!readable) skippedUnreadable++
-                    readable
-                }
 
-                // Repair legacy draft list alignment before appending new timeline entries.
-                while (clipKeys.size > videoClips.size) clipKeys.removeAt(clipKeys.lastIndex)
-                while (clipKeys.size < videoClips.size) clipKeys.add(UUID.randomUUID().toString())
-
-                val newUris = readableUris.filterNot { it in videoClips }
-                if (newUris.isNotEmpty()) {
-                    // Preserve the old clip trim before changing either timeline list.
-                    if (!saveSelectedTrim()) {
-                        status.text = "Import paused: fix the selected clip trim values first."
-                        return
+                    val warning = buildList {
+                        if (skippedUnreadable > 0) add("$skippedUnreadable unreadable")
+                        if (persistPermissionWarning && newUris.isNotEmpty()) add("reopen may be needed if access expires")
+                    }.joinToString("; ")
+                    status.text = when {
+                        selectedUris.isEmpty() -> "No video URI was returned by the file picker. Try selecting the video again."
+                        newUris.isEmpty() && skippedUnreadable > 0 ->
+                            "Video access failed: $skippedUnreadable selected file(s) could not be opened. Choose a local video from device storage."
+                        newUris.isEmpty() ->
+                            "Selected video is already in the timeline. Total clips: ${videoClips.size}."
+                        else ->
+                            "${newUris.size} video clip(s) added to timeline. Total clips: ${videoClips.size}." +
+                                if (warning.isNotEmpty()) " Warning: $warning." else ""
                     }
-                    pushHistory()
-                    newUris.forEach { uri ->
-                        videoClips.add(uri)
-                        clipKeys.add(UUID.randomUUID().toString())
+                    if (previousTrimWasInvalid && newUris.isNotEmpty()) {
+                        status.text = "Video added. Previous unsaved trim text was discarded; last saved trim was kept."
                     }
-                    selectedClipIndex = videoClips.lastIndex
-                    loadSelectedTrim()
-                    saveProject()
-                    refreshClipList()
-                    previewSelectedClip()
-                } else {
-                    refreshClipList()
-                }
-
-                val warning = buildList {
-                    if (skippedUnreadable > 0) add("$skippedUnreadable unreadable")
-                    if (persistPermissionWarning && newUris.isNotEmpty()) add("reopen may be needed if access expires")
-                }.joinToString("; ")
-                status.text = when {
-                    selectedUris.isEmpty() -> "No video URI was returned by the file picker. Try selecting the video again."
-                    newUris.isEmpty() && skippedUnreadable > 0 ->
-                        "Video access failed: $skippedUnreadable selected file(s) could not be opened. Choose a local video from device storage."
-                    newUris.isEmpty() ->
-                        "Selected video is already in the timeline. Total clips: ${videoClips.size}."
-                    else ->
-                        "${newUris.size} video clip(s) added to timeline. Total clips: ${videoClips.size}." +
-                            if (warning.isNotEmpty()) " Warning: $warning." else ""
+                } catch (error: Exception) {
+                    val detail = error.message?.take(140) ?: error.javaClass.simpleName
+                    status.text = "Video import failed safely: $detail. Existing timeline was kept where possible."
+                    Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
                 }
             }
             REQUEST_IMAGE -> {
