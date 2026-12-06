@@ -4208,8 +4208,11 @@ class MainActivity : Activity() {
         loadSelectedTrim()
         restoringProject = false
         saveProject()
-        previewSelectedClip()
-        if (videoClips.isNotEmpty()) status.text = "Draft restored automatically."
+        // Restoring a draft must not start a decoder automatically. Some devices/codecs
+        // can terminate the Activity during decoder initialization; preview stays user-initiated.
+        player?.stop()
+        player?.clearMediaItems()
+        if (videoClips.isNotEmpty()) status.text = "Draft restored automatically. Tap a clip to preview."
     }
 
     private fun captureTimelineSnapshot(): TimelineSnapshot = TimelineSnapshot(
@@ -4243,7 +4246,9 @@ class MainActivity : Activity() {
         loadSelectedTrim()
         saveProject()
         refreshClipList()
-        previewSelectedClip()
+        // Undo/redo restores timeline state only; it must not initialize a decoder.
+        player?.stop()
+        player?.clearMediaItems()
     }
 
     private fun pushHistory() {
