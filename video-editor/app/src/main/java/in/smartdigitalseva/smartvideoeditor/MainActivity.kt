@@ -3165,16 +3165,18 @@ class MainActivity : Activity() {
                 saveRecognizedCaption(data)
             }
             REQUEST_VIDEOS -> {
-                val selectedUris = mutableListOf<Uri>()
-                val clipData = data.clipData
-                if (clipData != null) {
-                    for (i in 0 until clipData.itemCount) selectedUris.add(clipData.getItemAt(i).uri)
-                } else data.data?.let { selectedUris.add(it) }
+                // Merge both result locations: providers may populate data and ClipData.
+                val selectedUris = linkedSetOf<Uri>()
+                data.clipData?.let { clips ->
+                    for (index in 0 until clips.itemCount) {
+                        clips.getItemAt(index).uri?.let { selectedUris.add(it) }
+                    }
+                }
+                data.data?.let { selectedUris.add(it) }
 
-                val readableUris = mutableListOf<Uri>()
                 var skippedUnreadable = 0
                 var persistPermissionWarning = false
-                selectedUris.distinct().forEach { uri ->
+                val readableUris = selectedUris.filter { uri ->
                     val hasPersistableReadGrant =
                         (data.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0 &&
                         (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0
@@ -3182,33 +3184,39 @@ class MainActivity : Activity() {
                         try {
                             contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         } catch (_: Exception) {
-                            // Some providers allow temporary reads but reject persisted grants.
-                            // Keep this session's import usable and warn about reopening later.
+                            // Temporary access may still be valid for this editing session.
                             persistPermissionWarning = true
                         }
                     } else {
                         persistPermissionWarning = true
                     }
-
-                    if (canReadMediaUri(uri)) readableUris.add(uri) else skippedUnreadable++
+                    val readable = canReadMediaUri(uri)
+                    if (!readable) skippedUnreadable++
+                    readable
                 }
+
+                // Repair legacy draft list alignment before appending new timeline entries.
+                while (clipKeys.size > videoClips.size) clipKeys.removeAt(clipKeys.lastIndex)
+                while (clipKeys.size < videoClips.size) clipKeys.add(UUID.randomUUID().toString())
 
                 val newUris = readableUris.filterNot { it in videoClips }
-                if (newUris.isNotEmpty()) pushHistory()
-                newUris.forEach { uri ->
-                    videoClips.add(uri)
-                    clipKeys.add(UUID.randomUUID().toString())
-                }
-
                 if (newUris.isNotEmpty()) {
-                    // Activate the newest imported clip instead of leaving preview on an older clip.
-                    saveSelectedTrim()
+                    // Preserve the old clip trim before changing either timeline list.
+                    if (!saveSelectedTrim()) {
+                        status.text = "Import paused: fix the selected clip trim values first."
+                        return
+                    }
+                    pushHistory()
+                    newUris.forEach { uri ->
+                        videoClips.add(uri)
+                        clipKeys.add(UUID.randomUUID().toString())
+                    }
                     selectedClipIndex = videoClips.lastIndex
                     loadSelectedTrim()
                     saveProject()
                     refreshClipList()
                     previewSelectedClip()
-                } else if (skippedUnreadable > 0) {
+                } else {
                     refreshClipList()
                 }
 
@@ -3216,12 +3224,15 @@ class MainActivity : Activity() {
                     if (skippedUnreadable > 0) add("$skippedUnreadable unreadable")
                     if (persistPermissionWarning && newUris.isNotEmpty()) add("reopen may be needed if access expires")
                 }.joinToString("; ")
-                status.text = if (newUris.isEmpty()) {
-                    if (skippedUnreadable > 0) "No readable videos were added. Re-select the files and allow access."
-                    else "No new videos selected. Total timeline clips: ${videoClips.size}."
-                } else {
-                    "${newUris.size} clip(s) added. Total timeline clips: ${videoClips.size}." +
-                        if (warning.isNotEmpty()) " Warning: $warning." else ""
+                status.text = when {
+                    selectedUris.isEmpty() -> "No video URI was returned by the file picker. Try selecting the video again."
+                    newUris.isEmpty() && skippedUnreadable > 0 ->
+                        "Video access failed: $skippedUnreadable selected file(s) could not be opened. Choose a local video from device storage."
+                    newUris.isEmpty() ->
+                        "Selected video is already in the timeline. Total clips: ${videoClips.size}."
+                    else ->
+                        "${newUris.size} video clip(s) added to timeline. Total clips: ${videoClips.size}." +
+                            if (warning.isNotEmpty()) " Warning: $warning." else ""
                 }
             }
             REQUEST_IMAGE -> {
