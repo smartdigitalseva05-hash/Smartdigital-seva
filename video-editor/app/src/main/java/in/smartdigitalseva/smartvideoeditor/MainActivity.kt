@@ -3666,22 +3666,32 @@ class MainActivity : Activity() {
         saveProject()
     }
 
-    private fun saveSelectedTrim() {
-        val key = clipKeys.getOrNull(selectedClipIndex) ?: return
-        val startMs = ((startInput.text.toString().toDoubleOrNull() ?: 0.0) * 1000.0).roundToLong()
-        val endMs = endInput.text.toString().toDoubleOrNull()?.let { (it * 1000.0).roundToLong() }
+    private fun saveSelectedTrim(): Boolean {
+        val key = clipKeys.getOrNull(selectedClipIndex) ?: return true
+        val startText = startInput.text.toString().trim()
+        val startSeconds = if (startText.isEmpty()) 0.0 else startText.toDoubleOrNull() ?: return false
+        val endText = endInput.text.toString().trim()
+        val endSeconds = if (endText.isEmpty()) null else endText.toDoubleOrNull() ?: return false
+        if (!startSeconds.isFinite() || startSeconds < 0.0 ||
+            (endSeconds != null && (!endSeconds.isFinite() || endSeconds <= startSeconds))) {
+            return false
+        }
+        val startMs = (startSeconds * 1000.0).roundToLong()
+        val endMs = endSeconds?.let { (it * 1000.0).roundToLong() }
         val uri = videoClips.getOrNull(selectedClipIndex)
         val fps = if (frameSnapEnabled && uri != null) sourceFrameRate(uri, key) else null
         val frameMs = fps?.let { 1000.0 / it }
         val snappedStart = if (frameMs != null) (startMs / frameMs).roundToLong().times(frameMs).roundToLong() else startMs
         val snappedEnd = if (endMs != null && frameMs != null) (endMs / frameMs).roundToLong().times(frameMs).roundToLong() else endMs
-        if (snappedStart >= 0) trimStarts[key] = snappedStart
+        if (!TrimRangeValidation.isValid(snappedStart, snappedEnd)) return false
+        trimStarts[key] = snappedStart
         if (snappedEnd != null) trimEnds[key] = snappedEnd else trimEnds.remove(key)
         if (frameSnapEnabled && frameMs != null) {
             startInput.setText(formatSeconds(snappedStart))
             endInput.setText(snappedEnd?.let { formatSeconds(it) } ?: "")
         }
-        clipAudioGainInput.text.toString().toFloatOrNull()?.takeIf { it in 0f..1f }?.let { clipAudioGains[key] = it }
+        clipAudioGainInput.text.toString().toFloatOrNull()?.takeIf { it.isFinite() && it in 0f..1f }?.let { clipAudioGains[key] = it }
+        return true
     }
 
     private fun toggleSelectedClipMute() {
@@ -4845,12 +4855,16 @@ class MainActivity : Activity() {
             toast("An export is already running.")
             return
         }
-        saveSelectedTrim()
+        if (!saveSelectedTrim()) {
+            toast("Invalid trim values. Start must be non-negative and end must be greater than start.")
+            return
+        }
         val invalidTrim = videoClips.indices.any { index ->
             val key = clipKeys[index]
             val start = trimStarts[key] ?: 0L
             val end = trimEnds[key]
-            start < 0 || (end != null && end <= start)
+            val sourceDurationMs = getAudioDurationUs(videoClips[index]) / 1_000L
+            !TrimRangeValidation.isValid(start, end, sourceDurationMs)
         }
         if (invalidTrim) {
             toast("A clip has an invalid trim range. Check its start/end values.")
