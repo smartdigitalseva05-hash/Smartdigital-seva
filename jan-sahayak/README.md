@@ -139,3 +139,13 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added optional local-only case notes in browser storage (up to 20 entries). This is not connected to a government case-tracking system. Do not store sensitive personal information.
 - Linked the hub from the home page and added it to the PWA offline shell.
 - Limitation: state/district fields currently personalize the saved note only; they do not yet retrieve local laws, live contacts, verified eligibility, or district-specific workflows. The generated checklist is a rules-based starter, not AI or professional advice. Full 22-language translation and verified content packs remain pending.
+
+
+## v1.6 — Unified App Dashboard
+- Added `app.html` as a single mobile-first entry point that connects the existing case guide, rules-based guidance engine, universal service hub, official directory and state/district directory.
+- Added a local universal search across 20 curated service/help entries and known official portals; this searches the app's built-in index and does not query government databases or the live web.
+- Added the full 28-state/8-UT selector. Odisha opens the existing district pilot; other regions are clearly marked as awaiting verified district-level content.
+- Added a guided problem checklist for 11 issue types, urgency notice, a copyable help-desk script, print/PDF, and optional local-only saved plan/shortcuts.
+- Added direct dial shortcuts for 112, 1930, 1915 and 1947. Sensitive data is discouraged; no user information is sent to a server by this page.
+- Linked the dashboard from the home page, added a PWA shortcut, and included it in the v3 offline shell.
+- Important limitations: this is a client-side PWA prototype. Search is limited to the curated local index; there is no AI, backend account, cloud sync, official application submission, live case tracking, or verified district data for all India. Speech and full translation are not included in this dashboard. Browser/Android installation and offline behavior still require device testing.
