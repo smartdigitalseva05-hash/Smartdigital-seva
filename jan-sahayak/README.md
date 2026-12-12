@@ -111,6 +111,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added an in-app block-wise GP count summary for all 13 Kalahandi blocks, based on the numbered entries in the official Southern Revenue Division GP list.
 - Selecting a Kalahandi block now displays its GP entry count alongside the existing office-verification warning.
 - Added a direct link to the official 310-entry Kalahandi GP list.
-- Count summary: Kalampur 11; Karlamunda 12; Kesinga 27; Koksara 22; Golamunda 28; Jaipatna 21; Junagarh 34; Thuamul-Rampur 24; Narla 26; Dharmagarh 24; Bhawanipatna 36; Madanpur-Rampur 19; Lanjigarh 26.
+- Count summary: Kalampur 11; Karlamunda 12; Kesinga 26; Koksara 22; Golamunda 28; Jaipatna 22; Junagarh 34; Thuamul-Rampur 24; Narla 26; Dharmagarh 24; Bhawanipatna 36; Madanpur-Rampur 19; Lanjigarh 26.
 - Limitation: GP names are not yet stored as an offline/searchable in-app dataset, and village-to-GP mapping is still pending. Counts reflect the numbered entries on the official source page and should be rechecked if the government list changes.
 - Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/ (official Southern Revenue Division, Government of Odisha; page shows entries 1–310).
+
+
+## Data-quality correction — Kalahandi GP counts
+- Rechecked block-wise totals against the numbered official Southern Revenue Division list (entries 1–310). Kesinga has 26 entries and Jaipatna has 22; the earlier v1.3 summary showed 27 and 21 respectively. The district total remains 310.
+- The official page displays “Last Updated: 26.06.2020”. Treat the data as an official historical directory, not a guarantee that GP boundaries/names remain unchanged today. Verify with the Block/GP office before relying on it.
+- Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/
