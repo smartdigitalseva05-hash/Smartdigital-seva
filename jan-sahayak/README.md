@@ -80,3 +80,11 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added simple guidance on whom to approach at the Gram Panchayat/Block level (PEO/Panchayat Secretary for records and routine GP services; BDO office for block-level administration), while distinguishing elected representatives from government staff.
 - The district Panchayat/Village lists are currently linked as official downloads; their full contents have not yet been ingested into an in-app searchable database. Individual Sarpanch/PEO contact numbers and GP-wise service details remain pending verification.
 - Sources checked 12 December 2026: Sambalpur district Village & Panchayats page; Government of India LGD; Odisha Panchayati Raj & Drinking Water Department; MGNREGA; PMAY-G.
+
+
+## Added in v1.0 — Searchable Sambalpur Gram Panchayat List
+- Transcribed the 138 numbered entries from the official Sambalpur District Panchayat List PDF into an in-page search list; users can search names locally without a paid API.
+- Added direct links to the official Panchayat PDF and the Odisha RTI Sambalpur GP-office directory for cross-checking office/block records.
+- Important correction: an earlier assistant progress message mentioned 162 Panchayats; that figure was not verified and should not be relied on. The current district Panchayat PDF contains 138 numbered entries, and a Sambalpur district DMF administrative report also states 138 Gram Panchayats. The PDF contains some repeated names, so the app preserves all 138 source entries and warns users to verify block/village mapping instead of assuming each name is unique.
+- The search list is name-only at this stage. It does not yet provide complete GP-to-block-to-village mapping, current Sarpanch/PEO names, or verified direct phone numbers. Those remain pending official reconciliation against LGD and district records.
+- Sources checked 12 December 2026: https://sambalpur.odisha.gov.in/sites/default/files/2023-07/Panchayat%20List.pdf ; https://rtiodisha.gov.in/Districts/28 ; district DMF administrative report.
