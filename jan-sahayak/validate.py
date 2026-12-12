@@ -29,7 +29,7 @@ class Audit(HTMLParser):
             path=value.split("#",1)[0].split("?",1)[0]
             if path:
                 target=(ROOT / path).resolve()
-                if not target.is_file(): errors.append(f"{self.file}: missing local {attr}={value}")
+                if not (target.is_file() or (target.is_dir() and (target / "index.html").is_file())): errors.append(f"{self.file}: missing local {attr}={value}")
     def handle_data(self, data):
         if self.in_script: self.script.append(data)
     def handle_endtag(self, tag):
