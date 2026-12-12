@@ -88,3 +88,10 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Important correction: an earlier assistant progress message mentioned 162 Panchayats; that figure was not verified and should not be relied on. The current district Panchayat PDF contains 138 numbered entries, and a Sambalpur district DMF administrative report also states 138 Gram Panchayats. The PDF contains some repeated names, so the app preserves all 138 source entries and warns users to verify block/village mapping instead of assuming each name is unique.
 - The search list is name-only at this stage. It does not yet provide complete GP-to-block-to-village mapping, current Sarpanch/PEO names, or verified direct phone numbers. Those remain pending official reconciliation against LGD and district records.
 - Sources checked 12 December 2026: https://sambalpur.odisha.gov.in/sites/default/files/2023-07/Panchayat%20List.pdf ; https://rtiodisha.gov.in/Districts/28 ; district DMF administrative report.
+
+
+## Added in v1.1 — Official Village-to-GP Mapping Lookup
+- Added a dedicated in-app help panel explaining how to verify Village → Gram Panchayat → Block → Tahasil → RI Circle using the Sambalpur District Administration's official village-list PDF.
+- Added a direct official PDF link and simple browser Find/Search instructions for mobile users.
+- Important limitation: the source PDF has not yet been imported into an in-app searchable village database. The app clearly discloses this and advises confirmation with the local Gram Panchayat office. No unverified village/GP relationships have been invented.
+- Source: https://sambalpur.odisha.gov.in/sites/default/files/2023-08/village%20list.pdf (official Sambalpur district village list; columns include Village, GP Name, Block Name, Tahasil and RI Circle).
