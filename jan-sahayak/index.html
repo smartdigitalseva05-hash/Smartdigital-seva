@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b62"><meta name="description" content="Jan Sahayak — सरल भाषा, आवाज और चरण-दर-चरण मार्गदर्शन।">
+<link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Jan Sahayak">
 <title>Jan Sahayak — हर कदम पर मदद</title>
 <style>
 :root{--navy:#123b62;--blue:#1769aa;--bg:#f3f7fb;--ink:#172536;--muted:#5b6b7c;--line:#dce5ee;--white:#fff;--green:#147a50;--red:#b42318}
@@ -24,7 +25,7 @@
 <h2 class="sectiontitle" data-i18n="roles">आपकी भूमिका के अनुसार मार्गदर्शन</h2><div class="chips" id="roles"></div>
 <section class="panel"><h2 data-i18n="emergency">🚨 आपातकाल में पहले सुरक्षा</h2><p data-i18n="emergencyText">जान का खतरा, हिंसा या गंभीर दुर्घटना हो तो सुरक्षित जगह जाएँ और भारत की आपातकालीन सेवा 112 पर कॉल करें। मेडिकल इमरजेंसी में नजदीकी अस्पताल की Emergency सेवा लें।</p><button class="btn danger" id="call112">112 पर कॉल करें</button><p class="small muted" data-i18n="emergencyNote">कॉल बटन आपके फोन का डायलर खोलेगा। नेटवर्क/क्षेत्र के अनुसार सेवा उपलब्धता बदल सकती है।</p></section>
 <section class="panel"><h2 data-i18n="trust">जानकारी और भरोसा</h2><p class="small muted" data-i18n="trustText">यह शुरुआती मार्गदर्शन प्रोटोटाइप है। नियम, शुल्क, पते और प्रक्रियाएँ राज्य/जिले के अनुसार बदल सकती हैं। आधिकारिक पुष्टि करें। यह डॉक्टर, वकील या सरकारी अधिकारी का विकल्प नहीं है।</p></section>
-</main><footer class="foot">Jan Sahayak • भारत के हर व्यक्ति के लिए • Prototype v0.1</footer>
+</main><footer class="foot">Jan Sahayak • भारत के हर व्यक्ति के लिए • PWA Prototype v1.4 • Offline shell enabled</footer>
 <script>
 const data={
 hi:{tag:"हर समस्या में आसान मार्गदर्शन",headline:"आपको क्या मदद चाहिए?",sub:"लिखें या बोलें। हम आपको एक-एक कदम समझाएँगे। पढ़ना मुश्किल हो तो जवाब सुनें।",popular:"लोकप्रिय मदद",roles:"आपकी भूमिका के अनुसार मार्गदर्शन",listen:"🔊 जवाब सुनें",stop:"आवाज़ रोकें",emergency:"🚨 आपातकाल में पहले सुरक्षा",emergencyText:"जान का खतरा, हिंसा या गंभीर दुर्घटना हो तो सुरक्षित जगह जाएँ और भारत की आपातकालीन सेवा 112 पर कॉल करें। मेडिकल इमरजेंसी में नजदीकी अस्पताल की Emergency सेवा लें।",emergencyNote:"कॉल बटन आपके फोन का डायलर खोलेगा। नेटवर्क/क्षेत्र के अनुसार सेवा उपलब्धता बदल सकती है।",trust:"जानकारी और भरोसा",trustText:"यह शुरुआती मार्गदर्शन प्रोटोटाइप है। नियम, शुल्क, पते और प्रक्रियाएँ राज्य/जिले के अनुसार बदल सकती हैं। आधिकारिक पुष्टि करें। यह डॉक्टर, वकील या सरकारी अधिकारी का विकल्प नहीं है.",ask:"मार्गदर्शन पाएँ",placeholder:"जैसे: अस्पताल में इलाज कैसे करवाऊँ?",steps:"आसान कदम",say:"आप यह बोल सकते हैं",docs:"साथ रखें",next:"अगर काम न हो तो",caution:"ध्यान रखें",tagline:"एक बार में एक कदम। घबराएँ नहीं।"},
@@ -53,4 +54,9 @@ document.getElementById('voice').onclick=()=>{const SR=window.SpeechRecognition|
 document.getElementById('speak').onclick=()=>{if(!window.currentText){document.getElementById('voiceStatus').textContent='पहले कोई मार्गदर्शन चुनें।';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(window.currentText);u.lang=({hi:'hi-IN',or:'or-IN',en:'en-IN'})[document.getElementById('language').value]||'hi-IN';speechSynthesis.speak(u)};
 document.getElementById('stop').onclick=()=>speechSynthesis.cancel();document.getElementById('call112').onclick=()=>location.href='tel:112';
 document.getElementById('language').onchange=e=>{const t=data[e.target.value];if(!t){document.getElementById('voiceStatus').textContent='इस भाषा का चयन उपलब्ध है; पूर्ण सत्यापित अनुवाद अगले भाषा-पैक में जोड़ा जाएगा। अभी हिन्दी/English/Odia में से चुनें।';return}document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(t[k])el.textContent=t[k]});q.placeholder=t.placeholder||data.hi.placeholder;document.getElementById('ask').textContent=t.ask||data.hi.ask};
+
+// Offline-first app shell: core guides remain available after the first successful visit.
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+}
 </script></body></html>
