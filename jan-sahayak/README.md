@@ -20,6 +20,12 @@ Open `index.html` in a modern browser, then select **पूरा Step-by-Step G
 - Users can check off actions, save progress locally, and resume on the same browser/device. The saved data contains only selected categories/answers and checklist state; do not enter secrets or sensitive personal information.
 - The home page now links to the new engine.
 
+## Added in v0.4 — Official Help Directory
+- Added `official-directory.html` with searchable/filterable links to India.gov.in, UMANG, CPGRAMS, DigiLocker, UIDAI, National Cyber Crime Reporting Portal, National Consumer Helpline, and RTI Online for central ministries/departments.
+- Added quick dial links for 112, 1930, 1915, and 1947, with short usage notes and safety warnings.
+- The directory is national-level only; it does not yet contain verified state/district/block office addresses, local phone numbers, fees, or service-specific eligibility rules.
+- Links were checked against official government sources on 12 December 2026; re-check each portal before use because details can change.
+
 ## Important limitations
 This is an early prototype, not a complete or production-ready all-departments guide. It does not yet use AI, connect to official case-tracking systems, identify a user's exact local office, or verify state/district-specific rules automatically. Sample content is general information, not medical, legal, engineering, or official advice. Verify rules, fees, contacts, eligibility, and deadlines against official sources before acting. Never enter Aadhaar numbers, OTPs, passwords, bank PINs, or sensitive case details in this demo.
 
