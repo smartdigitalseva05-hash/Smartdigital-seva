@@ -71,3 +71,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Each tahasil selection links to official Odisha Revenue Online Services, Bhulekh, e-District, Odisha One ORTPSA service timelines, and Sambalpur RTI/office records.
 - The interface explicitly marks individual Tahasildar names, direct phone numbers, office addresses, office hours, and document requirements as requiring verification; no stale officer/mobile details have been presented as current.
 - Sources checked 12 December 2026: Sambalpur Tahasil List; Odisha Revenue Services mutation procedure; e-District Odisha; Odisha One ORTPSA service list; Sambalpur RTI directory.
+
+
+## Added in v0.9 — Sambalpur Gram Panchayat and Rural Services
+- Added official Sambalpur district links for downloadable Gram Panchayat and Village lists.
+- Added the national Local Government Directory (LGD) portal for official local-body codes and current Panchayat/local-government directory lookup.
+- Added Odisha Panchayati Raj & Drinking Water Department, MGNREGA, and PMAY-G official portals as rural-service entry points.
+- Added simple guidance on whom to approach at the Gram Panchayat/Block level (PEO/Panchayat Secretary for records and routine GP services; BDO office for block-level administration), while distinguishing elected representatives from government staff.
+- The district Panchayat/Village lists are currently linked as official downloads; their full contents have not yet been ingested into an in-app searchable database. Individual Sarpanch/PEO contact numbers and GP-wise service details remain pending verification.
+- Sources checked 12 December 2026: Sambalpur district Village & Panchayats page; Government of India LGD; Odisha Panchayati Raj & Drinking Water Department; MGNREGA; PMAY-G.
