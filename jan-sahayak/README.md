@@ -120,3 +120,13 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Rechecked block-wise totals against the numbered official Southern Revenue Division list (entries 1–310). Kesinga has 26 entries and Jaipatna has 22; the earlier v1.3 summary showed 27 and 21 respectively. The district total remains 310.
 - The official page displays “Last Updated: 26.06.2020”. Treat the data as an official historical directory, not a guarantee that GP boundaries/names remain unchanged today. Verify with the Block/GP office before relying on it.
 - Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/
+
+
+## v1.4 — Installable PWA foundation and offline guide shell
+- Added `manifest.webmanifest` with standalone display, app metadata, shortcuts and SVG app icon.
+- Added `service-worker.js` to cache the home page, core guide pages and manifest after the first successful online visit.
+- Registered the service worker from the home page on HTTP(S).
+- This is an installable-PWA foundation; actual install prompt/availability depends on browser support and HTTPS hosting.
+- Offline use is limited to cached app pages and previously cached assets. Live government portals, current office contacts, submissions, AI and synchronization do not work offline.
+- No paid hosting/API or new database was added. Existing Supabase project was not touched.
+- Not yet physically tested on Android or verified on GitHub Pages; test installation and offline reload after deployment.
