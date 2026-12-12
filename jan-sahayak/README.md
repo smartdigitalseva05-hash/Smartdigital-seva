@@ -1,25 +1,29 @@
-# Jan Sahayak — Universal Guide (Prototype v0.1)
+# Jan Sahayak — Universal Guide (Prototype v0.2)
 
-India-first, Android-first guidance platform for citizens and professionals. This isolated prototype is stored in `jan-sahayak/` on the `jan-sahayak-universal-guide` branch.
+India-first, Android-first guidance platform for citizens and professionals. This isolated prototype is stored in `jan-sahayak/` on the `jan-sahayak-universal-guide` branch. Existing project files on the default branch are not modified.
 
 ## Current prototype
-- Responsive mobile-first web interface.
+- Responsive mobile-first home screen with department and role categories.
 - Starter guides: hospital, bank, block/tehsil, police, students, workplace, legal help, engineering, and public administration.
-- Step-by-step instructions, suggested phrases, document checklists, escalation paths, and safety notes.
-- Voice input and text-to-speech where the browser supports them.
+- Dedicated `case-guide.html`: end-to-end case journey from describing a problem through urgency/safety, identifying the right department or expert, preparing documents, communication, submitting a request, tracking, escalation, verification, and closure.
+- Step checklist, notes, progress indicator, local browser save/resume, voice input and text-to-speech where supported.
 - Emergency dialer shortcut for India's 112 number.
-- Hindi, Odia and English interface strings; language selector lists the 22 Scheduled Languages, but the other language packs are not yet translated/verified.
+- Language selector lists the 22 Scheduled Languages; Hindi, English and Odia starter strings are present in the home page. The full case-flow interface currently has Hindi and English strings plus a limited Odia demo phrase; other languages are not yet translated or verified.
+
+## Open locally
+Open `index.html` in a modern browser, then select **पूरा Step-by-Step Guide शुरू करें**. You can also open `case-guide.html` directly. Speech features require browser support and may require HTTPS. Progress is stored in the browser's local storage on that device.
 
 ## Important limitations
-This is an early prototype, not a complete or production-ready all-departments guide. Do not treat sample content as legal, medical, engineering, or official advice. Verify state/district-specific rules, fees, contact details, eligibility, and deadlines against official sources before publishing. Never collect Aadhaar, OTPs, passwords, bank PINs, or sensitive case details in an untrusted form.
+This is an early prototype, not a complete or production-ready all-departments guide. It does not yet use AI, connect to official case-tracking systems, identify a user's exact local office, or verify state/district-specific rules automatically. Sample content is general information, not medical, legal, engineering, or official advice. Verify rules, fees, contacts, eligibility, and deadlines against official sources before acting. Never enter Aadhaar numbers, OTPs, passwords, bank PINs, or sensitive case details in this demo.
 
 ## Next build milestones
-1. Android shell (PWA/TWA or native wrapper), offline caching, accessibility and low-literacy audio-first UX.
-2. Verified India department taxonomy across Union, State, District, local government, regulators, public institutions, and private sectors.
-3. State/district-aware official-source registry with citations, last-verified dates, change monitoring, and user reporting.
-4. Translation workflow for all 22 Scheduled Languages, reviewed by fluent human translators; then additional world languages.
-5. Secure AI question-answer flow with retrieval from approved sources, emergency routing, role-aware guidance, privacy controls, abuse safeguards, and expert-review boundaries.
-6. Admin content console, audit trail, analytics with privacy protections, automated tests, and release pipeline.
+1. Improve the case engine with branching questions and domain-specific step sequences (including safe stop/urgent escalation rules).
+2. Android shell (PWA/TWA or native wrapper), offline caching, accessibility and low-literacy audio-first UX.
+3. Verified India department taxonomy across Union, State, District, local government, regulators, public institutions, and private sectors.
+4. State/district-aware official-source registry with citations, last-verified dates, change monitoring, and user reporting.
+5. Translation workflow for all 22 Scheduled Languages, reviewed by fluent human translators; then additional world languages.
+6. Secure AI question-answer flow with retrieval from approved sources, emergency routing, role-aware guidance, privacy controls, abuse safeguards, and expert-review boundaries.
+7. Admin content console, audit trail, privacy-preserving analytics, automated tests, and release pipeline.
 
-## Run
-Open `index.html` in a modern browser. Speech features require browser support and may require HTTPS.
+## Zero-investment approach
+Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and free tiers only where their current limits are suitable. No paid API or subscription is required for this prototype. Store no secrets in client-side code.
