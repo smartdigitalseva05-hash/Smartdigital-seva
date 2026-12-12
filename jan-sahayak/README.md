@@ -13,6 +13,13 @@ India-first, Android-first guidance platform for citizens and professionals. Thi
 ## Open locally
 Open `index.html` in a modern browser, then select **पूरा Step-by-Step Guide शुरू करें**. You can also open `case-guide.html` directly. Speech features require browser support and may require HTTPS. Progress is stored in the browser's local storage on that device.
 
+## Added in v0.3 — Smart Guidance Engine
+- Added `guidance-engine.html` with question-led branching for hospital, bank, government services, police/safety, education, jobs, legal help, technical issues, and other problems.
+- Generates a category-specific action sequence, a ready-to-say communication script, and safety cautions.
+- Includes urgent-risk branches for medical/safety/technical risks and a bank-fraud response path (including India cyber-fraud reporting references).
+- Users can check off actions, save progress locally, and resume on the same browser/device. The saved data contains only selected categories/answers and checklist state; do not enter secrets or sensitive personal information.
+- The home page now links to the new engine.
+
 ## Important limitations
 This is an early prototype, not a complete or production-ready all-departments guide. It does not yet use AI, connect to official case-tracking systems, identify a user's exact local office, or verify state/district-specific rules automatically. Sample content is general information, not medical, legal, engineering, or official advice. Verify rules, fees, contacts, eligibility, and deadlines against official sources before acting. Never enter Aadhaar numbers, OTPs, passwords, bank PINs, or sensitive case details in this demo.
 
