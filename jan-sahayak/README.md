@@ -48,3 +48,11 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - The directory clearly marks all other states/UTs as pending rather than inventing or implying verified local coverage. It also states that district/block office contacts, local fees, and eligibility need further verification.
 - The home page now links to the state directory.
 - Official-source checks for this pilot: Odisha e-District, Odisha One, Odisha state citizen e-services, Sambalpur district quick links, and Government of Odisha public-grievance material. See the official links in the directory itself.
+
+
+## Added in v0.6 — Odisha district and Sambalpur block pilot
+- Extended `state-directory.html` with all 30 Odisha district names, a district selector, and a Sambalpur district information panel.
+- Added the 9 Sambalpur block names: Dhankauda, Maneswar, Jujumura, Rengali, Rairakhol, Naktideul, Kuchinda, Bamra, and Jamankira. The district administration confirms 9 blocks; the block-name list is from a Government of Odisha district/block reference.
+- Added official Sambalpur district homepage, quick links, and the district helpline numbers published on the district portal.
+- Other Odisha districts show a clear pending-verification state and link to the official Odisha district directory. Individual block office addresses/phone numbers, office hours, fees, and application requirements have not been fabricated.
+- Sources checked 12 December 2026: Odisha Government district list and administrative-unit directory; Sambalpur district administration homepage and quick links; Government of Odisha district/block reference.
