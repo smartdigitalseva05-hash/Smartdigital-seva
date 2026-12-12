@@ -4,19 +4,40 @@
   "short_name": "Jan Sahayak",
   "description": "भारत के नागरिकों के लिए सरल, चरण-दर-चरण सहायता मार्गदर्शन।",
   "lang": "hi-IN",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#f3f7fb",
   "theme_color": "#123b62",
   "icons": [
-    {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ],
   "shortcuts": [
-    {"name":"Unified App Dashboard","url":"./app.html"},
-    {"name":"Official Help Directory","url":"./official-directory.html"},
-    {"name":"Step-by-Step Case Guide","url":"./case-guide.html"},
-    {"name":"State-wise Help","url":"./state-directory.html"}
+    {
+      "name": "Jan Sahayak Dashboard",
+      "short_name": "Dashboard",
+      "url": "./app.html"
+    },
+    {
+      "name": "Official Help Directory",
+      "short_name": "Official Help",
+      "url": "./official-directory.html"
+    },
+    {
+      "name": "Step-by-Step Case Guide",
+      "short_name": "Case Guide",
+      "url": "./case-guide.html"
+    },
+    {
+      "name": "State-wise Help",
+      "short_name": "State Help",
+      "url": "./state-directory.html"
+    }
   ]
 }
