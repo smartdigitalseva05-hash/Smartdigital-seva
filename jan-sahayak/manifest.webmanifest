@@ -14,6 +14,7 @@
     {"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
   ],
   "shortcuts": [
+    {"name":"Unified App Dashboard","url":"./app.html"},
     {"name":"Official Help Directory","url":"./official-directory.html"},
     {"name":"Step-by-Step Case Guide","url":"./case-guide.html"},
     {"name":"State-wise Help","url":"./state-directory.html"}
