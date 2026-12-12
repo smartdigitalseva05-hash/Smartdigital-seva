@@ -1,5 +1,5 @@
-const CACHE="jan-sahayak-shell-v1";
-const CORE=["./","./index.html","./case-guide.html","./guidance-engine.html","./official-directory.html","./state-directory.html","./manifest.webmanifest","./icon.svg"];
+const CACHE="jan-sahayak-shell-v2";
+const CORE=["./","./index.html","./modules.html","./case-guide.html","./guidance-engine.html","./official-directory.html","./state-directory.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener("fetch",event=>{
