@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Dependency-free static checks for the Jan Sahayak PWA."""
+from html.parser import HTMLParser
+from pathlib import Path
+import json, re, sys
+
+ROOT = Path(__file__).resolve().parent
+PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html",
+         "modules.html", "official-directory.html", "state-directory.html"]
+CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
+        "./guidance-engine.html", "./official-directory.html", "./state-directory.html",
+        "./manifest.webmanifest", "./icon.svg"]
+errors = []
+
+class Audit(HTMLParser):
+    def __init__(self, file):
+        super().__init__(convert_charrefs=True)
+        self.file=file; self.ids=set(); self.scripts=[]; self.in_script=False; self.script=[]
+    def handle_starttag(self, tag, attrs):
+        a=dict(attrs)
+        if "id" in a:
+            if a["id"] in self.ids: errors.append(f"{self.file}: duplicate id {a['id']}")
+            self.ids.add(a["id"])
+        if tag == "script" and not a.get("src"):
+            self.in_script=True; self.script=[]
+        for attr in ("href","src"):
+            value=a.get(attr,"")
+            if not value or value.startswith(("#","http://","https://","mailto:","tel:","data:","javascript:")): continue
+            path=value.split("#",1)[0].split("?",1)[0]
+            if path:
+                target=(ROOT / path).resolve()
+                if not target.is_file(): errors.append(f"{self.file}: missing local {attr}={value}")
+    def handle_data(self, data):
+        if self.in_script: self.script.append(data)
+    def handle_endtag(self, tag):
+        if tag=="script" and self.in_script:
+            self.scripts.append("".join(self.script)); self.in_script=False
+
+for name in PAGES:
+    p=ROOT/name
+    if not p.is_file(): errors.append(f"Missing required page: {name}"); continue
+    parser=Audit(name)
+    try: parser.feed(p.read_text(encoding="utf-8"))
+    except Exception as e: errors.append(f"{name}: HTML parse error: {e}")
+    for i, js in enumerate(parser.scripts):
+        if not js.strip(): continue
+        temp=ROOT/f".jan-sahayak-inline-{i}.js"
+        temp.write_text(js,encoding="utf-8")
+        # Node syntax checks are run separately by workflow; remove temp below.
+        temp.unlink(missing_ok=True)
+
+try:
+    manifest=json.loads((ROOT/"manifest.webmanifest").read_text(encoding="utf-8"))
+    for icon in manifest.get("icons",[]):
+        if not (ROOT / icon["src"]).is_file(): errors.append(f"Manifest icon missing: {icon['src']}")
+except Exception as e: errors.append(f"Invalid PWA manifest: {e}")
+
+try:
+    sw=(ROOT/"service-worker.js").read_text(encoding="utf-8")
+    for entry in CORE:
+        if entry not in sw: errors.append(f"Service worker does not precache {entry}")
+except Exception as e: errors.append(f"Cannot read service worker: {e}")
+
+if errors:
+    print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
+print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
