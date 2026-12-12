@@ -130,3 +130,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Offline use is limited to cached app pages and previously cached assets. Live government portals, current office contacts, submissions, AI and synchronization do not work offline.
 - No paid hosting/API or new database was added. Existing Supabase project was not touched.
 - Not yet physically tested on Android or verified on GitHub Pages; test installation and offline reload after deployment.
+
+
+## v1.5 — Universal Service Hub and Problem Intake Wizard
+- Added `modules.html` with a searchable 12-area universal service catalog: government schemes/services, police/safety, legal/courts, health/hospitals, education/scholarships, jobs/skills, farmer/rural services, business/banking, civic utilities, technical/engineering, private services, and digital services.
+- Added a reusable issue-intake wizard with category, state, optional district, user role, urgency, and a short problem description.
+- Generates a general-purpose checklist, safety notice for urgent cases, and a ready-to-say help-desk script; users can copy or print it.
+- Added optional local-only case notes in browser storage (up to 20 entries). This is not connected to a government case-tracking system. Do not store sensitive personal information.
+- Linked the hub from the home page and added it to the PWA offline shell.
+- Limitation: state/district fields currently personalize the saved note only; they do not yet retrieve local laws, live contacts, verified eligibility, or district-specific workflows. The generated checklist is a rules-based starter, not AI or professional advice. Full 22-language translation and verified content packs remain pending.
