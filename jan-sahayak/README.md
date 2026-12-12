@@ -64,3 +64,10 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added Sambalpur district telephone directory links and Odisha RTI office directory lookup for tehsil/revenue office details.
 - Personal mobile numbers were intentionally not copied into the app. Phone entries are shown as listed by the department; STD code/extension and current availability must be confirmed on the official source.
 - Source checked 12 December 2026: https://panchayat.odisha.gov.in/en/about-us/field-officials/block-development-officers?page=1 ; https://sambalpur.odisha.gov.in/en/directory/telephone-directory ; https://rtiodisha.gov.in/Departments/3
+
+
+## Added in v0.8 — Sambalpur Tahasil and Revenue Services
+- Added a selector for the 9 Sambalpur tahasils and their 3 sub-divisions, based on the current district administration Tahasil List.
+- Each tahasil selection links to official Odisha Revenue Online Services, Bhulekh, e-District, Odisha One ORTPSA service timelines, and Sambalpur RTI/office records.
+- The interface explicitly marks individual Tahasildar names, direct phone numbers, office addresses, office hours, and document requirements as requiring verification; no stale officer/mobile details have been presented as current.
+- Sources checked 12 December 2026: Sambalpur Tahasil List; Odisha Revenue Services mutation procedure; e-District Odisha; Odisha One ORTPSA service list; Sambalpur RTI directory.
