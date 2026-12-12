@@ -105,3 +105,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Important data reconciliation: the Kalahandi district site and Mission Shakti district page report 2,253 villages; the district DDMP 2025–26 table reports 2,250. This difference is flagged for source reconciliation before publishing an in-app village count or village-level mapping.
 - Pending for full Kalahandi completion: searchable 310-GP data inside app, verified village-to-GP mapping, current BDO/ तहसीलदार/department office contacts, district service workflows and fees/documents, police/health/education/municipal service directories, escalation routes and local-language help.
 - Official sources: https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/subdivision-blocks ; https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/village-panchayats ; https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/tahasil-list ; https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/ ; https://kalahandi.odisha.gov.in/sites/default/files/2025-07/DDMP%20Kalahandi%20FY%202025-26.pdf
+
+
+## Added in v1.3 — Kalahandi Block-wise Gram Panchayat Counts
+- Added an in-app block-wise GP count summary for all 13 Kalahandi blocks, based on the numbered entries in the official Southern Revenue Division GP list.
+- Selecting a Kalahandi block now displays its GP entry count alongside the existing office-verification warning.
+- Added a direct link to the official 310-entry Kalahandi GP list.
+- Count summary: Kalampur 11; Karlamunda 12; Kesinga 27; Koksara 22; Golamunda 28; Jaipatna 21; Junagarh 34; Thuamul-Rampur 24; Narla 26; Dharmagarh 24; Bhawanipatna 36; Madanpur-Rampur 19; Lanjigarh 26.
+- Limitation: GP names are not yet stored as an offline/searchable in-app dataset, and village-to-GP mapping is still pending. Counts reflect the numbered entries on the official source page and should be rechecked if the government list changes.
+- Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/ (official Southern Revenue Division, Government of Odisha; page shows entries 1–310).
