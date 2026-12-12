@@ -95,3 +95,13 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added a direct official PDF link and simple browser Find/Search instructions for mobile users.
 - Important limitation: the source PDF has not yet been imported into an in-app searchable village database. The app clearly discloses this and advises confirmation with the local Gram Panchayat office. No unverified village/GP relationships have been invented.
 - Source: https://sambalpur.odisha.gov.in/sites/default/files/2023-08/village%20list.pdf (official Sambalpur district village list; columns include Village, GP Name, Block Name, Tahasil and RI Circle).
+
+
+## Added in v1.2 — Kalahandi District First-Priority Coverage
+- Kalahandi is now a district-level pilot in the Odisha directory, alongside the existing Sambalpur pilot. It is not a replacement for Sambalpur; both are required for a nationwide app.
+- Added verified district administrative structure: Bhawanipatna and Dharmagarh sub-divisions; 13 blocks; 13 tahasils; 310 Gram Panchayats. Added block and tahasil selectors, with sub-division labels.
+- Added official links for Kalahandi Collectorate, block list, block-wise GP list, tahasil list, village/GP information, and the district disaster-management plan.
+- Added a Kalahandi block selection guidance panel and common e-District link. No unverified BDO personal names, phone numbers, or office timings have been invented.
+- Important data reconciliation: the Kalahandi district site and Mission Shakti district page report 2,253 villages; the district DDMP 2025–26 table reports 2,250. This difference is flagged for source reconciliation before publishing an in-app village count or village-level mapping.
+- Pending for full Kalahandi completion: searchable 310-GP data inside app, verified village-to-GP mapping, current BDO/ तहसीलदार/department office contacts, district service workflows and fees/documents, police/health/education/municipal service directories, escalation routes and local-language help.
+- Official sources: https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/subdivision-blocks ; https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/village-panchayats ; https://kalahandi.odisha.gov.in/en/about-district/administrative-setup/tahasil-list ; https://rdcsdbmp.nic.in/kalahandi-district-grampanayat/ ; https://kalahandi.odisha.gov.in/sites/default/files/2025-07/DDMP%20Kalahandi%20FY%202025-26.pdf
