@@ -40,3 +40,11 @@ This is an early prototype, not a complete or production-ready all-departments g
 
 ## Zero-investment approach
 Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and free tiers only where their current limits are suitable. No paid API or subscription is required for this prototype. Store no secrets in client-side code.
+
+
+## Added in v0.5 — State-wise Help Directory
+- Added `state-directory.html` with a selector listing all 28 Indian states and 8 Union Territories.
+- Added the first verified state pilot for Odisha: e-District, Odisha One, Odisha citizen e-services, Bhulekh, Odisha Land Revenue, Jana Sunani public grievance, and Sambalpur district quick links.
+- The directory clearly marks all other states/UTs as pending rather than inventing or implying verified local coverage. It also states that district/block office contacts, local fees, and eligibility need further verification.
+- The home page now links to the state directory.
+- Official-source checks for this pilot: Odisha e-District, Odisha One, Odisha state citizen e-services, Sambalpur district quick links, and Government of Odisha public-grievance material. See the official links in the directory itself.
