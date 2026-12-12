@@ -56,3 +56,11 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added official Sambalpur district homepage, quick links, and the district helpline numbers published on the district portal.
 - Other Odisha districts show a clear pending-verification state and link to the official Odisha district directory. Individual block office addresses/phone numbers, office hours, fees, and application requirements have not been fabricated.
 - Sources checked 12 December 2026: Odisha Government district list and administrative-unit directory; Sambalpur district administration homepage and quick links; Government of Odisha district/block reference.
+
+
+## Added in v0.7 — Sambalpur Block Office Directory
+- Added block-specific BDO office contact cards for all 9 Sambalpur blocks, using the live Government of Odisha Panchayati Raj & Drinking Water Department BDO directory as the primary reference.
+- Published office phone entries and official NIC email addresses are displayed; the app links directly to the official BDO directory so users can re-check current incumbents and contact details before calling.
+- Added Sambalpur district telephone directory links and Odisha RTI office directory lookup for tehsil/revenue office details.
+- Personal mobile numbers were intentionally not copied into the app. Phone entries are shown as listed by the department; STD code/extension and current availability must be confirmed on the official source.
+- Source checked 12 December 2026: https://panchayat.odisha.gov.in/en/about-us/field-officials/block-development-officers?page=1 ; https://sambalpur.odisha.gov.in/en/directory/telephone-directory ; https://rtiodisha.gov.in/Departments/3
