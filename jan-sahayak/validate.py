@@ -96,6 +96,8 @@ try:
         if token not in app: errors.append(f"Case history feature missing: {token}")
     for token in ('id="myGpFinder"', 'id="myGpBlock"', 'id="myGpSearch"', 'id="myGpResults"', "function renderMyGPs()", "function loadMyGPs()", "loadMyArea();loadMyGPs();renderDocs();"):
         if token not in app: errors.append(f"Kalahandi GP dashboard finder missing: {token}")
+    for token in ('gpTitle:"', 'gpIntro:"', 'gpBlock:"', 'gpSearch:"', 'gpError:"', 'gpCount:"', '$("myBlock").addEventListener("change"'):
+        if token not in app: errors.append(f"Kalahandi GP language/profile sync missing: {token}")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     for token in ("function migrateLegacyCase()", "janSahayakCaseHistoryMigratedV1", "migrateLegacyCase();"):
@@ -103,7 +105,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v13' not in sw_text:
+    if 'jan-sahayak-shell-v14' not in sw_text:
         errors.append("Service worker cache version is not v10")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
