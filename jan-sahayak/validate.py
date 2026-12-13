@@ -67,6 +67,11 @@ try:
     for entry in entries: actual_blocks[entry.get("block")] = actual_blocks.get(entry.get("block"), 0) + 1
     if actual_blocks != expected_blocks: errors.append("Kalahandi GP block-wise counts do not match the audited 310-entry source list")
     if not gp_data.get("source") or not gp_data.get("sourceLastUpdated") or not gp_data.get("blockNameNote"): errors.append("Kalahandi GP source/normalization metadata missing")
+    cross = gp_data.get("crossCheck", {})
+    if "HAP%20Kalahandi%20District-2026.pdf" not in cross.get("source", "") or cross.get("sourcePublished") != "2026-03" or not cross.get("checkedOn"):
+        errors.append("Kalahandi GP 2026 official cross-check metadata missing")
+    if "Individual GP names" not in cross.get("scope", ""):
+        errors.append("Kalahandi GP cross-check scope must distinguish totals from individual names")
     state_page = (ROOT / "state-directory.html").read_text(encoding="utf-8")
     for token in ('id="kalahandiGPPanel"', 'id="kalahandiGPSearch"', 'id="kalahandiGPBlock"', 'kalahandi-gp.json'):
         if token not in state_page: errors.append(f"Kalahandi GP search UI missing: {token}")
