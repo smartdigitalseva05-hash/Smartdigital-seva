@@ -1565,5 +1565,12 @@
     "sourcePublished": "2026-03",
     "checkedOn": "2026-12-13",
     "scope": "District total (13 blocks, 310 Gram Panchayats) and block-wise Gram Panchayat counts match the 2026 official district administrative profile. Individual GP names, spellings and LGD codes were not independently revalidated in this cross-check."
+  },
+  "gpListVerification": {
+    "source": "https://rdcsdbmp.nic.in/kalahandi-district-grampanchayat/",
+    "sourceTitle": "Kalahandi District Gram Panchayat List — Revenue Divisional Commissioner, Southern Division",
+    "sourceLastUpdated": "26.06.2020",
+    "checkedOn": "2026-12-13",
+    "result": "The app's 310 GP names and source block assignments were checked against the RDC SD published table. App block labels are normalized for display. This is a transcription cross-check against the 2020 source only; it does not verify current changes or LGD codes."
   }
 }
