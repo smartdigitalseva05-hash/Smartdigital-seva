@@ -92,6 +92,8 @@ try:
         errors.append("Dashboard browser voice controls are incomplete")
     for token in ('id="myKalahandi"', 'id="myBlock"', 'id="myVillage"', 'id="myDocuments"', 'id="docDate"', 'janSahayakDocumentsV1'):
         if token not in app: errors.append(f"Personal Kalahandi feature missing: {token}")
+    for token in ("id=\"myCaseHistory\"", "id=\"caseSearch\"", "id=\"caseFilter\"", "id=\"caseHistoryList\"", "janSahayakCaseHistoryV1"):
+        if token not in app: errors.append(f"Case history feature missing: {token}")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
