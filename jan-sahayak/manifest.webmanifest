@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Jan Sahayak — Universal Guide",
-  "short_name": "Jan Sahayak",
-  "description": "भारत के नागरिकों के लिए सरल, चरण-दर-चरण सहायता मार्गदर्शन।",
+  "name": "Jan Sahayak — Personal Kalahandi Assistant",
+  "short_name": "Kalahandi Help",
+  "description": "Kalahandi district-focused personal help app for GP, block, tahasil, certificates and Odisha services.",
   "lang": "hi-IN",
   "start_url": "./app.html",
   "scope": "./",
@@ -20,24 +20,19 @@
   ],
   "shortcuts": [
     {
-      "name": "Jan Sahayak Dashboard",
+      "name": "Kalahandi Personal Dashboard",
       "short_name": "Dashboard",
       "url": "./app.html"
     },
     {
-      "name": "Official Help Directory",
-      "short_name": "Official Help",
-      "url": "./official-directory.html"
-    },
-    {
-      "name": "Step-by-Step Case Guide",
-      "short_name": "Case Guide",
-      "url": "./case-guide.html"
-    },
-    {
-      "name": "State-wise Help",
-      "short_name": "State Help",
+      "name": "Kalahandi GP Directory",
+      "short_name": "GP Directory",
       "url": "./state-directory.html"
+    },
+    {
+      "name": "My Case Guide",
+      "short_name": "My Cases",
+      "url": "./case-guide.html"
     }
   ]
 }
