@@ -143,7 +143,7 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 
 ## v1.6 — Unified App Dashboard
 - Added `app.html` as a single mobile-first entry point that connects the existing case guide, rules-based guidance engine, universal service hub, official directory and state/district directory.
-- Added a local universal search across 20 curated service/help entries and known official portals; this searches the app's built-in index and does not query government databases or the live web.
+- Added a local universal search across 22 curated service/help entries and known official portals; this searches the app's built-in index and does not query government databases or the live web.
 - Added the full 28-state/8-UT selector. Odisha opens the existing district pilot; other regions are clearly marked as awaiting verified district-level content.
 - Added a guided problem checklist for 11 issue types, urgency notice, a copyable help-desk script, print/PDF, and optional local-only saved plan/shortcuts.
 - Added direct dial shortcuts for 112, 1930, 1915 and 1947. Sensitive data is discouraged; no user information is sent to a server by this page.
