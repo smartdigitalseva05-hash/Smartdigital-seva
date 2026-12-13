@@ -11,7 +11,7 @@ India-first, Android-first guidance platform for citizens and professionals. Thi
 - Language selector lists the 22 Scheduled Languages; Hindi, English and Odia starter strings are present in the home page. The full case-flow interface currently has Hindi and English strings plus a limited Odia demo phrase; other languages are not yet translated or verified.
 
 ## Open locally
-Open `index.html` in a modern browser, then select **पूरा Step-by-Step Guide शुरू करें**. You can also open `case-guide.html` directly. Speech features require browser support and may require HTTPS. Progress is stored in the browser's local storage on that device.
+Open `index.html` in a modern browser, then select **ସମ୍ପୂର୍ଣ୍ଣ ପଦକ୍ଷେପ ଅନୁସାରେ ମାର୍ଗଦର୍ଶନ ଆରମ୍ଭ କରନ୍ତୁ**। `case-guide.html` କୁ ସିଧାସଳଖ ମଧ୍ୟ ଖୋଲିପାରିବେ। Speech features require browser support and may require HTTPS. Progress is stored in the browser's local storage on that device.
 
 ## Added in v0.3 — Smart Guidance Engine
 - Added `guidance-engine.html` with question-led branching for hospital, bank, government services, police/safety, education, jobs, legal help, technical issues, and other problems.
