@@ -166,3 +166,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added optional text-to-speech for generated action steps. Generated steps are currently Hindi, so speech playback deliberately uses Hindi voice settings even if the dashboard labels are set to Odia or English.
 - All speech features are feature-detected and show a fallback message when unsupported. Audio is processed by the browser/device speech service; check its own privacy terms. Do not dictate secrets or sensitive personal details.
 - Updated the offline cache version to v5. This is a prototype accessibility improvement, not full 22-language translation or guaranteed offline speech.
+
+
+## v1.9 — Searchable Kalahandi Gram Panchayat directory
+- Added an offline-capable JSON dataset with all 310 numbered Gram Panchayat entries from the Revenue Divisional Commissioner, Southern Division, Government of Odisha's Kalahandi GP list.
+- Added search by GP name/serial number and a 13-block filter in the Kalahandi district panel. Results show source serial number and block mapping.
+- Preserved the published spelling and repeated names as listed; the source is historical and states “Last Updated: 26.06.2020”. This is not a guarantee of current GP boundaries/names. Confirm with the current Block/GP office and LGD before relying on the mapping.
+- The dataset contains GP-to-block mapping only. It does not contain village-to-GP mapping, LGD codes, current elected representatives, office contacts, fees, or service eligibility.
+- Added the JSON file to the offline precache and static audit (310 entries, 13 blocks, unique serials, source metadata).
+- Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanchayat/ (Revenue Divisional Commissioner, Southern Division, Government of Odisha; page last updated 26 June 2020).
