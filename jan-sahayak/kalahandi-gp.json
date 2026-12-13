@@ -1557,5 +1557,6 @@
       "name": "Lanjee",
       "block": "Lanjigarh"
     }
-  ]
+  ],
+  "blockNameNote": "Block labels are normalized to the spellings used by the app's Kalahandi district directory (for example, Th.Rampur → Thuamul-Rampur, Dharamgarh → Dharmagarh, M.Rampur → Madanpur-Rampur). GP names retain the source spelling."
 }
