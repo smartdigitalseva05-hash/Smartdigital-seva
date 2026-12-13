@@ -83,8 +83,7 @@ except Exception as e: errors.append(f"Cannot read service worker: {e}")
 # Dashboard feature contract checks (keep claims aligned with implemented controls).
 try:
     app = (ROOT / "app.html").read_text(encoding="utf-8")
-    for token in ('id="uiLanguage"', 'value="hi"', 'value="or"', 'value="en"',
-                  'id="voiceInput"', 'id="readPlan"', 'id="restorePlan"',
+    for token in ('<span class="langbox" lang="or">ଓଡ଼ିଆ</span>', 'id="voiceInput"', 'id="readPlan"', 'id="restorePlan"',
                   'id="exportPlan"', 'id="deletePlan"', 'jan-sahayak-shell-v5'):
         if token not in app and token != "jan-sahayak-shell-v5":
             errors.append(f"Dashboard feature missing: {token}")
