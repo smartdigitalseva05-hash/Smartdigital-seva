@@ -60,8 +60,16 @@ try:
     entries = gp_data.get("entries", [])
     if len(entries) != 310: errors.append(f"Kalahandi GP dataset expected 310 entries, found {len(entries)}")
     if len({x.get("serial") for x in entries}) != 310: errors.append("Kalahandi GP serial numbers are not unique")
-    if len({x.get("block") for x in entries}) != 13: errors.append("Kalahandi GP dataset must contain 13 blocks")
-    if not gp_data.get("source") or not gp_data.get("sourceLastUpdated"): errors.append("Kalahandi GP source metadata missing")
+    expected_blocks = {"Kalampur":11,"Karlamunda":12,"Kesinga":26,"Koksara":22,"Golamunda":28,
+                       "Jaipatna":22,"Junagarh":34,"Thuamul-Rampur":24,"Narla":26,"Dharmagarh":24,
+                       "Bhawanipatna":36,"Madanpur-Rampur":19,"Lanjigarh":26}
+    actual_blocks = {}
+    for entry in entries: actual_blocks[entry.get("block")] = actual_blocks.get(entry.get("block"), 0) + 1
+    if actual_blocks != expected_blocks: errors.append("Kalahandi GP block-wise counts do not match the audited 310-entry source list")
+    if not gp_data.get("source") or not gp_data.get("sourceLastUpdated") or not gp_data.get("blockNameNote"): errors.append("Kalahandi GP source/normalization metadata missing")
+    state_page = (ROOT / "state-directory.html").read_text(encoding="utf-8")
+    for token in ('id="kalahandiGPPanel"', 'id="kalahandiGPSearch"', 'id="kalahandiGPBlock"', 'kalahandi-gp.json'):
+        if token not in state_page: errors.append(f"Kalahandi GP search UI missing: {token}")
 except Exception as e:
     errors.append(f"Invalid Kalahandi GP dataset: {e}")
 
