@@ -157,3 +157,12 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added a separately confirmed delete action that removes only the saved case record; saved service shortcuts remain untouched.
 - Added basic shape checks and length limits when reopening a stored record. Records remain local to the device; there is no account, cloud backup, or cross-device sync.
 - Bumped the service-worker cache version so installed users can receive the updated dashboard after the browser refreshes its app cache.
+
+
+## v1.8 — Accessible dashboard language and voice controls
+- Added a dashboard interface language selector for Hindi, Odia and English. The selected interface language is remembered locally on the device.
+- The language selector translates the dashboard's primary headings, search controls, problem-intake labels/buttons and shortcut/emergency section labels. It does not yet translate every linked page, every service entry, or the rules-generated guidance text; those remain Hindi-first.
+- Added optional browser speech recognition to dictate the short problem description, when supported by the browser/device. Recognition language follows the selected dashboard language; Odia recognition availability depends on the browser's speech service.
+- Added optional text-to-speech for generated action steps. Generated steps are currently Hindi, so speech playback deliberately uses Hindi voice settings even if the dashboard labels are set to Odia or English.
+- All speech features are feature-detected and show a fallback message when unsupported. Audio is processed by the browser/device speech service; check its own privacy terms. Do not dictate secrets or sensitive personal details.
+- Updated the offline cache version to v5. This is a prototype accessibility improvement, not full 22-language translation or guaranteed offline speech.
