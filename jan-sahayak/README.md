@@ -149,3 +149,11 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Added direct dial shortcuts for 112, 1930, 1915 and 1947. Sensitive data is discouraged; no user information is sent to a server by this page.
 - Linked the dashboard from the home page, added a PWA shortcut, and included it in the v3 offline shell.
 - Important limitations: this is a client-side PWA prototype. Search is limited to the curated local index; there is no AI, backend account, cloud sync, official application submission, live case tracking, or verified district data for all India. Speech and full translation are not included in this dashboard. Browser/Android installation and offline behavior still require device testing.
+
+
+## v1.7 — Local case record controls
+- Added a restore button to reopen the last saved problem plan on the same browser/device.
+- Added JSON export so a user can keep a portable backup of the saved case plan.
+- Added a separately confirmed delete action that removes only the saved case record; saved service shortcuts remain untouched.
+- Added basic shape checks and length limits when reopening a stored record. Records remain local to the device; there is no account, cloud backup, or cross-device sync.
+- Bumped the service-worker cache version so installed users can receive the updated dashboard after the browser refreshes its app cache.
