@@ -56,9 +56,20 @@ try:
 except Exception as e: errors.append(f"Invalid PWA manifest: {e}")
 
 try:
+    gp_data = json.loads((ROOT/"kalahandi-gp.json").read_text(encoding="utf-8"))
+    entries = gp_data.get("entries", [])
+    if len(entries) != 310: errors.append(f"Kalahandi GP dataset expected 310 entries, found {len(entries)}")
+    if len({x.get("serial") for x in entries}) != 310: errors.append("Kalahandi GP serial numbers are not unique")
+    if len({x.get("block") for x in entries}) != 13: errors.append("Kalahandi GP dataset must contain 13 blocks")
+    if not gp_data.get("source") or not gp_data.get("sourceLastUpdated"): errors.append("Kalahandi GP source metadata missing")
+except Exception as e:
+    errors.append(f"Invalid Kalahandi GP dataset: {e}")
+
+try:
     sw=(ROOT/"service-worker.js").read_text(encoding="utf-8")
     for entry in CORE:
         if entry not in sw: errors.append(f"Service worker does not precache {entry}")
+    if "./kalahandi-gp.json" not in sw: errors.append("Service worker does not precache Kalahandi GP dataset")
 except Exception as e: errors.append(f"Cannot read service worker: {e}")
 
 # Dashboard feature contract checks (keep claims aligned with implemented controls).
@@ -74,8 +85,8 @@ try:
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v5' not in sw_text:
-        errors.append("Service worker cache version is not v5")
+    if 'jan-sahayak-shell-v6' not in sw_text:
+        errors.append("Service worker cache version is not v6")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
