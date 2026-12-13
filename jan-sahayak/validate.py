@@ -96,8 +96,10 @@ try:
         if token not in app: errors.append(f"Case history feature missing: {token}")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
+    for token in ("function migrateLegacyCase()", "janSahayakCaseHistoryMigratedV1", "migrateLegacyCase();"):
+        if token not in app: errors.append(f"Legacy case migration missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v10' not in sw_text:
+    if 'jan-sahayak-shell-v11' not in sw_text:
         errors.append("Service worker cache version is not v10")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
