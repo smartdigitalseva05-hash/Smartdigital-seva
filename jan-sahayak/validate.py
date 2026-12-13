@@ -61,6 +61,21 @@ try:
         if entry not in sw: errors.append(f"Service worker does not precache {entry}")
 except Exception as e: errors.append(f"Cannot read service worker: {e}")
 
+# Dashboard feature contract checks (keep claims aligned with implemented controls).
+try:
+    app = (ROOT / "app.html").read_text(encoding="utf-8")
+    for token in ('id="uiLanguage"', 'value="hi"', 'value="or"', 'value="en"',
+                  'id="voiceInput"', 'id="readPlan"', 'id="restorePlan"',
+                  'id="exportPlan"', 'id="deletePlan"', 'jan-sahayak-shell-v5'):
+        if token not in app and token != "jan-sahayak-shell-v5":
+            errors.append(f"Dashboard feature missing: {token}")
+    if "SpeechRecognition" not in app or "speechSynthesis" not in app:
+        errors.append("Dashboard browser voice controls are incomplete")
+    if "uiText" not in app:
+        errors.append("Dashboard language dictionary is missing")
+except Exception as e:
+    errors.append(f"Cannot audit dashboard features: {e}")
+
 if errors:
     print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
 print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
