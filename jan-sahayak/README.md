@@ -175,3 +175,14 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - The dataset contains GP-to-block mapping only. It does not contain village-to-GP mapping, LGD codes, current elected representatives, office contacts, fees, or service eligibility.
 - Added the JSON file to the offline precache and static audit (310 entries, 13 blocks, unique serials, source metadata).
 - Source: https://rdcsdbmp.nic.in/kalahandi-district-grampanchayat/ (Revenue Divisional Commissioner, Southern Division, Government of Odisha; page last updated 26 June 2020).
+
+
+## v2.0 — Personal Kalahandi Assistant
+- Repositioned the main dashboard as a personal Kalahandi-first app instead of a broad all-India service catalogue.
+- Removed the all-India state picker from the primary dashboard and replaced it with a direct Kalahandi district entry point.
+- Simplified top navigation to the personal dashboard, Kalahandi directory, case notes, and official help.
+- Replaced generic dashboard quick links with Kalahandi GP search, block/tahasil directory, Kalahandi Collectorate, Odisha e-District, Bhulekh, Odisha One, rural services, and emergency help.
+- Updated PWA app name, description, and shortcuts for Kalahandi.
+- Existing guide pages, Sambalpur pilot, national references, case tools, and source data are retained in the feature branch. They are no longer promoted as the main dashboard experience; no project files were permanently deleted.
+- The 310-entry Kalahandi GP source remains historical (official page last updated 26 June 2020); current GP details must be confirmed with the relevant Block/GP office.
+- This is still a code-level prototype. No live deployment, Android device test, account sync, or Play Store publication has been performed.
