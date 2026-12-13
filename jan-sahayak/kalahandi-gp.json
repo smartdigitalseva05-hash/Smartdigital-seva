@@ -5,7 +5,7 @@
   "sourceLastUpdated": "26.06.2020",
   "retrieved": "2026-12-13",
   "recordCount": 310,
-  "warning": "Official historical directory. Names/block mapping may have changed; verify with current Block/GP office and LGD before relying on it.",
+  "warning": "The official 2026 Kalahandi Heat Wave Action Plan confirms 13 blocks, 310 Gram Panchayats and matching block-wise GP counts. Individual GP names/spellings in this searchable list still come from the older Southern Revenue Division directory (last updated 26.06.2020); confirm a specific GP and its LGD code with the current Block/GP office or LGD before relying on it.",
   "entries": [
     {
       "serial": 1,
@@ -1558,5 +1558,12 @@
       "block": "Lanjigarh"
     }
   ],
-  "blockNameNote": "Block labels are normalized to the spellings used by the app's Kalahandi district directory (for example, Th.Rampur → Thuamul-Rampur, Dharamgarh → Dharmagarh, M.Rampur → Madanpur-Rampur). GP names retain the source spelling."
+  "blockNameNote": "Block labels are normalized to the spellings used by the app's Kalahandi district directory (for example, Th.Rampur → Thuamul-Rampur, Dharamgarh → Dharmagarh, M.Rampur → Madanpur-Rampur). GP names retain the source spelling.",
+  "crossCheck": {
+    "source": "https://kalahandi.odisha.gov.in/sites/default/files/2026-03/HAP%20Kalahandi%20District-2026.pdf",
+    "sourceTitle": "Kalahandi District Heat Wave Action Plan 2026",
+    "sourcePublished": "2026-03",
+    "checkedOn": "2026-12-13",
+    "scope": "District total (13 blocks, 310 Gram Panchayats) and block-wise Gram Panchayat counts match the 2026 official district administrative profile. Individual GP names, spellings and LGD codes were not independently revalidated in this cross-check."
+  }
 }
