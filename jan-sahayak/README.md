@@ -186,3 +186,5 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - Existing guide pages, Sambalpur pilot, national references, case tools, and source data are retained in the feature branch. They are no longer promoted as the main dashboard experience; no project files were permanently deleted.
 - The 310-entry Kalahandi GP source remains historical (official page last updated 26 June 2020); current GP details must be confirmed with the relevant Block/GP office.
 - This is still a code-level prototype. No live deployment, Android device test, account sync, or Play Store publication has been performed.
+
+- v2.1: Kalahandi directory now opens by default; preferred Kalahandi block and tahasil can be remembered locally on this device (no account/cloud sync). PWA cache version v8.
