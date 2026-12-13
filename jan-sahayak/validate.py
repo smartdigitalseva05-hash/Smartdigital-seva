@@ -9,7 +9,7 @@ PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html",
          "modules.html", "official-directory.html", "state-directory.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
         "./guidance-engine.html", "./official-directory.html", "./state-directory.html",
-        "./manifest.webmanifest", "./icon.svg"]
+        "./manifest.webmanifest", "./icon.svg", "./kalahandi-gp.json"]
 errors = []
 
 class Audit(HTMLParser):
@@ -90,11 +90,13 @@ try:
             errors.append(f"Dashboard feature missing: {token}")
     if "SpeechRecognition" not in app or "speechSynthesis" not in app:
         errors.append("Dashboard browser voice controls are incomplete")
+    for token in ('id="myKalahandi"', 'id="myBlock"', 'id="myVillage"', 'id="myDocuments"', 'id="docDate"', 'janSahayakDocumentsV1'):
+        if token not in app: errors.append(f"Personal Kalahandi feature missing: {token}")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v6' not in sw_text:
-        errors.append("Service worker cache version is not v6")
+    if 'jan-sahayak-shell-v10' not in sw_text:
+        errors.append("Service worker cache version is not v10")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
