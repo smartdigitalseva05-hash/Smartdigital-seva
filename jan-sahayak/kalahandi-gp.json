@@ -1,0 +1,1561 @@
+{
+  "district": "Kalahandi",
+  "source": "https://rdcsdbmp.nic.in/kalahandi-district-grampanchayat/",
+  "sourceOwner": "Revenue Divisional Commissioner, Southern Division, Government of Odisha",
+  "sourceLastUpdated": "26.06.2020",
+  "retrieved": "2026-12-13",
+  "recordCount": 310,
+  "warning": "Official historical directory. Names/block mapping may have changed; verify with current Block/GP office and LGD before relying on it.",
+  "entries": [
+    {
+      "serial": 1,
+      "name": "Badkutru",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 2,
+      "name": "Bandhakana",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 3,
+      "name": "Bijmara",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 4,
+      "name": "Deypur",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 5,
+      "name": "Haramal",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 6,
+      "name": "Kalampur",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 7,
+      "name": "Kotagaon(Balagaon)",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 8,
+      "name": "Mandal",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 9,
+      "name": "Mingur",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 10,
+      "name": "Nuagaon",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 11,
+      "name": "Pandigaon",
+      "block": "Kalampur"
+    },
+    {
+      "serial": 12,
+      "name": "Karlamunda",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 13,
+      "name": "Gajabahal",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 14,
+      "name": "Joradobra",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 15,
+      "name": "Teresinga",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 16,
+      "name": "Pourkela",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 17,
+      "name": "Borpadar",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 18,
+      "name": "Rajpur",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 19,
+      "name": "Rinja",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 20,
+      "name": "Risida",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 21,
+      "name": "Regeda",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 22,
+      "name": "S.malpada",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 23,
+      "name": "Saplahara",
+      "block": "Karlamunda"
+    },
+    {
+      "serial": 24,
+      "name": "Adhamunda",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 25,
+      "name": "Balsi",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 26,
+      "name": "Belkhandi",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 27,
+      "name": "Boria",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 28,
+      "name": "Chancher",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 29,
+      "name": "Deogaon",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 30,
+      "name": "Gaigaon",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 31,
+      "name": "Gokuleswar",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 32,
+      "name": "Hatikhoj",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 33,
+      "name": "Kandel",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 34,
+      "name": "Kantesir",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 35,
+      "name": "Kasurpada",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 36,
+      "name": "Kikia",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 37,
+      "name": "Kundabandh",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 38,
+      "name": "Laitara",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 39,
+      "name": "Nasigaon",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 40,
+      "name": "Nunmath",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 41,
+      "name": "Paralsinga",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 42,
+      "name": "Pastikudi",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 43,
+      "name": "Patharla",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 44,
+      "name": "Phatkamal",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 45,
+      "name": "Sirjapali",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 46,
+      "name": "Sirol",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 47,
+      "name": "Tundla",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 48,
+      "name": "Turlakhaman",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 49,
+      "name": "Utkela",
+      "block": "Kesinga"
+    },
+    {
+      "serial": 50,
+      "name": "Ampani",
+      "block": "Koksara"
+    },
+    {
+      "serial": 51,
+      "name": "Kandabutra",
+      "block": "Koksara"
+    },
+    {
+      "serial": 52,
+      "name": "Kaudola",
+      "block": "Koksara"
+    },
+    {
+      "serial": 53,
+      "name": "Kashibahal",
+      "block": "Koksara"
+    },
+    {
+      "serial": 54,
+      "name": "Koksara",
+      "block": "Koksara"
+    },
+    {
+      "serial": 55,
+      "name": "Khuntia",
+      "block": "Koksara"
+    },
+    {
+      "serial": 56,
+      "name": "Gambhariguda",
+      "block": "Koksara"
+    },
+    {
+      "serial": 57,
+      "name": "Gotomunda",
+      "block": "Koksara"
+    },
+    {
+      "serial": 58,
+      "name": "Temra",
+      "block": "Koksara"
+    },
+    {
+      "serial": 59,
+      "name": "Dahagaon",
+      "block": "Koksara"
+    },
+    {
+      "serial": 60,
+      "name": "Dalguma",
+      "block": "Koksara"
+    },
+    {
+      "serial": 61,
+      "name": "Dudukathenga",
+      "block": "Koksara"
+    },
+    {
+      "serial": 62,
+      "name": "Podaguda",
+      "block": "Koksara"
+    },
+    {
+      "serial": 63,
+      "name": "Phupgaon",
+      "block": "Koksara"
+    },
+    {
+      "serial": 64,
+      "name": "Badpodaguda",
+      "block": "Koksara"
+    },
+    {
+      "serial": 65,
+      "name": "Baradanga",
+      "block": "Koksara"
+    },
+    {
+      "serial": 66,
+      "name": "Mahima",
+      "block": "Koksara"
+    },
+    {
+      "serial": 67,
+      "name": "Majhiguda",
+      "block": "Koksara"
+    },
+    {
+      "serial": 68,
+      "name": "Musapali",
+      "block": "Koksara"
+    },
+    {
+      "serial": 69,
+      "name": "Moter",
+      "block": "Koksara"
+    },
+    {
+      "serial": 70,
+      "name": "Rengalpali",
+      "block": "Koksara"
+    },
+    {
+      "serial": 71,
+      "name": "Ladugaon",
+      "block": "Koksara"
+    },
+    {
+      "serial": 72,
+      "name": "Badchergaon",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 73,
+      "name": "Bordi",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 74,
+      "name": "Borguda",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 75,
+      "name": "Brundabahal",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 76,
+      "name": "Chahaka",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 77,
+      "name": "Chapria",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 78,
+      "name": "Chichia",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 79,
+      "name": "Daspur",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 80,
+      "name": "Dhamanpur",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 81,
+      "name": "Farang",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 82,
+      "name": "Funda",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 83,
+      "name": "Gandamer",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 84,
+      "name": "Golamunda",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 85,
+      "name": "Kegaon",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 86,
+      "name": "Khaliakani",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 87,
+      "name": "Khaliapali",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 88,
+      "name": "Khamarhaldi",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 89,
+      "name": "Kuhura",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 90,
+      "name": "Leter",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 91,
+      "name": "Mahaling",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 92,
+      "name": "Manjhari",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 93,
+      "name": "Naktikani",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 94,
+      "name": "Nuagaon",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 95,
+      "name": "Rengsapali",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 96,
+      "name": "Sinapali",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 97,
+      "name": "Temri",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 98,
+      "name": "Uchhala",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 99,
+      "name": "Udesurung",
+      "block": "Golamunda"
+    },
+    {
+      "serial": 100,
+      "name": "Anlabhata",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 101,
+      "name": "Badtemari",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 102,
+      "name": "Badkarlakot",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 103,
+      "name": "Badpujhariguda",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 104,
+      "name": "Bandigaon",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 105,
+      "name": "Baner",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 106,
+      "name": "Bhainripali",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 107,
+      "name": "Bhejiguda",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 108,
+      "name": "Dhansuli",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 109,
+      "name": "Hirapur",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 110,
+      "name": "Jaipatna",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 111,
+      "name": "Khaliabhata",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 112,
+      "name": "Kuchagaon",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 113,
+      "name": "Mangalpur",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 114,
+      "name": "Mukhiguda",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 115,
+      "name": "Paikendumundi",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 116,
+      "name": "Pratappur",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 117,
+      "name": "Ranmal",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 118,
+      "name": "Rengalpali",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 119,
+      "name": "Sargiguda",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 120,
+      "name": "Sindhikaguda",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 121,
+      "name": "Uchhla",
+      "block": "Jaipatna"
+    },
+    {
+      "serial": 122,
+      "name": "Atigaon",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 123,
+      "name": "Baldiamal",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 124,
+      "name": "Banijara",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 125,
+      "name": "Bankapalash",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 126,
+      "name": "Baxi-Tulsipali",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 127,
+      "name": "Bhainriguda",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 128,
+      "name": "Budhidara",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 129,
+      "name": "Charbahal",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 130,
+      "name": "Charbhati",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 131,
+      "name": "Chhoriagarh",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 132,
+      "name": "Chichaiguda",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 133,
+      "name": "Chingudisar",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 134,
+      "name": "Dasigaon",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 135,
+      "name": "Deydara",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 136,
+      "name": "Dundelmal",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 137,
+      "name": "Goud Chhendia",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 138,
+      "name": "Habaspur",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 139,
+      "name": "Kaleigaon",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 140,
+      "name": "Kaliakundal",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 141,
+      "name": "Kalopala",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 142,
+      "name": "Kendupati",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 143,
+      "name": "Mahichala",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 144,
+      "name": "Maliguda",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 145,
+      "name": "Matigaon",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 146,
+      "name": "Meriabandhli",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 147,
+      "name": "Mundraguda",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 148,
+      "name": "Naktiguda",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 149,
+      "name": "Nandol",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 150,
+      "name": "Palash",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 151,
+      "name": "Pilkia",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 152,
+      "name": "Rajpur",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 153,
+      "name": "S. Kundamal",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 154,
+      "name": "Taljaring",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 155,
+      "name": "Talmala",
+      "block": "Junagarh"
+    },
+    {
+      "serial": 156,
+      "name": "Adri",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 157,
+      "name": "Karlapat",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 158,
+      "name": "Kaniguma",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 159,
+      "name": "Kiapadar",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 160,
+      "name": "Kerpai",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 161,
+      "name": "Gunpur",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 162,
+      "name": "Gopalpur",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 163,
+      "name": "Gopinathpur",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 164,
+      "name": "Dumerpadar",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 165,
+      "name": "Talambapadar",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 166,
+      "name": "Taljhapi",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 167,
+      "name": "Talnagi",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 168,
+      "name": "Thuamul",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 169,
+      "name": "Thumaul Rampur",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 170,
+      "name": "Nakrundi",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 171,
+      "name": "Padepadar",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 172,
+      "name": "Podapadar(B)",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 173,
+      "name": "Badchhatrang",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 174,
+      "name": "Bagdiani",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 175,
+      "name": "Birikot",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 176,
+      "name": "Mohulpatana",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 177,
+      "name": "Maligaon",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 178,
+      "name": "Sindhipadar",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 179,
+      "name": "Silat",
+      "block": "Thuamul-Rampur"
+    },
+    {
+      "serial": 180,
+      "name": "Baddharpur",
+      "block": "Narla"
+    },
+    {
+      "serial": 181,
+      "name": "Bagpur",
+      "block": "Narla"
+    },
+    {
+      "serial": 182,
+      "name": "Balsinga",
+      "block": "Narla"
+    },
+    {
+      "serial": 183,
+      "name": "Bhanpur",
+      "block": "Narla"
+    },
+    {
+      "serial": 184,
+      "name": "Bhimkela",
+      "block": "Narla"
+    },
+    {
+      "serial": 185,
+      "name": "Gadebandh",
+      "block": "Narla"
+    },
+    {
+      "serial": 186,
+      "name": "Ghantmal",
+      "block": "Narla"
+    },
+    {
+      "serial": 187,
+      "name": "Ghodabandh",
+      "block": "Narla"
+    },
+    {
+      "serial": 188,
+      "name": "Gigina",
+      "block": "Narla"
+    },
+    {
+      "serial": 189,
+      "name": "Karmegoan",
+      "block": "Narla"
+    },
+    {
+      "serial": 190,
+      "name": "Kurmel",
+      "block": "Narla"
+    },
+    {
+      "serial": 191,
+      "name": "Mandel",
+      "block": "Narla"
+    },
+    {
+      "serial": 192,
+      "name": "Muskuti",
+      "block": "Narla"
+    },
+    {
+      "serial": 193,
+      "name": "Narla",
+      "block": "Narla"
+    },
+    {
+      "serial": 194,
+      "name": "Nishanpur",
+      "block": "Narla"
+    },
+    {
+      "serial": 195,
+      "name": "Palam",
+      "block": "Narla"
+    },
+    {
+      "serial": 196,
+      "name": "Rakshi",
+      "block": "Narla"
+    },
+    {
+      "serial": 197,
+      "name": "Rupra",
+      "block": "Narla"
+    },
+    {
+      "serial": 198,
+      "name": "Rupra Road",
+      "block": "Narla"
+    },
+    {
+      "serial": 199,
+      "name": "Santpur",
+      "block": "Narla"
+    },
+    {
+      "serial": 200,
+      "name": "Sargiguda",
+      "block": "Narla"
+    },
+    {
+      "serial": 201,
+      "name": "Sarian",
+      "block": "Narla"
+    },
+    {
+      "serial": 202,
+      "name": "Sergarh",
+      "block": "Narla"
+    },
+    {
+      "serial": 203,
+      "name": "Takarla",
+      "block": "Narla"
+    },
+    {
+      "serial": 204,
+      "name": "Tulapada",
+      "block": "Narla"
+    },
+    {
+      "serial": 205,
+      "name": "Ulikupa",
+      "block": "Narla"
+    },
+    {
+      "serial": 206,
+      "name": "Badbasul",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 207,
+      "name": "Badfurla",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 208,
+      "name": "Badghumar",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 209,
+      "name": "Bagad",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 210,
+      "name": "Behera",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 211,
+      "name": "Boden",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 212,
+      "name": "Br. Chhendia",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 213,
+      "name": "Chhanchanbahali",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 214,
+      "name": "Chhilipa",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 215,
+      "name": "Dhanarpur",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 216,
+      "name": "Dumerguda",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 217,
+      "name": "Gadiajore",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 218,
+      "name": "Jayantpur",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 219,
+      "name": "Kadlimunda",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 220,
+      "name": "Kanagaon",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 221,
+      "name": "Kankeri",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 222,
+      "name": "Khairpadar",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 223,
+      "name": "Nandagaon",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 224,
+      "name": "Parla",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 225,
+      "name": "Sandhikulihari",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 226,
+      "name": "Tambachhada",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 227,
+      "name": "Tarapur",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 228,
+      "name": "Tendapali",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 229,
+      "name": "Tipiguda",
+      "block": "Dharmagarh"
+    },
+    {
+      "serial": 230,
+      "name": "Artal",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 231,
+      "name": "Borbhata",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 232,
+      "name": "Borda",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 233,
+      "name": "Chachagaon",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 234,
+      "name": "Chancher",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 235,
+      "name": "Chheliamal",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 236,
+      "name": "Dadpur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 237,
+      "name": "Deypur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 238,
+      "name": "Duarsuni",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 239,
+      "name": "Dumuria",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 240,
+      "name": "Gandhabarjhola",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 241,
+      "name": "Gudialipadar",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 242,
+      "name": "Gurjung",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 243,
+      "name": "Jugsaipatna",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 244,
+      "name": "Kalam",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 245,
+      "name": "Kamathana",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 246,
+      "name": "Karlaguda",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 247,
+      "name": "Karlapada",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 248,
+      "name": "Kendupati",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 249,
+      "name": "Kuliamal",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 250,
+      "name": "Kutrukhamar",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 251,
+      "name": "Madiguda",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 252,
+      "name": "Malgaon",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 253,
+      "name": "Matia",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 254,
+      "name": "Medinipur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 255,
+      "name": "Laxmipur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 256,
+      "name": "Palna",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 257,
+      "name": "Palsijharan",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 258,
+      "name": "Risigaon",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 259,
+      "name": "Sagada",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 260,
+      "name": "Sripur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 261,
+      "name": "Sikuan",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 262,
+      "name": "Seinpur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 263,
+      "name": "Talbelgaon",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 264,
+      "name": "Thuapadar",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 265,
+      "name": "Udeypur",
+      "block": "Bhawanipatna"
+    },
+    {
+      "serial": 266,
+      "name": "Alatara",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 267,
+      "name": "Gochhadengen",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 268,
+      "name": "Mohangiri",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 269,
+      "name": "Singhpur",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 270,
+      "name": "Barabandha",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 271,
+      "name": "Dudukaranja",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 272,
+      "name": "M. Rampur",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 273,
+      "name": "Pandakamal",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 274,
+      "name": "Nunpur",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 275,
+      "name": "Madanpur",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 276,
+      "name": "Manikera",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 277,
+      "name": "Muding",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 278,
+      "name": "Saidalanga",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 279,
+      "name": "Urladani",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 280,
+      "name": "Lubengarh",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 281,
+      "name": "Salepali",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 282,
+      "name": "Bamak",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 283,
+      "name": "Dedsuli",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 284,
+      "name": "Domkarlakhunta",
+      "block": "Madanpur-Rampur"
+    },
+    {
+      "serial": 285,
+      "name": "Pokhoribandha",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 286,
+      "name": "Lanjigarh Road",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 287,
+      "name": "Kadamguda",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 288,
+      "name": "Kamardha",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 289,
+      "name": "Bhurtigarh",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 290,
+      "name": "Gobardhanpur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 291,
+      "name": "Gunduri",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 292,
+      "name": "Bhatangpadar",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 293,
+      "name": "Biswanathpur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 294,
+      "name": "Champadeipur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 295,
+      "name": "Bandhapari",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 296,
+      "name": "Bedagaon",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 297,
+      "name": "Kumkhal",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 298,
+      "name": "Chhatrapur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 299,
+      "name": "Baterlima",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 300,
+      "name": "Kankutru",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 301,
+      "name": "Bengaon",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 302,
+      "name": "Lakhabahali",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 303,
+      "name": "Pahadpadar",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 304,
+      "name": "Malijubang",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 305,
+      "name": "Bijepur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 306,
+      "name": "Jagannathpur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 307,
+      "name": "Basantpada",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 308,
+      "name": "Lanjigarh",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 309,
+      "name": "Trilochanpur",
+      "block": "Lanjigarh"
+    },
+    {
+      "serial": 310,
+      "name": "Lanjee",
+      "block": "Lanjigarh"
+    }
+  ]
+}
