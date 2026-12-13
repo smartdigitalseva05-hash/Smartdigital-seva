@@ -73,6 +73,9 @@ try:
         errors.append("Dashboard browser voice controls are incomplete")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
+    sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
+    if 'jan-sahayak-shell-v5' not in sw_text:
+        errors.append("Service worker cache version is not v5")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
