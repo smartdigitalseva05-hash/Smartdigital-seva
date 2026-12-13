@@ -188,3 +188,5 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - This is still a code-level prototype. No live deployment, Android device test, account sync, or Play Store publication has been performed.
 
 - v2.1: Kalahandi directory now opens by default; preferred Kalahandi block and tahasil can be remembered locally on this device (no account/cloud sync). PWA cache version v8.
+
+- v2.2: Case Guide and Official Help now share the compact Kalahandi-first navigation. The national help links are retained as secondary references; the broad Universal Service Hub is no longer promoted on the personal dashboard.
