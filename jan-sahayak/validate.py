@@ -98,6 +98,8 @@ try:
         if token not in app: errors.append(f"Kalahandi GP dashboard finder missing: {token}")
     for token in ('gpTitle:"', 'gpIntro:"', 'gpBlock:"', 'gpSearch:"', 'gpError:"', 'gpCount:"', '$("myBlock").addEventListener("change"'):
         if token not in app: errors.append(f"Kalahandi GP language/profile sync missing: {token}")
+    if 'id="kalahandiOfficeContacts"' not in (ROOT / "official-directory.html").read_text(encoding="utf-8"):
+        errors.append("Kalahandi official office contacts section is missing")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     for token in ("function migrateLegacyCase()", "janSahayakCaseHistoryMigratedV1", "migrateLegacyCase();"):
