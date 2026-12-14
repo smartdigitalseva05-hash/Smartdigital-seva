@@ -122,7 +122,7 @@ try:
         errors.append("Service worker cache version is not the expected v21")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
-    for item in ('id="kalahandiBloodHelp"', 'DHH / Odisha Blood Centre', 'SDH, ଧର୍ମଗଡ଼', 'Agrawal Radhe Blood Centre', 'eblood.odisha.gov.in', 'eraktkosh.mohfw.gov.in'):
+    for item in ('id="kalahandiBloodHelp"', 'DHH / Odisha Blood Centre', 'SDH, ଧର୍ମଗଡ଼', 'Agrawal Radhe Nursing Home', 'eblood.odisha.gov.in', 'eraktkosh.mohfw.gov.in'):
         if item not in directory: errors.append(f"Kalahandi blood support directory missing: {item}")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
