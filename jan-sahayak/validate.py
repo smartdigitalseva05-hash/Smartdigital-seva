@@ -117,7 +117,7 @@ try:
         if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
     for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
         if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
-    for token in ('id="manipulationShield"', "ଗ୍ୟାସଲାଇଟିଂ", "STOP–CHECK–CHOOSE", "ଭାବନାତ୍ମକ ବ୍ଲାକମେଲ୍", 'id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
+    for token in ('id="manipulationShield"', "ଗ୍ୟାସଲାଇଟିଂ", "STOP–CHECK–CHOOSE", "ଦୋଷବୋଧ ଦେବା", 'id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
         if token not in life_page: errors.append(f"Wisdom school / decision demo missing: {token}")
     for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "gaslighting", "psychological manipulation", "love bombing", "manipulation shield", "ମନୋବୈଜ୍ଞାନିକ ଚାପ", "ଗ୍ୟାସଲାଇଟିଂ", "30 day", "୩୦ ଦିନ", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
         if token not in app: errors.append(f"Wisdom school dashboard search missing: {token}")
