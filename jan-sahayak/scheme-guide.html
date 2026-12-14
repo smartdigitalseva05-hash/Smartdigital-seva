@@ -36,4 +36,5 @@
  $("saveGrievance").addEventListener("click",()=>{if(rows.length>=30){$("grievanceMsg").textContent="ସର୍ବାଧିକ 30ଟି ରେକର୍ଡ ରଖିପାରିବେ। ପୁରୁଣା ରେକର୍ଡ ହଟାନ୍ତୁ।";return;}const ref=$("grievanceId").value.trim();if(ref&&!/^[A-Za-z0-9-]{3,40}$/.test(ref)){$("grievanceMsg").textContent="ରେଫରେନ୍ସ IDରେ କେବଳ ଇଂରାଜୀ ଅକ୍ଷର, ସଂଖ୍ୟା ଓ hyphen ବ୍ୟବହାର କରନ୍ତୁ।";return;}rows.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),topic:$("grievanceTopic").value,date:$("grievanceDate").value,ref,status:$("grievanceState").value,note:$("grievanceNote").value.trim()});$("grievanceId").value="";$("grievanceNote").value="";save("ଫଲୋ-ଅପ୍ ରେକର୍ଡ ଏହି ଫୋନ୍‌ରେ ସଞ୍ଚୟ ହେଲା।");});
  render();
 })();
-</script></body></html>
+</script><script src="update-manager.js" defer></script>
+</body></html>
