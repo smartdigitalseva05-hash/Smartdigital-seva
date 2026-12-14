@@ -51,4 +51,5 @@ $("make").addEventListener("click",build);$("clear").addEventListener("click",()
 $("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("script").textContent);$("status").textContent="ବାର୍ତ୍ତା କପି ହୋଇଗଲା।"}catch(e){$("status").textContent="କପି ସୁବିଧା ଉପଲବ୍ଧ ନାହିଁ; ବାକ୍ୟଟି ବାଛି କପି କରନ୍ତୁ।"}});
 $("save").addEventListener("click",()=>{try{const item={area:$("area").value,state:$("state").value,district:$("district").value,role:$("role").value,urgency:$("urgency").value,problem:$("problem").value,createdAt:new Date().toISOString(),note:"କେବଳ ଏହି ଡିଭାଇସ୍‌ରେ ସଞ୍ଚୟ ହେବ; ସମ୍ବେଦନଶୀଳ ସୂଚନା ରଖନ୍ତୁ ନାହିଁ।"};const all=JSON.parse(localStorage.getItem("janSahayakCases")||"[]");all.unshift(item);localStorage.setItem("janSahayakCases",JSON.stringify(all.slice(0,20)));$("status").textContent="ଏହି ସୂଚନା କେବଳ ଏହି ଡିଭାଇସ୍‌ର ବ୍ରାଉଜରରେ ସଞ୍ଚୟ ହୋଇଛି। ଏହା ସରକାରୀ ମାମଲା ଟ୍ରାକିଂ ନୁହେଁ।"}catch(e){$("status").textContent="ବ୍ରାଉଜର ଷ୍ଟୋରେଜ୍ ଉପଲବ୍ଧ ନାହିଁ; ସଞ୍ଚୟ ହୋଇନାହିଁ।"}});
 $("print").addEventListener("click",()=>window.print());
-</script></body></html>
+</script><script src="update-manager.js" defer></script>
+</body></html>
