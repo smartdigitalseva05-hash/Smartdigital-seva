@@ -128,6 +128,11 @@ try:
     family_page = (ROOT / "family-safety.html").read_text(encoding="utf-8")
     for item in ('id="familySafetyShortcut"', "family-safety.html"):
         if item not in life_page: errors.append(f"Family safety shortcut missing: {item}")
+    root_fear = (ROOT / "fear-root-cause.html").read_text(encoding="utf-8")
+    for item in ("ଭୟର ମୂଳ କାରଣ", "ପୁରୁଣା ଖରାପ ଅନୁଭବ", "ତଥ୍ୟ ଓ ଅନୁମାନ", "୨୧ ଦିନର ଅଭ୍ୟାସ", "ପେଶାଦାର ସହାୟତା", "function showAnswer"):
+        if item not in root_fear: errors.append(f"Fear root-cause masterclass missing: {item}")
+    for item in ('id="fearRootCauseShortcut"', "fear-root-cause.html"):
+        if item not in life_page: errors.append(f"Fear root-cause shortcut missing: {item}")
     for item in ("ପରିବାର ସୁରକ୍ଷା", "ପରିବାରକୁ", "୧୧୨", "ଘଟଣା ପରେ"):
         if item not in family_page: errors.append(f"Family safety guide missing: {item}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
@@ -161,8 +166,8 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v47' not in sw_text:
-        errors.append("Service worker cache version is not the expected v46")
+    if 'jan-sahayak-shell-v48' not in sw_text:
+        errors.append("Service worker cache version is not the expected v48")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
