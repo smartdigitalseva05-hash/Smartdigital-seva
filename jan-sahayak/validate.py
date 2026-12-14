@@ -108,6 +108,11 @@ try:
         errors.append("Odia speech synthesis locale is not configured")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
+    life_page = (ROOT / "life-skills.html").read_text(encoding="utf-8")
+    for token in ('id="lifeSearch"', 'id="lifeSearchCount"', 'id="lifeSearchEmpty"', "function run()", "betrayal", "failure", "ଆତ୍ମବିଶ୍ୱାସ", "ଝଗଡ଼ା"):
+        if token not in life_page: errors.append(f"Life problem search / simple solutions missing: {token}")
+    if 'u:"life-skills.html"' not in app or "soft skills" not in app:
+        errors.append("Dashboard global search does not include life problem guidance")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
     for item in ("spdp.odisha.gov.in", "scholarship.odisha.gov.in", "fup.odisha.gov.in", "food.odisha.gov.in", "odishaone.gov.in", "ରସିଦ ନମ୍ବର"):
         if item not in scheme_page: errors.append(f"Government scheme guide missing: {item}")
@@ -124,7 +129,7 @@ try:
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     if 'jan-sahayak-shell-v26' not in sw_text:
-        errors.append("Service worker cache version is not the expected v26")
+        errors.append("Service worker cache version is not the expected v27")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
