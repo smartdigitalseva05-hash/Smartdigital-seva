@@ -104,6 +104,8 @@ try:
         if token not in app: errors.append(f"Kalahandi GP language/profile sync missing: {token}")
     if 'id="kalahandiOfficeContacts"' not in (ROOT / "official-directory.html").read_text(encoding="utf-8"):
         errors.append("Kalahandi official office contacts section is missing")
+    if 'utter.lang="or-IN"' not in app:
+        errors.append("Odia speech synthesis locale is not configured")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
@@ -121,8 +123,8 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v24' not in sw_text:
-        errors.append("Service worker cache version is not the expected v22")
+    if 'jan-sahayak-shell-v25' not in sw_text:
+        errors.append("Service worker cache version is not the expected v25")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
