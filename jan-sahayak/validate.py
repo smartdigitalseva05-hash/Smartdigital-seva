@@ -107,7 +107,7 @@ try:
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
-    for item in ("spdp.odisha.gov.in", "scholarship.odisha.gov.in", "fup.odisha.gov.in", "food.odisha.gov.in", "odishaone.gov.in", "Application/Acknowledgement Number"):
+    for item in ("spdp.odisha.gov.in", "scholarship.odisha.gov.in", "fup.odisha.gov.in", "food.odisha.gov.in", "odishaone.gov.in", "ରସିଦ ନମ୍ବର"):
         if item not in scheme_page: errors.append(f"Government scheme guide missing: {item}")
     directory = (ROOT / "official-directory.html").read_text(encoding="utf-8")
     for item in ('id="kalahandiGPDirectory"', 'id="kldGpSearch"', 'id="kldGpBlock"', 'id="kldGpResults"', 'fetch("./kalahandi-gp.json")', 'function renderKldGP()', 'const kldBlockStats=', 'kldBdoTahasilContacts', 'google.com/maps/search/?api=1&query='):
