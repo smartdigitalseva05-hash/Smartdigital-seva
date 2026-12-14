@@ -6,9 +6,9 @@ import json, re, sys
 
 ROOT = Path(__file__).resolve().parent
 PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html", "life-skills.html",
-         "modules.html", "action-plan.html", "official-directory.html", "scheme-guide.html", "state-directory.html"]
+         "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
-        "./guidance-engine.html", "./life-skills.html", "./action-plan.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html",
+        "./guidance-engine.html", "./life-skills.html", "./action-plan.html", "./scenario-guides.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html",
         "./manifest.webmanifest", "./icon.svg", "./kalahandi-gp.json"]
 errors = []
 
@@ -115,10 +115,15 @@ try:
         errors.append("Dashboard global search does not include life problem guidance")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
-    for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html'):
+    for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html', 'scenario-guides.html'):
         if item not in solver_page: errors.append(f"Universal problem solver missing: {item}")
     if '"./problem-solver.html"' not in sw_text or 'u:"problem-solver.html"' not in app:
         errors.append("Universal problem solver is not linked / precached")
+    scenario_page = (ROOT / "scenario-guides.html").read_text(encoding="utf-8")
+    for item in ("tel:1930", "cybercrime.gov.in", "tel:112", "ଭୁଲେଖ ଓଡ଼ିଶା", "1915", "ଫସଲ", "ଦରମା", "ଅଭିଯୋଗ ନମ୍ବର"):
+        if item not in scenario_page: errors.append(f"Scenario-based guidance missing: {item}")
+    if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
+        errors.append("Scenario guides are not linked from dashboard / problem solver")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
     for item in ("spdp.odisha.gov.in", "scholarship.odisha.gov.in", "fup.odisha.gov.in", "food.odisha.gov.in", "odishaone.gov.in", "ରସିଦ ନମ୍ବର"):
         if item not in scheme_page: errors.append(f"Government scheme guide missing: {item}")
@@ -134,7 +139,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v30' not in sw_text:
+    if 'jan-sahayak-shell-v31' not in sw_text:
         errors.append("Service worker cache version is not the expected v29")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
