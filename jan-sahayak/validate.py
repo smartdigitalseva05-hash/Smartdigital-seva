@@ -5,10 +5,10 @@ from pathlib import Path
 import json, re, sys
 
 ROOT = Path(__file__).resolve().parent
-PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html",
+PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html", "life-skills.html",
          "modules.html", "official-directory.html", "scheme-guide.html", "state-directory.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
-        "./guidance-engine.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html",
+        "./guidance-engine.html", "./life-skills.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html",
         "./manifest.webmanifest", "./icon.svg", "./kalahandi-gp.json"]
 errors = []
 
