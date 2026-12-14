@@ -76,4 +76,5 @@ $("resolved").onclick=()=>{$("finishMsg").textContent="ଧନ୍ୟବାଦ! �
 $("pending").onclick=()=>{$("finishMsg").textContent="ମାମଲାକୁ ଏବେ ଖୋଲା ରଖନ୍ତୁ। ସମ୍ପୃକ୍ତ ବିଭାଗ/ବିଶେଷଜ୍ଞଙ୍କଠାରୁ ପରବର୍ତ୍ତୀ ଲିଖିତ ପଦକ୍ଷେପ ନିଅନ୍ତୁ। ସଞ୍ଚିତ ପ୍ରଗତିରୁ ଆଗକୁ ବଢ଼ନ୍ତୁ।"};
 $("restart").onclick=()=>{active=false;$("finish").classList.add("hidden");$("case").classList.add("hidden");$("start").classList.remove("hidden");$("problem").value="";$("place").value="";$("start").scrollIntoView({behavior:"smooth"})};
 try{const old=JSON.parse(localStorage.getItem("janSahayakCase")||"null");if(old&&old.problem){$("problem").value=old.problem;$("place").value=old.place||"";$("category").value=old.category||"general";$("lang").value=old.lang||"hi";const b=document.createElement("button");b.className="btn secondary";b.textContent="ପୂର୍ବରୁ ସଞ୍ଚିତ ପ୍ରଗତି ଜାରି ରଖନ୍ତୁ";b.style.marginTop="10px";b.onclick=()=>{index=old.index||0;selected=old.selected||"general";history=old.history||[];checks=old.checks||{};$("start").classList.add("hidden");showPhase()};$("start").append(b)}}catch(e){}
-</script></body></html>
+</script><script src="update-manager.js" defer></script>
+</body></html>
