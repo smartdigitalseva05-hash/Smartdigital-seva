@@ -63,3 +63,16 @@ Whisper singing/भजन के शब्द हमेशा सही नह�
 - Login/authentication अभी लागू नहीं है। Job status process memory में रहता है और Render restart/redeploy होने पर खो सकता है।
 - Public launch से पहले authentication, per-user/IP rate limiting, durable job queue, abuse controls और privacy notice जोड़ें।
 - निजी/कॉपीराइट audio तभी upload करें जब आपके पास उपयोग का अधिकार हो।
+
+### 3. Deployment verification (after Render connects)
+
+Render deployment must be initiated once by the repository owner from the Blueprint link above; GitHub Actions cannot create or connect a Render account on the owner's behalf. After Render reports the service as **Live**:
+
+1. Open `https://YOUR-SERVICE.onrender.com/` in a browser. A healthy process returns JSON with `status: "ok"` and the API service name.
+2. Open `https://YOUR-SERVICE.onrender.com/api/diagnostics`. Confirm the configured provider is the one intended for production. The response reports configuration status only; never paste API keys into a browser URL, issue, or support message.
+3. In the Lyrics Sync page, enter the Render base URL (origin only, for example `https://your-service.onrender.com`) and select **AI Server जाँचें**. The browser validates HTTPS and the backend CORS allowlist must include the Pages origin.
+4. Only after the health and diagnostics checks pass, test with a short audio file that you have permission to use. Confirm job completion and review the transcript/timing manually before exporting captions or video.
+
+A successful GitHub Pages deployment verifies the static frontend only. It does **not** prove that Render is connected, provider credentials are configured, audio transcription works, or timing is accurate. The root health endpoint checks that the API process responds; it does not make a paid-provider transcription request.
+
+If the health endpoint works but the browser cannot connect, check Render's `CORS_ALLOWED_ORIGINS` value and service logs. Keep `SARVAM_API_KEY` and `GROQ_API_KEY` only in Render's secret Environment settings. Never add them to this repository.
