@@ -107,8 +107,10 @@ try:
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
     directory = (ROOT / "official-directory.html").read_text(encoding="utf-8")
-    for item in ('id="kalahandiGPDirectory"', 'id="kldGpSearch"', 'id="kldGpBlock"', 'id="kldGpResults"', 'fetch("./kalahandi-gp.json")', 'function renderKldGP()'):
+    for item in ('id="kalahandiGPDirectory"', 'id="kldGpSearch"', 'id="kldGpBlock"', 'id="kldGpResults"', 'fetch("./kalahandi-gp.json")', 'function renderKldGP()', 'const kldBlockStats=', 'kldBdoTahasilContacts', 'google.com/maps/search/?api=1&query='):
         if item not in directory: errors.append(f"Kalahandi GP directory finder missing: {item}")
+    for item in ('"Bhawanipatna":{villages:289,ri:12}', '"Narla":{villages:173,ri:10}', '"Dharmagarh":{villages:85,ri:9}', '"Kalampur":{villages:55,ri:4}'):
+        if item not in directory: errors.append(f"Kalahandi 2026 block statistics missing: {item}")
     for token in ("function migrateLegacyCase()", "janSahayakCaseHistoryMigratedV1", "migrateLegacyCase();"):
         if token not in app: errors.append(f"Legacy case migration missing: {token}")
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
