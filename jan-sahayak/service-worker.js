@@ -1,3 +1,4 @@
+// Offline cache includes the local-only personal action-plan tracker.
 const CACHE="jan-sahayak-shell-v30";
 const CORE=["./","./index.html","./app.html","./modules.html","./case-guide.html","./guidance-engine.html","./problem-solver.html","./action-plan.html","./life-skills.html","./official-directory.html","./scheme-guide.html","./state-directory.html","./manifest.webmanifest","./icon.svg","./kalahandi-gp.json"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
