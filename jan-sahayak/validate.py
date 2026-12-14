@@ -112,11 +112,11 @@ try:
     for token in ('id="lifeSearch"', 'id="lifeSearchCount"', 'id="lifeSearchEmpty"', "function run()", "betrayal", "failure", "ଆତ୍ମବିଶ୍ୱାସ", "ଝଗଡ଼ା"):
         if token not in life_page: errors.append(f"Life problem search / simple solutions missing: {token}")
     if 'u:"life-skills.html"' not in app or "soft skills" not in app:
+        errors.append("Dashboard global search does not include life problem guidance")
     for token in ('id="communicationMaster"', 'id="talkDemoScenario"', 'id="talkDemoChoices"', 'id="talkDemoFeedback"', "function render()"):
         if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
     for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
         if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
-        errors.append("Dashboard global search does not include life problem guidance")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
     for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html', 'scenario-guides.html'):
