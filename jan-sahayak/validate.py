@@ -151,6 +151,8 @@ try:
         if item not in scenario_page: errors.append(f"Scenario-based guidance missing: {item}")
     if "quick-thinking.html" not in app or "ତୁରନ୍ତ ଚିନ୍ତା ଓ ସ୍ମାର୍ଟ ଉତ୍ତର" not in app:
         errors.append("Quick-thinking dashboard shortcut / search entry missing")
+    for item in ("Premium learning-first visual system", "prefers-reduced-motion", "backdrop-filter:blur", "linear-gradient(128deg"):
+        if item not in app: errors.append(f"Premium dashboard design missing: {item}")
     if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
         errors.append("Scenario guides are not linked from dashboard / problem solver")
     guide_titles = re.findall(r"<h3>([୧-୯୦]+)\. ", scenario_page)
@@ -173,7 +175,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v50' not in sw_text:
+    if 'jan-sahayak-shell-v51' not in sw_text:
         errors.append("Service worker cache version is not the expected v50")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
