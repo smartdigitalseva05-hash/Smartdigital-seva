@@ -196,6 +196,13 @@
 <section class="warn"><b>ସୁରକ୍ଷା ସତର୍କତା:</b> ଜନ ସହାୟକ କେବେ OTP, UPI PIN, ATM PIN, ପାସୱାର୍ଡ କିମ୍ବା ସମ୍ପୂର୍ଣ୍ଣ ଆଧାର ନମ୍ବର ମାଗିବ ନାହିଁ। କୌଣସି ସରକାରୀ ପୋର୍ଟାଲରେ ବ୍ୟକ୍ତିଗତ ତଥ୍ୟ ଦେବା ପୂର୍ବରୁ ଡୋମେନ୍ ଓ ପୃଷ୍ଠା ଯାଞ୍ଚ କରନ୍ତୁ। ଅଜଣା ବ୍ୟକ୍ତିଙ୍କ ସହ ସ୍କ୍ରିନ୍ ସେୟାର୍ କରନ୍ତୁ ନାହିଁ।</section>
 <section class="card small muted"><b>ସୀମା ଓ ଯାଞ୍ଚ:</b> ଏହା ଏକ ପ୍ରାରମ୍ଭିକ ଜାତୀୟ ନିର୍ଦ୍ଦେଶିକା; ଏହା କୌଣସି ସରକାରୀ ବିଭାଗର ଅଧିକୃତ ଆପ୍ ନୁହେଁ। ଲିଙ୍କ୍‌ଗୁଡ଼ିକ ୧୨ ଡିସେମ୍ବର ୨୦୨୬ରେ ଅଧିକୃତ ସରକାରୀ ଉତ୍ସ ଆଧାରରେ ଯୋଡ଼ା/ଯାଞ୍ଚ କରାଯାଇଥିଲା। ରାଜ୍ୟ, ଜିଲ୍ଲା, ବ୍ଲକ୍ ଓ ସ୍ଥାନୀୟ କାର୍ଯ୍ୟାଳୟର ଠିକଣା, ଯୋଗ୍ୟତା, ଶୁଳ୍କ ଏବଂ ସମୟସୀମା ଏଥିରେ ଏଯାବତ୍ ସାମିଲ ହୋଇନାହିଁ। ସେବାର ଉପଲବ୍ଧତା ଓ ନିୟମ ସମ୍ପୃକ୍ତ ପୋର୍ଟାଲରେ ପୁନଃ ଯାଞ୍ଚ କରନ୍ତୁ।</section>
 
+<section class="card" id="kalahandiGPDirectory">
+<h2>🏡 କଳାହାଣ୍ଡି ଗ୍ରାମ ପଞ୍ଚାୟତ ଖୋଜନ୍ତୁ</h2>
+<p class="muted">ନିଜ ବ୍ଲକ୍ ବାଛନ୍ତୁ କିମ୍ବା ଗ୍ରାମ ପଞ୍ଚାୟତ ନାମ ଲେଖି ଖୋଜନ୍ତୁ। ଏହା ୩୧୦ଟି GP ନାମର ତାଲିକା; ନିଜ ଗ୍ରାମର ସଠିକ୍ GP/RI ସୀମା ସମ୍ପୃକ୍ତ ପଞ୍ଚାୟତ କିମ୍ବା ତହସିଲ୍‌ରେ ନିଶ୍ଚିତ କରନ୍ତୁ।</p>
+<div class="filters"><input id="kldGpSearch" type="search" placeholder="GP ନାମ ଖୋଜନ୍ତୁ…" aria-label="ଗ୍ରାମ ପଞ୍ଚାୟତ ଖୋଜନ୍ତୁ"><select id="kldGpBlock" aria-label="ବ୍ଲକ୍ ବାଛନ୍ତୁ"><option value="all">ସମସ୍ତ ୧୩ଟି ବ୍ଲକ୍</option><option>Bhawanipatna</option><option>Dharmagarh</option><option>Golamunda</option><option>Jaipatna</option><option>Junagarh</option><option>Kalampur</option><option>Karlamunda</option><option>Kesinga</option><option>Koksara</option><option>Lanjigarh</option><option>Madanpur-Rampur</option><option>Narla</option><option>Thuamul-Rampur</option></select></div>
+<p id="kldGpCount" class="small muted" aria-live="polite">ତାଲିକା ଲୋଡ୍ ହେଉଛି…</p><div class="grid" id="kldGpResults"></div>
+<p class="small muted">ଉତ୍ସ: <a href="https://rdcsdbmp.nic.in/kalahandi-district-grampanchayat/" target="_blank" rel="noopener noreferrer">RDC Southern Division — GP ତାଲିକା</a> (୨୦୨୦ ପ୍ରକାଶିତ ନାମ) ଓ <a href="https://kalahandi.odisha.gov.in/sites/default/files/2026-03/HAP%20Kalahandi%20District-2026.pdf" target="_blank" rel="noopener noreferrer">କଳାହାଣ୍ଡି ୨୦୨୬ ଜିଲ୍ଲା ପ୍ରୋଫାଇଲ୍</a> (୩୧୦ GP ମୋଟ ସଂଖ୍ୟା ଯାଞ୍ଚ)। ନୂଆ ସୀମା/ନାମ ପରିବର୍ତ୍ତନ ପାଇଁ ଅଧିକୃତ LGD/ବ୍ଲକ୍ ଅଫିସ୍‌ରେ ପୁନଃ ଯାଞ୍ଚ କରନ୍ତୁ।</p>
+</section>
 <section class="card" id="kalahandiPoliceRI">
 <h2>🚔 କଳାହାଣ୍ଡି ପୋଲିସ୍ ଓ ରାଜସ୍ୱ ନିରୀକ୍ଷକ (RI) ନିର୍ଦ୍ଦେଶିକା</h2>
 <p class="muted">ପୋଲିସ୍ ଷ୍ଟେସନ୍ ଓ ତହସିଲ୍ ଅନୁସାରେ RI ସର୍କଲ୍ ସଂଖ୍ୟା ଖୋଜନ୍ତୁ। ଜରୁରୀ ବିପଦରେ ୧୧୨କୁ କଲ୍ କରନ୍ତୁ।</p>
@@ -231,4 +238,10 @@ search.addEventListener("input",render);category.addEventListener("change",rende
 const kldSearch=document.getElementById("kldPoliceSearch"),kldType=document.getElementById("kldPoliceType");
 function renderKldPolice(){const q=kldSearch.value.trim().toLowerCase(),t=kldType.value;let n=0;document.querySelectorAll("[data-kld-kind]").forEach(el=>{const okType=t==="all"||el.dataset.kldKind===t;const okText=(el.dataset.kldSearch||"").includes(q);el.hidden=!(okType&&okText);if(okType&&okText)n++});document.getElementById("kldPoliceCount").textContent=n+" ଟି ଫଳାଫଳ ମିଳିଲା।"}
 kldSearch.addEventListener("input",renderKldPolice);kldType.addEventListener("change",renderKldPolice);renderKldPolice();
+
+const gpSearch=document.getElementById("kldGpSearch"),gpBlock=document.getElementById("kldGpBlock"),gpResults=document.getElementById("kldGpResults"),gpCount=document.getElementById("kldGpCount");
+let kalahandiGPEntries=[];
+function renderKldGP(){const q=gpSearch.value.trim().toLowerCase(),b=gpBlock.value;const found=kalahandiGPEntries.filter(x=>(b==="all"||x.block===b)&&(x.name||"").toLowerCase().includes(q));gpResults.replaceChildren();found.forEach(x=>{const card=document.createElement("article");card.className="item";const tag=document.createElement("div");tag.className="tag";tag.textContent=x.block+" ବ୍ଲକ୍";const h=document.createElement("h3");h.textContent=x.name;const p=document.createElement("p");p.textContent="ଗ୍ରାମ ପଞ୍ଚାୟତ କ୍ରମିକ ସଂଖ୍ୟା: "+x.serial;card.append(tag,h,p);gpResults.append(card)});gpCount.textContent=found.length+" ଟି ଗ୍ରାମ ପଞ୍ଚାୟତ ମିଳିଲା।";}
+gpSearch.addEventListener("input",renderKldGP);gpBlock.addEventListener("change",renderKldGP);
+fetch("./kalahandi-gp.json").then(r=>{if(!r.ok)throw new Error("dataset unavailable");return r.json()}).then(data=>{kalahandiGPEntries=Array.isArray(data.entries)?data.entries:[];renderKldGP()}).catch(()=>{gpCount.textContent="GP ତାଲିକା ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଯୋଡ଼ି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।";});
 </script></body></html>
