@@ -39,6 +39,9 @@ class Audit(HTMLParser):
 for name in PAGES:
     p=ROOT/name
     if not p.is_file(): errors.append(f"Missing required page: {name}"); continue
+    page_text=p.read_text(encoding='utf-8')
+    if 'id="mistakeShieldGlobal"' not in page_text:
+        errors.append(f"{name}: universal mistake-prevention guide missing")
     parser=Audit(name)
     try: parser.feed(p.read_text(encoding="utf-8"))
     except Exception as e: errors.append(f"{name}: HTML parse error: {e}")
@@ -117,7 +120,7 @@ try:
         if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
     for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
         if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
-    for token in ('id="persuasionMaster"', 'id="strongPersonality"', 'id="criticalMaster"', "ତିନିଟି ଜୋନ୍", "ପ୍ରଥମ ୬ଟି ପଦକ୍ଷେପ", "Warning Zone", "Danger Zone", "ବନ୍ୟା ପାଣିରେ", "ଅସ୍ତ୍ର ଦେଖାଇବା", "tel:112", "୧୯୩୦", "୮ଟି ଅଭ୍ୟାସ", "ନିଷ୍ପତ୍ତି ନେବାର ୫ ପ୍ରଶ୍ନ", "ସ୍ମାର୍ଟ ବ୍ୟକ୍ତିତ୍ୱ ଅଭ୍ୟାସ", "ବାଇକ୍ ଟିକେ ଦେ", "ମୁଁ ମୋ ବାଇକ୍ ଅନ୍ୟକୁ ଦେଉନି", "ସମ୍ମାନଜନକ Persuasion Formula", "ସ୍ୱାଧୀନ ନିଷ୍ପତ୍ତି", 'id="manipulationShield"', "ଗ୍ୟାସଲାଇଟିଂ", "STOP–CHECK–CHOOSE", "ଦୋଷବୋଧ ଦେବା", 'id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
+    for token in ('id="mistakeShield"', 'OTP/PIN/ପାସୱାର୍ଡ', 'STOP–CHECK–CHOOSE', 'id="persuasionMaster"', 'id="strongPersonality"', 'id="criticalMaster"', "ତିନିଟି ଜୋନ୍", "ପ୍ରଥମ ୬ଟି ପଦକ୍ଷେପ", "Warning Zone", "Danger Zone", "ବନ୍ୟା ପାଣିରେ", "ଅସ୍ତ୍ର ଦେଖାଇବା", "tel:112", "୧୯୩୦", "୮ଟି ଅଭ୍ୟାସ", "ନିଷ୍ପତ୍ତି ନେବାର ୫ ପ୍ରଶ୍ନ", "ସ୍ମାର୍ଟ ବ୍ୟକ୍ତିତ୍ୱ ଅଭ୍ୟାସ", "ବାଇକ୍ ଟିକେ ଦେ", "ମୁଁ ମୋ ବାଇକ୍ ଅନ୍ୟକୁ ଦେଉନି", "ସମ୍ମାନଜନକ Persuasion Formula", "ସ୍ୱାଧୀନ ନିଷ୍ପତ୍ତି", 'id="manipulationShield"', "ଗ୍ୟାସଲାଇଟିଂ", "STOP–CHECK–CHOOSE", "ଦୋଷବୋଧ ଦେବା", 'id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
         if token not in life_page: errors.append(f"Wisdom school / decision demo missing: {token}")
     for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "strong personality", "smart personality", "body language", "social intelligence", "self respect", "leadership", "gaslighting", "persuasion", "negotiate", "assertive refusal", "say no", "ମନା କରିବା", "ମନାଇବା", "psychological manipulation", "love bombing", "manipulation shield", "ମନୋବୈଜ୍ଞାନିକ ଚାପ", "ଗ୍ୟାସଲାଇଟିଂ", "30 day", "୩୦ ଦିନ", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
         if token not in app: errors.append(f"Wisdom school dashboard search missing: {token}")
@@ -152,7 +155,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v43' not in sw_text:
+    if 'jan-sahayak-shell-v44' not in sw_text:
         errors.append("Service worker cache version is not the expected v43")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
