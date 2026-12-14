@@ -124,7 +124,7 @@ try:
         if item not in scenario_page: errors.append(f"Scenario-based guidance missing: {item}")
     if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
         errors.append("Scenario guides are not linked from dashboard / problem solver")
-    guide_titles = re.findall(r"<h3>([୧-୯])\\. ", scenario_page)
+    guide_titles = re.findall(r"<h3>([୧-୯])\. ", scenario_page)
     if guide_titles != list("୧୨୩୪୫୬୭୮୯"):
         errors.append("Scenario guide headings must be numbered sequentially from ୧ to ୯")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
