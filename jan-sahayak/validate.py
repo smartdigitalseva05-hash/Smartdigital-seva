@@ -88,7 +88,7 @@ try:
     if "./kalahandi-gp.json" not in sw: errors.append("Service worker does not precache Kalahandi GP dataset")
 except Exception as e: errors.append(f"Cannot read service worker: {e}")
 
-# Main search must return the full, dedicated family-safety guidance for common wording.
+# Main search must return the full, dedicated family-safety guidance for common wording (Odia-only output).
 try:
     landing = (ROOT / "index.html").read_text(encoding="utf-8")
     for token in ('id:"familySafety"', 'family-safety.html', 'jhagda', 'झगड़ा', 'ପରିବାର ସୁରକ୍ଷା', '୧୧୨କୁ କଲ୍'):
