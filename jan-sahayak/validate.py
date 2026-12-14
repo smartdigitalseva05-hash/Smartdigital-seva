@@ -88,6 +88,14 @@ try:
     if "./kalahandi-gp.json" not in sw: errors.append("Service worker does not precache Kalahandi GP dataset")
 except Exception as e: errors.append(f"Cannot read service worker: {e}")
 
+# Main search must return the full, dedicated family-safety guidance for common wording.
+try:
+    landing = (ROOT / "index.html").read_text(encoding="utf-8")
+    for token in ('id:"familySafety"', 'family-safety.html', 'jhagda', 'झगड़ा', 'परିବାର ସୁରକ୍ଷା', '୧୧୨କୁ କଲ୍'):
+        if token not in landing: errors.append(f"Family safety search coverage missing: {token}")
+except Exception as e:
+    errors.append(f"Cannot verify family safety search guide: {e}")
+
 # Dashboard feature contract checks (keep claims aligned with implemented controls).
 try:
     app = (ROOT / "app.html").read_text(encoding="utf-8")
