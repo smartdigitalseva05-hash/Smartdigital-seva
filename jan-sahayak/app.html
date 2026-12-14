@@ -155,4 +155,5 @@ $("exportDocs").onclick=()=>{const data=readDocs();if(!data.length){$("docStatus
 loadMyArea();loadMyGPs();renderDocs();
 
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",()=>navigator.serviceWorker.register("service-worker.js").catch(()=>{}))}
-</script></body></html>
+</script><script src="update-manager.js" defer></script>
+</body></html>
