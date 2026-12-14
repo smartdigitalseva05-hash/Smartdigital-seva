@@ -9,7 +9,7 @@ PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html", "l
          "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
         "./guidance-engine.html", "./life-skills.html", "./action-plan.html", "./scenario-guides.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html",
-        "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./kalahandi-gp.json"]
+        "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./update-manager.js", "./kalahandi-gp.json"]
 errors = []
 
 class Audit(HTMLParser):
@@ -157,6 +157,8 @@ try:
     for page_name in ("index.html", "app.html", "case-guide.html", "guidance-engine.html", "life-skills.html", "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html", "family-safety.html", "fear-masterclass.html", "fear-root-cause.html", "problem-solver.html", "quick-thinking.html"):
         if 'href="design-system.css"' not in (ROOT / page_name).read_text(encoding="utf-8"):
             errors.append(f"Shared design system missing from {page_name}")
+        if 'src="update-manager.js"' not in (ROOT / page_name).read_text(encoding="utf-8"):
+            errors.append(f"Automatic update manager missing from {page_name}")
     for item in ("Premium learning-first visual system", "prefers-reduced-motion", "backdrop-filter:blur", "linear-gradient(128deg"):
         if item not in app: errors.append(f"Premium dashboard design missing: {item}")
     if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
@@ -181,7 +183,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v53' not in sw_text:
+    if 'jan-sahayak-shell-v54' not in sw_text:
         errors.append("Service worker cache version is not the expected v50")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
