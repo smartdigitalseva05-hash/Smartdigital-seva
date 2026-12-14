@@ -1,4 +1,4 @@
-const CACHE="jan-sahayak-shell-v18";
+const CACHE="jan-sahayak-shell-v19";
 const CORE=["./","./index.html","./app.html","./modules.html","./case-guide.html","./guidance-engine.html","./official-directory.html","./state-directory.html","./manifest.webmanifest","./icon.svg","./kalahandi-gp.json"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
