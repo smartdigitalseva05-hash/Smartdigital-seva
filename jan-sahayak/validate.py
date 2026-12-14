@@ -117,9 +117,9 @@ try:
         if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
     for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
         if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
-    for token in ('id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
+    for token in ('id="manipulationShield"', "ଗ୍ୟାସଲାଇଟିଂ", "STOP–CHECK–CHOOSE", "ଭାବନାତ୍ମକ ବ୍ଲାକମେଲ୍", 'id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', 'id="wisdom30Day"', "୩୦ ଦିନର ବୁଦ୍ଧିମତ୍ତା", "ଦିନ ୩୦", "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
         if token not in life_page: errors.append(f"Wisdom school / decision demo missing: {token}")
-    for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "30 day", "୩୦ ଦିନ", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
+    for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "gaslighting", "psychological manipulation", "love bombing", "manipulation shield", "ମନୋବୈଜ୍ଞାନିକ ଚାପ", "ଗ୍ୟାସଲାଇଟିଂ", "30 day", "୩୦ ଦିନ", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
         if token not in app: errors.append(f"Wisdom school dashboard search missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
@@ -153,7 +153,7 @@ try:
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     if 'jan-sahayak-shell-v35' not in sw_text:
-        errors.append("Service worker cache version is not the expected v35")
+        errors.append("Service worker cache version is not the expected v36")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
