@@ -120,13 +120,15 @@ try:
     if '"./problem-solver.html"' not in sw_text or 'u:"problem-solver.html"' not in app:
         errors.append("Universal problem solver is not linked / precached")
     scenario_page = (ROOT / "scenario-guides.html").read_text(encoding="utf-8")
-    for item in ('id="guideSearch"', 'id="guideSearchStatus"', 'data-guide="upi bank money fraud', 'data-guide="family domestic violence', 'data-guide="land record', 'data-guide="salary wage', 'data-guide="government application', 'data-guide="farmer crop', 'data-guide="consumer product', 'data-guide="health hospital', 'data-guide="neighbour public place road', "tel:1930", "cybercrime.gov.in", "tel:112", "ଭୁଲେଖ ଓଡ଼ିଶା", "1915", "ଫସଲ", "ଦରମା", "ଅଭିଯୋଗ ନମ୍ବର"):
+    for item in ('id="guideSearch"', 'id="guideSearchStatus"', 'data-guide="upi bank money fraud', 'data-guide="family domestic violence', 'data-guide="land record', 'data-guide="salary wage', 'data-guide="government application', 'data-guide="farmer crop', 'data-guide="consumer product', 'data-guide="health hospital', 'data-guide="neighbour public place road', 'data-guide="loan debt recovery', 'cms.rbi.org.in', '୧୦. ଋଣ', "tel:1930", "cybercrime.gov.in", "tel:112", "ଭୁଲେଖ ଓଡ଼ିଶା", "1915", "ଫସଲ", "ଦରମା", "ଅଭିଯୋଗ ନମ୍ବର"):
         if item not in scenario_page: errors.append(f"Scenario-based guidance missing: {item}")
     if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
         errors.append("Scenario guides are not linked from dashboard / problem solver")
     guide_titles = re.findall(r"<h3>([୧-୯])\. ", scenario_page)
     if guide_titles != list("୧୨୩୪୫୬୭୮୯"):
         errors.append("Scenario guide headings must be numbered sequentially from ୧ to ୯")
+    if scenario_page.count('<article class="tile" data-guide=') != 10:
+        errors.append("Scenario guide library must contain exactly 10 tested scenario cards")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
     for item in ("spdp.odisha.gov.in", "scholarship.odisha.gov.in", "fup.odisha.gov.in", "food.odisha.gov.in", "odishaone.gov.in", "ରସିଦ ନମ୍ବର"):
         if item not in scheme_page: errors.append(f"Government scheme guide missing: {item}")
