@@ -118,8 +118,10 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v19' not in sw_text:
-        errors.append("Service worker cache version is not the expected v19")
+    if 'jan-sahayak-shell-v20' not in sw_text:
+        errors.append("Service worker cache version is not the expected v20")
+    for item in ('id="kalahandiBloodHelp"', 'DHH / Odisha Blood Centre', 'SDH, ଧର୍ମଗଡ଼', 'Agrawal Radhe Blood Centre', 'eblood.odisha.gov.in', 'eraktkosh.mohfw.gov.in'):
+        if item not in directory: errors.append(f"Kalahandi blood support directory missing: {item}")
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
