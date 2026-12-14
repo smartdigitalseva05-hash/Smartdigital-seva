@@ -118,7 +118,7 @@ silence:{line:"(କଥା ଆରମ୍ଭ କରିବାକୁ ଆପଣଙ୍�
 ["“ନମସ୍କାର, ଆପଣଙ୍କ ଦିନ କେମିତି କଟିଲା? ମୁଁ ଗୋଟିଏ କଥା ପଚାରିବାକୁ ଚାହୁଁଥିଲି।”",true,"ଭଲ ଆରମ୍ଭ: ସରଳ ଅଭିବାଦନ, ଖୋଲା ପ୍ରଶ୍ନ ଓ ଛୋଟ ଉଦ୍ଦେଶ୍ୟ।"],
 ["କିଛି ନକହି ଫୋନ୍ ଦେଖିବା।",false,"ଏହା କଥା ଆରମ୍ଭ କରିବାର ସୁଯୋଗ କମାଏ। ଛୋଟ ପ୍ରଶ୍ନରୁ ଆରମ୍ଭ କରନ୍ତୁ।"],
 ["ଏକାଥରେ ଅନେକ ପ୍ରଶ୍ନ କରିଦେବା।",false,"ଗୋଟିଏ ସହଜ ପ୍ରଶ୍ନ କରି ଉତ୍ତର ଶୁଣନ୍ତୁ।"]]}
-]};
+};
 const select=document.getElementById("talkDemoScenario"),line=document.getElementById("talkDemoLine"),choices=document.getElementById("talkDemoChoices"),feedback=document.getElementById("talkDemoFeedback");
 if(select&&line&&choices&&feedback){
 function render(){const item=data[select.value];line.textContent=item.line;choices.replaceChildren();feedback.hidden=true;item.choices.forEach(([label,good,why])=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.style.textAlign="left";b.addEventListener("click",()=>{feedback.hidden=false;feedback.className=good?"good":"bad";feedback.textContent=why;});choices.append(b);});}
