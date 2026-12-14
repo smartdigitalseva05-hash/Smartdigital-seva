@@ -117,6 +117,10 @@ try:
         if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
     for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
         if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
+    for token in ('id="wisdomSchool"', 'id="wisdomScenario"', 'id="wisdomChoices"', 'id="wisdomFeedback"', "ଚାଣକ୍ୟ ନୀତି", "ଶ୍ରୀକୃଷ୍ଣ", "ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷା", "STOP ଯାଞ୍ଚ", "renderWisdom"):
+        if token not in life_page: errors.append(f"Wisdom school / decision demo missing: {token}")
+    for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
+        if token not in app: errors.append(f"Wisdom school dashboard search missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
     for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html', 'scenario-guides.html'):
@@ -148,8 +152,8 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v33' not in sw_text:
-        errors.append("Service worker cache version is not the expected v33")
+    if 'jan-sahayak-shell-v34' not in sw_text:
+        errors.append("Service worker cache version is not the expected v34")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
