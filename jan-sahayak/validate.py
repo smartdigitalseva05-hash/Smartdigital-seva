@@ -112,6 +112,10 @@ try:
     for token in ('id="lifeSearch"', 'id="lifeSearchCount"', 'id="lifeSearchEmpty"', "function run()", "betrayal", "failure", "ଆତ୍ମବିଶ୍ୱାସ", "ଝଗଡ଼ା"):
         if token not in life_page: errors.append(f"Life problem search / simple solutions missing: {token}")
     if 'u:"life-skills.html"' not in app or "soft skills" not in app:
+    for token in ('id="communicationMaster"', 'id="talkDemoScenario"', 'id="talkDemoChoices"', 'id="talkDemoFeedback"', "function render()"):
+        if token not in life_page: errors.append(f"Communication roleplay demo missing: {token}")
+    for token in ("communication", "assertive", "roleplay", "କଥାବାର୍ତ୍ତା", "ନିଜ ମତ"):
+        if token not in app: errors.append(f"Communication skills dashboard search missing: {token}")
         errors.append("Dashboard global search does not include life problem guidance")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
@@ -124,9 +128,9 @@ try:
         if item not in scenario_page: errors.append(f"Scenario-based guidance missing: {item}")
     if "scenario-guides.html" not in app or "scenario-guides.html" not in solver_page:
         errors.append("Scenario guides are not linked from dashboard / problem solver")
-    guide_titles = re.findall(r"<h3>([୧-୯])\. ", scenario_page)
-    if guide_titles != list("୧୨୩୪୫୬୭୮୯"):
-        errors.append("Scenario guide headings must be numbered sequentially from ୧ to ୯")
+    guide_titles = re.findall(r"<h3>([୧-୯୦]+)\\. ", scenario_page)
+    if guide_titles != ["୧","୨","୩","୪","୫","୬","୭","୮","୯","୧୦"]:
+        errors.append("Scenario guide headings must be numbered sequentially from ୧ to ୧୦")
     if scenario_page.count('<article class="tile" data-guide=') != 10:
         errors.append("Scenario guide library must contain exactly 10 tested scenario cards")
     scheme_page = (ROOT / "scheme-guide.html").read_text(encoding="utf-8")
