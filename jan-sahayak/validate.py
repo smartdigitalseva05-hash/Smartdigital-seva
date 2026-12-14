@@ -109,7 +109,7 @@ try:
     directory = (ROOT / "official-directory.html").read_text(encoding="utf-8")
     for item in ('id="kalahandiGPDirectory"', 'id="kldGpSearch"', 'id="kldGpBlock"', 'id="kldGpResults"', 'fetch("./kalahandi-gp.json")', 'function renderKldGP()', 'const kldBlockStats=', 'kldBdoTahasilContacts', 'google.com/maps/search/?api=1&query='):
         if item not in directory: errors.append(f"Kalahandi GP directory finder missing: {item}")
-    for item in ('id="kldHealthSearch"', 'id="kldHealthType"', 'id="kldHealthCount"', 'function renderKldHealth()', 'data-health-type', 'hospital, Kalahandi, Odisha'):
+    for item in ('id="kldHealthSearch"', 'id="kldHealthType"', 'id="kldHealthCount"', 'function renderKldHealth()', 'card.dataset.healthType=type', 'hospital, Kalahandi, Odisha'):
         if item not in directory: errors.append(f"Kalahandi health finder missing: {item}")
     for item in ('"Bhawanipatna":{villages:289,ri:12}', '"Narla":{villages:173,ri:10}', '"Dharmagarh":{villages:85,ri:9}', '"Kalampur":{villages:55,ri:4}'):
         if item not in directory: errors.append(f"Kalahandi 2026 block statistics missing: {item}")
