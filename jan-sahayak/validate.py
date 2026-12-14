@@ -106,6 +106,9 @@ try:
         errors.append("Kalahandi official office contacts section is missing")
     if "uiText" not in app:
         errors.append("Dashboard language dictionary is missing")
+    directory = (ROOT / "official-directory.html").read_text(encoding="utf-8")
+    for item in ('id="kalahandiGPDirectory"', 'id="kldGpSearch"', 'id="kldGpBlock"', 'id="kldGpResults"', 'fetch("./kalahandi-gp.json")', 'function renderKldGP()'):
+        if item not in directory: errors.append(f"Kalahandi GP directory finder missing: {item}")
     for token in ("function migrateLegacyCase()", "janSahayakCaseHistoryMigratedV1", "migrateLegacyCase();"):
         if token not in app: errors.append(f"Legacy case migration missing: {token}")
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
