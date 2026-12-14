@@ -124,6 +124,12 @@ try:
         if token not in life_page: errors.append(f"Wisdom school / decision demo missing: {token}")
     for token in ("chanakya", "krishna vani", "bhagavad gita", "buddha", "critical thinking", "strong personality", "smart personality", "body language", "social intelligence", "self respect", "leadership", "gaslighting", "persuasion", "negotiate", "assertive refusal", "say no", "ମନା କରିବା", "ମନାଇବା", "psychological manipulation", "love bombing", "manipulation shield", "ମନୋବୈଜ୍ଞାନିକ ଚାପ", "ଗ୍ୟାସଲାଇଟିଂ", "30 day", "୩୦ ଦିନ", "ଚାଣକ୍ୟ", "କୃଷ୍ଣ ବାଣୀ", "ବୁଦ୍ଧ ଶିକ୍ଷା"):
         if token not in app: errors.append(f"Wisdom school dashboard search missing: {token}")
+    life_page = (ROOT / "life-skills.html").read_text(encoding="utf-8")
+    family_page = (ROOT / "family-safety.html").read_text(encoding="utf-8")
+    for item in ('id="familySafetyShortcut"', "family-safety.html"):
+        if item not in life_page: errors.append(f"Family safety shortcut missing: {item}")
+    for item in ("ପରିବାର ସୁରକ୍ଷା", "ପରିବାରକୁ", "୧୧୨", "ଘଟଣା ପରେ"):
+        if item not in family_page: errors.append(f"Family safety guide missing: {item}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
     for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html', 'scenario-guides.html'):
