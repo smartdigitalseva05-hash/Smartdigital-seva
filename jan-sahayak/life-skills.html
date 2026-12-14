@@ -126,4 +126,52 @@ select.addEventListener("change",render);render();
 }
 })();
 (()=>{const input=document.getElementById("lifeSearch"),cards=[...document.querySelectorAll(".scenario")],count=document.getElementById("lifeSearchCount"),empty=document.getElementById("lifeSearchEmpty");if(!input)return;const aliases={"jhagada":"ଝଗଡ଼ା","jhagda":"ଝଗଡ଼ା","fight":"ଝଗଡ଼ା","quarrel":"ଝଗଡ଼ା","anger":"ରାଗ","gussa":"ରାଗ","insult":"ଅପମାନ","betrayal":"ଧୋକା","dhoka":"ଧୋକା","failure":"ବିଫଳତା","confidence":"ଆତ୍ମବିଶ୍ୱାସ","pressure":"ଚାପ","decision":"ନିଷ୍ପତ୍ତି","lonely":"ଏକାକୀ"};function run(){const raw=input.value.trim().toLowerCase(),q=(raw+" "+(aliases[raw]||"")).trim(),words=q.split(/\\s+/).filter(Boolean);let shown=0;cards.forEach(card=>{const hay=card.textContent.toLowerCase();const match=!raw||words.some(w=>hay.includes(w))||hay.includes(raw);card.hidden=!match;if(match)shown++});count.textContent=raw?shown+" / "+cards.length+" ପରିସ୍ଥିତି ମିଳିଲା।":"ସମସ୍ତ "+cards.length+"ଟି ପରିସ୍ଥିତି ଦେଖାଯାଉଛି।";empty.hidden=shown!==0}input.addEventListener("input",run);})();
+
+<section class="card" id="wisdomSchool">
+<span class="tag">ନୂଆ • ଜ୍ଞାନ, ବିବେକ ଓ ଜୀବନ ଅଭ୍ୟାସ</span>
+<h2>📚 ଚାଣକ୍ୟ ନୀତି • ଶ୍ରୀକୃଷ୍ଣଙ୍କ ଗୀତା ଶିକ୍ଷା • ବୁଦ୍ଧଙ୍କ ମାର୍ଗ</h2>
+<p>ଲକ୍ଷ୍ୟ କେବଳ ଅଧିକ କଥା କହିବା ନୁହେଁ — ସତ୍ୟ ବୁଝିବା, ଠିକ୍ ପ୍ରଶ୍ନ କରିବା, ଲୋକଙ୍କୁ ବୁଝିବା, ନିଜ ଭୁଲ୍ ସୁଧାରିବା ଓ ଭଲ ନିଷ୍ପତ୍ତି ନେବା। ନିମ୍ନରେ ଥିବା ଭାବଗୁଡ଼ିକ ସେହି ପରମ୍ପରାରୁ ପ୍ରେରିତ ସରଳ ଜୀବନ-ଶିକ୍ଷା; ଏଗୁଡ଼ିକୁ ମୂଳ ଗ୍ରନ୍ଥର ଶବ୍ଦଶଃ ଉଦ୍ଧୃତି ଭାବିବେ ନାହିଁ।</p>
+<div class="grid">
+<div class="tile"><b>🧠 ଚାଣକ୍ୟ ନୀତିରୁ ପ୍ରେରଣା: ବିବେକ ଓ ସତର୍କତା</b><ul><li>କାହାର କଥା ନୁହେଁ, ତାଙ୍କ କାମ ଓ ନିରନ୍ତର ବ୍ୟବହାର ଦେଖନ୍ତୁ।</li><li>ବଡ଼ ନିଷ୍ପତ୍ତି ପୂର୍ବରୁ ଲାଭ, କ୍ଷତି, ବିପଦ ଓ ବିକଳ୍ପ ଲେଖନ୍ତୁ।</li><li>ଗୋପନୀୟ ତଥ୍ୟ, OTP, PIN, ପାସୱାର୍ଡ କାହାକୁ ଦିଅନ୍ତୁ ନାହିଁ।</li><li>କ୍ରୋଧ କିମ୍ବା ଲୋଭରେ ତୁରନ୍ତ ନିଷ୍ପତ୍ତି ନିଅନ୍ତୁ ନାହିଁ।</li></ul><b>ନିଜକୁ ପଚାରନ୍ତୁ:</b> “ମୋ ପାଖରେ ପ୍ରମାଣ କ’ଣ? ଆଉ କ’ଣ ଯାଞ୍ଚ କରିବା ଦରକାର?”</div>
+<div class="tile"><b>🪷 ଶ୍ରୀକୃଷ୍ଣଙ୍କ ଗୀତା ଶିକ୍ଷାରୁ ପ୍ରେରଣା: କର୍ତ୍ତବ୍ୟ ଓ ସମତା</b><ul><li>ପ୍ରୟାସ, ପ୍ରସ୍ତୁତି ଓ ସତ୍ୟନିଷ୍ଠା ଆପଣଙ୍କ ନିୟନ୍ତ୍ରଣରେ — ସେଥିରେ ଧ୍ୟାନ ଦିଅନ୍ତୁ।</li><li>ଫଳର ଭୟରେ କାମ ଛାଡ଼ନ୍ତୁ ନାହିଁ; ଯୋଜନା କରି ଠିକ୍ କାମ କରନ୍ତୁ।</li><li>ସଫଳତାରେ ଅହଂକାର ଓ ବିଫଳତାରେ ନିଜକୁ ଘୃଣା କରିବା ଏଡ଼ାନ୍ତୁ।</li><li>ଭାବନା ସହିତ ବୁଦ୍ଧି ଓ ନୀତିକୁ ମଧ୍ୟ ଶୁଣନ୍ତୁ।</li></ul><b>ନିଜକୁ ପଚାରନ୍ତୁ:</b> “ଏବେ ମୋର ଠିକ୍ କର୍ତ୍ତବ୍ୟ କ’ଣ? କେଉଁ ଅଂଶ ମୋ ନିୟନ୍ତ୍ରଣରେ?”</div>
+<div class="tile"><b>☸️ ବୁଦ୍ଧଙ୍କ ଶିକ୍ଷାରୁ ପ୍ରେରଣା: ସଚେତନତା ଓ କରୁଣା</b><ul><li>ରାଗ ଆସିଲେ ତୁରନ୍ତ ପ୍ରତିକ୍ରିୟା ନଦେଇ ଶ୍ୱାସ ନିଅନ୍ତୁ ଓ ମନକୁ ଚିହ୍ନନ୍ତୁ।</li><li>କହିବା ପୂର୍ବରୁ ଯାଞ୍ଚ କରନ୍ତୁ: କଥାଟି ସତ୍ୟ, ଉପକାରୀ, ଠିକ୍ ସମୟର ଓ ସମ୍ମାନଜନକ କି?</li><li>ଅନ୍ୟର ଦୁଃଖ ବୁଝନ୍ତୁ, କିନ୍ତୁ ଅନ୍ୟାୟ କିମ୍ବା ହିଂସାକୁ ସହିବାକୁ କରୁଣା ଭାବିବେ ନାହିଁ।</li><li>ଏକ ସମୟରେ ଗୋଟିଏ କାମକୁ ଧ୍ୟାନ ଦିଅନ୍ତୁ।</li></ul><b>ନିଜକୁ ପଚାରନ୍ତୁ:</b> “ମୋ ଉତ୍ତର ଶାନ୍ତି ଓ ସ୍ପଷ୍ଟତା ବଢ଼ାଇବ କି?”</div>
+</div>
+<h3>🔍 ବୁଦ୍ଧିମାନ ମଣିଷ ହେବାର ୭ଟି ଅଭ୍ୟାସ</h3>
+<ol><li>ଶୁଣନ୍ତୁ, କିନ୍ତୁ ଯାଞ୍ଚ ନକରି ବିଶ୍ୱାସ କରନ୍ତୁ ନାହିଁ।</li><li>ତଥ୍ୟ, ମତ, ଅନୁମାନ ଓ ଗୁଜବକୁ ଅଲଗା କରନ୍ତୁ।</li><li>“ମୁଁ ଜାଣିନି” କହିବାକୁ ଲଜ୍ଜା କରନ୍ତୁ ନାହିଁ; ଶିଖି ଫେରନ୍ତୁ।</li><li>ଉତ୍ତର ଦେବା ପୂର୍ବରୁ ଉଦ୍ଦେଶ୍ୟ, ପ୍ରମାଣ ଓ ପରିଣାମ ଭାବନ୍ତୁ।</li><li>ନିଜ ଭୁଲ୍ ସ୍ୱୀକାର କରନ୍ତୁ; ଅନ୍ୟର ଭୁଲ୍‌କୁ ଅପମାନ ନକରି ବୁଝାନ୍ତୁ।</li><li>ପ୍ରତ୍ୟେକଙ୍କୁ ଖୁସି କରିବା ପାଇଁ ନିଜ ମୂଲ୍ୟବୋଧ ବିକ୍ରି କରନ୍ତୁ ନାହିଁ।</li><li>ପ୍ରତିଦିନ ଗୋଟିଏ ନୂଆ କଥା ଶିଖି ଜୀବନରେ ପରୀକ୍ଷା କରନ୍ତୁ।</li></ol>
+<h3>🎯 ନିଷ୍ପତ୍ତି ପୂର୍ବରୁ STOP ଯାଞ୍ଚ</h3>
+<div class="good"><b>S — Stop:</b> ତୁରନ୍ତ ହଁ/ନା କୁହନ୍ତୁ ନାହିଁ।<br><b>T — Think:</b> ମୋ ଉଦ୍ଦେଶ୍ୟ ଓ ଭାବନା କ’ଣ?<br><b>O — Observe:</b> ପ୍ରମାଣ, ବିପଦ, ବିକଳ୍ପ କ’ଣ?<br><b>P — Proceed:</b> ସୁରକ୍ଷିତ ଓ ନୀତିସମ୍ମତ ପଦକ୍ଷେପ ବାଛନ୍ତୁ।</div>
+<h3>🎭 ଜ୍ଞାନ ଅଭ୍ୟାସ Demo</h3>
+<label for="wisdomScenario">ପରିସ୍ଥିତି ବାଛନ୍ତୁ</label>
+<select id="wisdomScenario"><option value="money">ସାଙ୍ଗ କହୁଛନ୍ତି — “ଆଜି ଟଙ୍କା ଦେ, ଦୁଇଗୁଣା ଫେରାଇଦେବି; ଏବେ ହଁ କୁହ।”</option><option value="anger">କେହି ଆପଣଙ୍କୁ ସମସ୍ତଙ୍କ ସାମ୍ନାରେ ଅପମାନ କଲେ।</option><option value="rumour">WhatsApp ରେ ଭୟଙ୍କର ଖବର ଆସିଲା ଓ ତୁରନ୍ତ forward କରିବାକୁ କହିଲେ।</option><option value="mistake">ଆପଣଙ୍କ ଭୁଲ୍ ଧରାପଡ଼ିଲା ଓ ଅନ୍ୟକୁ ଦୋଷ ଦେବାକୁ ମନ ହେଲା।</option></select>
+<div class="scenario" aria-live="polite"><p><b>ପରିସ୍ଥିତି:</b> <span id="wisdomPrompt">ଆଜି ଟଙ୍କା ଦେ, ଦୁଇଗୁଣା ଫେରାଇଦେବି; ଏବେ ହଁ କୁହ।</span></p><p><b>ସବୁଠାରୁ ବିବେକପୂର୍ଣ୍ଣ ପଦକ୍ଷେପ ବାଛନ୍ତୁ:</b></p><div id="wisdomChoices" class="grid"></div><div id="wisdomFeedback" class="good" hidden></div></div>
+<h3>📅 ପ୍ରତିଦିନ ୧୫ ମିନିଟ୍ ଜ୍ଞାନ ଅଭ୍ୟାସ</h3>
+<ul><li>୫ ମିନିଟ୍: ଏକ ଭଲ ଶିକ୍ଷା ପଢ଼ି ନିଜ ଭାଷାରେ ବୁଝାନ୍ତୁ।</li><li>୫ ମିନିଟ୍: ଆଜିର ଗୋଟିଏ ଘଟଣାରେ ତଥ୍ୟ ଓ ଅନୁମାନ ଅଲଗା କରନ୍ତୁ।</li><li>୫ ମିନିଟ୍: କେଉଁଠି ଭଲ ପ୍ରତିକ୍ରିୟା ଦେଲେ ଓ କେଉଁଠି ସୁଧାରିବେ ଲେଖନ୍ତୁ।</li></ul>
+<p class="muted">ଜ୍ଞାନର ଅର୍ଥ ସବୁବେଳେ ଚତୁର ଦେଖାଯିବା ନୁହେଁ। ସତ୍ୟନିଷ୍ଠ, ବିଚାରଶୀଳ, ଦୟାଳୁ ଓ ଦାୟିତ୍ୱବାନ ହେବା ହିଁ ଲକ୍ଷ୍ୟ।</p>
+</section>
+
+(()=> {
+const data={
+money:{prompt:"ଆଜି ଟଙ୍କା ଦେ, ଦୁଇଗୁଣା ଫେରାଇଦେବି; ଏବେ ହଁ କୁହ।",choices:[
+["“ମୁଁ ତୁରନ୍ତ ଟଙ୍କା ଦେବି ନାହିଁ। ଶର୍ତ୍ତ ଓ ସ୍ରୋତ ସ୍ୱାଧୀନ ଭାବେ ଯାଞ୍ଚ କରି ପରେ ଭାବିବି।”",true,"ବିବେକପୂର୍ଣ୍ଣ: ଚାପରେ ନିଷ୍ପତ୍ତି ନେଲେ ନାହିଁ। ଅସାଧାରଣ ଲାଭର ପ୍ରତିଶ୍ରୁତି ଠକେଇର ସଙ୍କେତ ହୋଇପାରେ। OTP/PIN କିମ୍ବା ବ୍ୟାଙ୍କ ତଥ୍ୟ କେବେ ଦିଅନ୍ତୁ ନାହିଁ।"],
+["ସାଙ୍ଗ ତ, ତେଣୁ ଏବେ ଟଙ୍କା ପଠାଇଦେବି।",false,"ସମ୍ପର୍କ ଥିବାରୁ ଯାଞ୍ଚ ଛାଡ଼ିବା ଠିକ୍ ନୁହେଁ।"],
+["ତୁମେ ମିଛୁଆ, ମୁଁ ଦେଖିନେବି।",false,"ଧମକ ନଦେଇ ସ୍ପଷ୍ଟ ଭାବେ ନା କୁହନ୍ତୁ ଓ ତଥ୍ୟ ଯାଞ୍ଚ କରନ୍ତୁ।"]]},
+anger:{prompt:"କେହି ଆପଣଙ୍କୁ ସମସ୍ତଙ୍କ ସାମ୍ନାରେ ଅପମାନ କଲେ।",choices:[
+["“ଏହି ଭାଷାରେ କଥା ହେବା ମୋତେ ଠିକ୍ ଲାଗୁନାହିଁ। ଶାନ୍ତ ହେଲେ ବିଷୟ ଉପରେ କଥା ହେବା।”",true,"ଭଲ: ନିଜ ସମ୍ମାନ ଓ ସୀମା ରଖିଲେ, ପ୍ରତିଶୋଧ ନେଲେ ନାହିଁ। ହିଂସାର ଆଶଙ୍କା ଥିଲେ ସେଠାରୁ ହଟନ୍ତୁ।"],
+["ଦୁଇଗୁଣା ଅପମାନ କରିବା।",false,"ଏହା ବିବାଦ ବଢ଼ାଇପାରେ। ଶାନ୍ତ ସୀମା ଭଲ ପଥ।"],
+["ମନରେ ନଥିଲେ ମଧ୍ୟ ହସି “କିଛି ନୁହେଁ” କହିବା।",false,"ନିଜ ଅନୁଭବକୁ ଲୁଚାଇବା ଦରକାର ନାହିଁ। ଶାନ୍ତ ଭାବେ ଅସୁବିଧା କହନ୍ତୁ।"]]},
+rumour:{prompt:"WhatsApp ରେ ଭୟଙ୍କର ଖବର ଆସିଲା ଓ ତୁରନ୍ତ forward କରିବାକୁ କହିଲେ।",choices:[
+["Forward ନକରି ମୂଳ ସ୍ରୋତ ଓ ଭରସାଯୋଗ୍ୟ ମାଧ୍ୟମରେ ଯାଞ୍ଚ କରିବା।",true,"ଠିକ୍: ଅନେକ ଲୋକ ସେୟାର୍ କଲେ ମଧ୍ୟ ଖବର ସତ୍ୟ ହୁଏ ନାହିଁ। ଯାଞ୍ଚ ପୂର୍ବରୁ ଗୁଜବ ପ୍ରସାର କରନ୍ତୁ ନାହିଁ।"],
+["ସମସ୍ତେ ପଠାଉଛନ୍ତି, ମୁଁ ମଧ୍ୟ forward କରିବି।",false,"ଲୋକପ୍ରିୟତା ପ୍ରମାଣ ନୁହେଁ।"],
+["ଯାଞ୍ଚ ନକରି ନିଜ ମତ ଯୋଡ଼ି viral କରିବା।",false,"ଏହା ଭୁଲ୍ ସୂଚନା ଓ ଭୟ ବଢ଼ାଇପାରେ।"]]},
+mistake:{prompt:"ଆପଣଙ୍କ ଭୁଲ୍ ଧରାପଡ଼ିଲା ଓ ଅନ୍ୟକୁ ଦୋଷ ଦେବାକୁ ମନ ହେଲା।",choices:[
+["ଭୁଲ୍ ସ୍ୱୀକାର କରି, କ୍ଷତି କମାଇବା ଓ ପୁଣି ନହେବାର ଯୋଜନା କରିବା।",true,"ପରିପକ୍ୱ ଉତ୍ତର: ଦାୟିତ୍ୱ ନେଲେ ଓ ଶିଖିବାକୁ ପ୍ରସ୍ତୁତ ହେଲେ।"],
+["ଅନ୍ୟକୁ ଦୋଷ ଦେଇ ନିଜକୁ ବଞ୍ଚାଇବା।",false,"ଏହା ଭରସା କମାଏ ଓ ସମସ୍ୟାକୁ ରଖିଦିଏ।"],
+["ଭୁଲ୍ ଲୁଚାଇ ପ୍ରମାଣ ନଷ୍ଟ କରିବା।",false,"ଏହା ଅଧିକ କ୍ଷତି କରିପାରେ। ସତ୍ୟ କହି ଠିକ୍ କରିବାର ପଥ ନିଅନ୍ତୁ।"]]}
+};
+const select=document.getElementById("wisdomScenario"),prompt=document.getElementById("wisdomPrompt"),choices=document.getElementById("wisdomChoices"),feedback=document.getElementById("wisdomFeedback");
+if(select&&prompt&&choices&&feedback){
+function renderWisdom(){const item=data[select.value];prompt.textContent=item.prompt;choices.replaceChildren();feedback.hidden=true;item.choices.forEach(([label,good,why])=>{const button=document.createElement("button");button.type="button";button.className="btn";button.style.textAlign="left";button.textContent=label;button.addEventListener("click",()=>{feedback.hidden=false;feedback.className=good?"good":"bad";feedback.textContent=why;});choices.append(button);});}
+select.addEventListener("change",renderWisdom);renderWisdom();
+}
+})();
 </script></main><footer class="foot">ଜନ ସହାୟକ • ଜୀବନ କୌଶଳ • ଏହା ସାଧାରଣ ଶିକ୍ଷାମୂଳକ ମାର୍ଗଦର୍ଶନ; ଜରୁରୀ ସ୍ଥିତିରେ ୧୧୨</footer></body></html>
