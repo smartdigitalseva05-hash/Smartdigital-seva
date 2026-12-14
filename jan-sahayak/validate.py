@@ -135,6 +135,11 @@ try:
         if item not in life_page: errors.append(f"Fear root-cause shortcut missing: {item}")
     for item in ("ପରିବାର ସୁରକ୍ଷା", "ପରିବାରକୁ", "୧୧୨", "ଘଟଣା ପରେ"):
         if item not in family_page: errors.append(f"Family safety guide missing: {item}")
+    quick_page = (ROOT / "quick-thinking.html").read_text(encoding="utf-8")
+    for item in ("ତୁରନ୍ତ ଚିନ୍ତା", "୫ ସେକେଣ୍ଡର", "ମୁଣ୍ଡ ଖାଲି", "ଇଣ୍ଟରାକ୍ଟିଭ୍ ଡେମୋ", "୧୦ ମିନିଟ୍ ଅଭ୍ୟାସ", "function reveal"):
+        if item not in quick_page: errors.append(f"Quick-thinking masterclass missing: {item}")
+    for item in ('id="quickThinkingShortcut"', "quick-thinking.html"):
+        if item not in life_page: errors.append(f"Quick-thinking shortcut missing: {item}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
     solver_page = (ROOT / "problem-solver.html").read_text(encoding="utf-8")
     for item in ('id="problem"', 'id="category"', 'id="urgency"', 'id="solve"', 'id="result"', 'tel:112', '1930', 'cybercrime.gov.in', 'life-skills.html', 'official-directory.html', 'action-plan.html', 'scenario-guides.html'):
@@ -166,7 +171,7 @@ try:
     for token in ('id="docSearch"', 'id="docFilter"', "function validDocDate(value)", '$("docSearch").addEventListener', '$("docFilter").addEventListener'):
         if token not in app: errors.append(f"Document checklist enhancement missing: {token}")
     sw_text = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v48' not in sw_text:
+    if 'jan-sahayak-shell-v49' not in sw_text:
         errors.append("Service worker cache version is not the expected v48")
     for item in ('Blood Storage Unit — DDMP 2025–26', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, ଜୁନାଗଡ଼', 'CHC / ସରକାରୀ ସ୍ୱାସ୍ଥ୍ୟ କେନ୍ଦ୍ର, କେସିଙ୍ଗା'):
         if item not in directory: errors.append(f"Kalahandi blood storage unit listing missing: {item}")
