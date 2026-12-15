@@ -300,3 +300,15 @@ except Exception as e:
 if errors:
     print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
 print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
+
+# Signed update release contract: fail closed unless Android verifies the raw manifest signature.
+try:
+    android_source = ROOT.parent / "jan-sahayak-android/app/src/main/java/in/jansahayak/guide/MainActivity.java"
+    java = android_source.read_text(encoding="utf-8")
+    for token in ("SHA256withRSA", "verifyManifestSignature(manifestBytes, manifestSignature)", "Update manifest signature invalid", "UPDATE_PUBLIC_KEY_DER_BASE64"):
+        if token not in java: errors.append(f"Android signed-update verification missing: {token}")
+    release_workflow = (ROOT.parent / ".github/workflows/jan-sahayak-content-release.yml").read_text(encoding="utf-8")
+    for token in ("JAN_SAHAYAK_UPDATE_PRIVATE_KEY", "openssl dgst -sha256 -sign", "release/manifest.sig", "refusing to publish unsigned updates"):
+        if token not in release_workflow: errors.append(f"Signed content release workflow missing: {token}")
+except Exception as e:
+    errors.append(f"Cannot audit signed update release contract: {e}")
