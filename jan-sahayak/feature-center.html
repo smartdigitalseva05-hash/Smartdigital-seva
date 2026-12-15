@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="or">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b62">
+<meta name="description" content="ଜନ ସହାୟକର ସମସ୍ତ ଫିଚର୍ ଓ ଶିକ୍ଷା ବିଭାଗକୁ ଅଲଗା ଭାବେ ଖୋଲନ୍ତୁ।">
+<title>ସମସ୍ତ ଫିଚର୍ କେନ୍ଦ୍ର — ଜନ ସହାୟକ</title>
+<link rel="stylesheet" href="design-system.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#172536;font:16px/1.6 system-ui,"Noto Sans Oriya",sans-serif}
+header{background:linear-gradient(125deg,#102e4c,#1769aa 68%,#1681a8);color:white;padding:25px max(16px,calc((100% - 1080px)/2))}
+header h1{margin:8px 0;font-size:clamp(1.45rem,4vw,2.1rem)}header p{margin:5px 0;color:#e1effb}
+.wrap{max-width:1080px;margin:auto;padding:14px 16px 40px}.back{display:inline-block;margin:9px 0 14px;color:#1769aa;text-decoration:none;font-weight:800}
+.hero,.group{background:white;border:1px solid #dce5ee;border-radius:19px;padding:18px;margin:13px 0;box-shadow:0 6px 22px #173c5b0a}
+.hero{background:linear-gradient(140deg,#fff,#f1f8ff)}.hero strong{color:#164d77}
+.search{width:100%;padding:14px;border:1px solid #b9cbdc;border-radius:13px;font:inherit;background:#fff}
+.group h2{margin:0 0 5px;color:#143c5f;font-size:1.2rem}.desc{color:#617387;margin:0 0 13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:11px}
+.card{display:flex;gap:11px;align-items:flex-start;text-decoration:none;color:#173d60;background:#fbfdff;border:1px solid #dce7f1;border-radius:15px;padding:14px;min-height:102px;transition:.16s}
+.card:hover,.card:focus{background:#f0f7ff;border-color:#9fc5e4;transform:translateY(-2px);outline:2px solid transparent}
+.icon{font-size:1.55rem;line-height:1.3}.copy{min-width:0}.copy b{display:block;font-size:1rem}.copy small{display:block;color:#64778b;line-height:1.45;margin-top:4px}.open{display:block;color:#1769aa;font-size:.82rem;font-weight:800;margin-top:7px}
+.count{color:#617387;font-size:.9rem;margin:8px 0}.empty{display:none;color:#9a4a20}
+@media(max-width:560px){.wrap{padding:10px}.hero,.group{padding:14px;border-radius:16px}.grid{grid-template-columns:1fr}.card{min-height:unset}}
+</style>
+</head>
+<body>
+<header><div>📍 ଜନ ସହାୟକ — କଳାହାଣ୍ଡି</div><h1>🧭 ସମସ୍ତ ଫିଚର୍ ଓ ଶିକ୍ଷା କେନ୍ଦ୍ର</h1><p>ପ୍ରତ୍ୟେକ ବିଭାଗ ଅଲଗା। ଯେଉଁ ବିଷୟ ଶିଖିବାକୁ କିମ୍ବା ଯେଉଁ ସେବା ଦରକାର, ସେହି କାର୍ଡ୍‌ରେ କ୍ଲିକ୍ କରନ୍ତୁ।</p></header>
+<main class="wrap">
+<a class="back" href="app.html">← ମୁଖ୍ୟ ଡ୍ୟାସବୋର୍ଡ</a>
+<section class="hero"><strong>ଆପଣଙ୍କ ପାଇଁ ସବୁକିଛି ଏକ ସ୍ଥାନରେ</strong><p class="desc">ଏଠାରେ ପ୍ରତ୍ୟେକ ଫିଚର୍‌ର ନିଜସ୍ୱ ପେଜ୍ ଅଛି। ଖୋଜା ବାକ୍ସରେ ଓଡ଼ିଆ ଶବ୍ଦ ଲେଖି ତୁରନ୍ତ ବିଭାଗ ଖୋଜନ୍ତୁ।</p><input id="featureSearch" class="search" type="search" placeholder="ଯଥା: ଭୟ, ଝଗଡ଼ା, କଥାବାର୍ତ୍ତା, ବିଭାଗ, ଯୋଜନା…" aria-label="ଫିଚର୍ ଖୋଜନ୍ତୁ"><p id="featureCount" class="count" aria-live="polite"></p><p id="empty" class="empty">ଏହି ନାମରେ ଫିଚର୍ ମିଳିଲା ନାହିଁ। ଅନ୍ୟ ଶବ୍ଦ ଲେଖନ୍ତୁ।</p></section>
+
+<section class="group"><h2>📚 ପାଠ୍ୟକ୍ରମ, ଦକ୍ଷତା ଓ ଅଭ୍ୟାସ</h2><p class="desc">ପ୍ରତ୍ୟେକ ପାଠ ଅଲଗା ଭାବେ ଖୋଲି ଶିଖନ୍ତୁ ଏବଂ ଅଭ୍ୟାସ କରନ୍ତୁ।</p><div class="grid">
+<a class="card" href="syllabus.html" data-search="ସମ୍ପୂର୍ଣ୍ଣ ସିଲାବସ୍ ସମସ୍ତ ପାଠ ବିଷୟ ତାଲିକା"><span class="icon">📖</span><span class="copy"><b>ସମ୍ପୂର୍ଣ୍ଣ ସିଲାବସ୍</b><small>ସମସ୍ତ ପାଠ ଓ ବିଷୟର ତାଲିକା</small><span class="open">ପାଠ ତାଲିକା ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="skills-hub.html" data-search="୧୯ଟି ମୁଖ୍ୟ ଦକ୍ଷତା ଯୋଗାଯୋଗ ଚିନ୍ତା ଉତ୍ତର"><span class="icon">🧠</span><span class="copy"><b>୧୯ଟି ମୁଖ୍ୟ ଦକ୍ଷତା</b><small>କଥାବାର୍ତ୍ତା, ଚିନ୍ତା, ନିଷ୍ପତ୍ତି ଓ ଉତ୍ତର ଦେବା</small><span class="open">ଦକ୍ଷତା ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="communication-skills.html" data-search="ଯୋଗାଯୋଗ କଥା କହିବା ଶୁଣିବା ଆତ୍ମବିଶ୍ୱାସ"><span class="icon">🗣️</span><span class="copy"><b>ଯୋଗାଯୋଗ ଓ ବ୍ୟକ୍ତିତ୍ୱ</b><small>କ’ଣ କହିବେ, କିପରି କହିବେ ଓ କିପରି ଶୁଣିବେ</small><span class="open">ପାଠ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="quick-thinking.html" data-search="ତୁରନ୍ତ ଚିନ୍ତା ସ୍ମାର୍ଟ ଉତ୍ତର ପାଞ୍ଚ ସେକେଣ୍ଡ"><span class="icon">⚡</span><span class="copy"><b>ତୁରନ୍ତ ଚିନ୍ତା ଓ ସ୍ମାର୍ଟ ଉତ୍ତର</b><small>ହଠାତ୍ ପ୍ରଶ୍ନରେ ଶାନ୍ତ ରହି ଉତ୍ତର ଦେବା</small><span class="open">ଅଭ୍ୟାସ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="syllabus-quiz.html" data-search="ଜ୍ଞାନ ପରୀକ୍ଷା କୁଇଜ୍ ପ୍ରାକ୍ଟିସ୍"><span class="icon">📝</span><span class="copy"><b>ଜ୍ଞାନ ପରୀକ୍ଷା</b><small>ପ୍ରଶ୍ନ, ଉତ୍ତର, ଭୁଲ୍‌ର ସମୀକ୍ଷା ଓ ଅଭ୍ୟାସ</small><span class="open">ପରୀକ୍ଷା ଦିଅନ୍ତୁ →</span></span></a>
+<a class="card" href="daily-growth.html" data-search="ଦୈନିକ ଅଭ୍ୟାସ ପ୍ରଗତି ଉନ୍ନତି ଲକ୍ଷ୍ୟ"><span class="icon">🌱</span><span class="copy"><b>ଦୈନିକ ଅଭ୍ୟାସ ଓ ଉନ୍ନତି</b><small>ଦିନକୁ ଅଳ୍ପ ଅଭ୍ୟାସ ଓ ନିଜ ପ୍ରଗତି</small><span class="open">ଦୈନିକ ଯୋଜନା ଖୋଲନ୍ତୁ →</span></span></a>
+</div></section>
+
+<section class="group"><h2>🧘 ମନ, ଭୟ ଓ ଜୀବନ ଶିକ୍ଷା</h2><p class="desc">ଭାବନା, ଆତ୍ମବିଶ୍ୱାସ, ଭୟ ଓ ଜୀବନର କଠିନ ସମୟକୁ ସମ୍ଭାଳିବା ଶିଖନ୍ତୁ।</p><div class="grid">
+<a class="card" href="life-skills.html" data-search="ଜୀବନ କୌଶଳ ସମସ୍ୟା ସମାଧାନ ରାଗ ନୀତି ଶିକ୍ଷା"><span class="icon">🧭</span><span class="copy"><b>ଜୀବନ କୌଶଳ ଓ ନୀତି ଶିକ୍ଷା</b><small>ସମସ୍ୟା, ରାଗ, ପରିବାର ଓ ନିଷ୍ପତ୍ତି ସମ୍ଭାଳିବା</small><span class="open">ଜୀବନ ପାଠ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="fear-masterclass.html" data-search="ଭୟ ନିୟନ୍ତ୍ରଣ ଘବରାହଟ ଦୃଢ଼ ମନ"><span class="icon">🛡️</span><span class="copy"><b>ଭୟ ନିୟନ୍ତ୍ରଣ ମାଷ୍ଟରକ୍ଲାସ୍</b><small>ଭୟ କିମ୍ବା ଘବରାହଟ୍ ସମୟରେ ମନ ସ୍ଥିର ରଖିବା</small><span class="open">ମାଷ୍ଟରକ୍ଲାସ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="fear-root-cause.html" data-search="ଭୟର ମୂଳ କାରଣ ଚିହ୍ନଟ କମାଇବା"><span class="icon">🌿</span><span class="copy"><b>ଭୟର ମୂଳ କାରଣ</b><small>ଭୟ କେଉଁଠୁ ଆସୁଛି ବୁଝି ଧୀରେ ଧୀରେ କମାଇବା</small><span class="open">ଗାଇଡ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="action-plan.html" data-search="କାର୍ଯ୍ୟ ଯୋଜନା ଲକ୍ଷ୍ୟ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ"><span class="icon">🗂️</span><span class="copy"><b>ମୋ କାର୍ଯ୍ୟ ଯୋଜନା</b><small>ନିଜର କାମ, ଲକ୍ଷ୍ୟ ଓ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ</small><span class="open">ଯୋଜନା ଖୋଲନ୍ତୁ →</span></span></a>
+</div></section>
+
+<section class="group"><h2>🚨 ପରିସ୍ଥିତି, ସୁରକ୍ଷା ଓ ସମସ୍ୟା ସମାଧାନ</h2><p class="desc">ଝଗଡ଼ା, ଧମକ, ଅପମାନ, ଆପତ୍କାଳୀନ ସମୟ ଓ ଦୈନନ୍ଦିନ ସମସ୍ୟାରେ ଉପଯୁକ୍ତ ପଦକ୍ଷେପ ଜାଣନ୍ତୁ।</p><div class="grid">
+<a class="card" href="scenario-guides.html" data-search="ପରିସ୍ଥିତି ଅନୁସାରେ କଣ କରିବେ"><span class="icon">🧭</span><span class="copy"><b>ପରିସ୍ଥିତି ଅନୁସାରେ ଗାଇଡ୍</b><small>କେଉଁ ସମୟରେ କ’ଣ କରିବେ ଓ କାହାକୁ କହିବେ</small><span class="open">ପରିସ୍ଥିତି ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="situational-safety.html" data-search="ବାସ୍ତବ ଜୀବନ ସୁରକ୍ଷା ଝଗଡ଼ା ଧମକ ଅପମାନ"><span class="icon">🛡️</span><span class="copy"><b>ବାସ୍ତବ ଜୀବନ ସୁରକ୍ଷା</b><small>ଝଗଡ଼ା, ଧମକ, ଗୋଷ୍ଠୀ ହଇରାଣ ଓ ସୁରକ୍ଷିତ ପ୍ରତିକ୍ରିୟା</small><span class="open">ସୁରକ୍ଷା ଗାଇଡ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="family-safety.html" data-search="ପରିବାର ସୁରକ୍ଷା ଧମକ ଘରୋଇ ବିପଦ"><span class="icon">🏠</span><span class="copy"><b>ପରିବାର ସୁରକ୍ଷା</b><small>ଘର ଓ ପରିବାରର ସୁରକ୍ଷା, ଧମକ ଓ ସହାୟତା</small><span class="open">ପରିବାର ଗାଇଡ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="problem-library.html" data-search="ସମସ୍ୟା ଲାଇବ୍ରେରୀ ପ୍ରତ୍ୟେକ ସମସ୍ୟା ଅଲଗା"><span class="icon">📚</span><span class="copy"><b>ସମସ୍ୟା ଲାଇବ୍ରେରୀ</b><small>ବିଭିନ୍ନ ସମସ୍ୟାର ଅଲଗା ଅଲଗା ପଦକ୍ଷେପ</small><span class="open">ସମସ୍ୟା ତାଲିକା ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="problem-solver.html" data-search="ସମସ୍ୟା ସମାଧାନ ସହାୟକ ପରାମର୍ଶ"><span class="icon">🧩</span><span class="copy"><b>ସମସ୍ୟା ସମାଧାନ ସହାୟକ</b><small>ନିଜ ସମସ୍ୟା ଅନୁଯାୟୀ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ</small><span class="open">ସହାୟକ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="guidance-engine.html" data-search="ସ୍ମାର୍ଟ ମାର୍ଗଦର୍ଶନ ସହାୟତା ଇଞ୍ଜିନ"><span class="icon">🤝</span><span class="copy"><b>ସ୍ମାର୍ଟ ମାର୍ଗଦର୍ଶନ</b><small>ସହଜ ଭାବେ ସହାୟତା ଓ ଉପଯୁକ୍ତ ଦିଗ ଖୋଜନ୍ତୁ</small><span class="open">ମାର୍ଗଦର୍ଶନ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="case-guide.html" data-search="ମୋ ମାମଲା ଅଭିଯୋଗ ଦଲିଲ ଅନୁସରଣ"><span class="icon">📝</span><span class="copy"><b>ମୋ ମାମଲା ଓ ଟିପ୍ପଣୀ</b><small>ନିଜ ମାମଲା, ତାରିଖ ଓ ପରବର୍ତ୍ତୀ କାମ ଗୋଛାଇ ରଖନ୍ତୁ</small><span class="open">ମାମଲା ଖୋଲନ୍ତୁ →</span></span></a>
+</div></section>
+
+<section class="group"><h2>🏛️ ସରକାରୀ ବିଭାଗ, ଯୋଜନା ଓ କାର୍ଯ୍ୟାଳୟ</h2><p class="desc">କଳାହାଣ୍ଡିର ସ୍ଥାନୀୟ ସେବାରୁ ବିଭିନ୍ନ ସରକାରୀ ବିଭାଗ ଓ ଯୋଜନା ପର୍ଯ୍ୟନ୍ତ ମାର୍ଗଦର୍ଶନ।</p><div class="grid">
+<a class="card" href="state-directory.html" data-search="କଳାହାଣ୍ଡି ଜିଲ୍ଲା ବ୍ଲକ ତହସିଲ ଗ୍ରାମ ପଞ୍ଚାୟତ"><span class="icon">📍</span><span class="copy"><b>କଳାହାଣ୍ଡି ଜିଲ୍ଲା ନିର୍ଦ୍ଦେଶିକା</b><small>ବ୍ଲକ୍, ତହସିଲ ଓ ଗ୍ରାମ ପଞ୍ଚାୟତ ସୂଚନା</small><span class="open">ଜିଲ୍ଲା ତାଲିକା ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="department-directory.html" data-search="୨୫୨ ସରକାରୀ ବିଭାଗ କାର୍ଯ୍ୟାଳୟ ନିର୍ଦ୍ଦେଶିକା"><span class="icon">🏛️</span><span class="copy"><b>ସମସ୍ତ ସରକାରୀ ବିଭାଗ</b><small>୨୫୨ଟି ବିଭାଗ ଓ କାର୍ଯ୍ୟାଳୟ ଏଣ୍ଟ୍ରିର ଖୋଜାଯୋଗ୍ୟ ତାଲିକା</small><span class="open">ବିଭାଗ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="official-directory.html" data-search="ଅଧିକୃତ ସରକାରୀ ପୋର୍ଟାଲ ସହାୟତା"><span class="icon">🔗</span><span class="copy"><b>ଅଧିକୃତ ସହାୟତା ନିର୍ଦ୍ଦେଶିକା</b><small>ସରକାରୀ ପୋର୍ଟାଲ୍ ଓ ଅଧିକୃତ ଲିଙ୍କ୍</small><span class="open">ଅଧିକୃତ ଲିଙ୍କ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="scheme-guide.html" data-search="ସରକାରୀ ଯୋଜନା ଆବେଦନ ଯୋଗ୍ୟତା ଦଲିଲ"><span class="icon">📑</span><span class="copy"><b>ଯୋଜନା ଓ ଆବେଦନ ସହାୟତା</b><small>ଯୋଗ୍ୟତା, ଆବଶ୍ୟକ ଦଲିଲ ଓ କେଉଁଠି ଆବେଦନ କରିବେ</small><span class="open">ଯୋଜନା ଗାଇଡ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="office-visit.html" data-search="କାର୍ଯ୍ୟାଳୟ ଅଫିସ ଯିବା ପୂର୍ବ ପ୍ରସ୍ତୁତି ଫର୍ମ"><span class="icon">🏢</span><span class="copy"><b>କାର୍ଯ୍ୟାଳୟ ଯିବା ପୂର୍ବ ପ୍ରସ୍ତୁତି</b><small>ଦଲିଲ, ପଚାରିବା ପ୍ରଶ୍ନ, ଫିସ୍ ଓ ରସିଦ ଯାଞ୍ଚ</small><span class="open">ପ୍ରସ୍ତୁତି ଖୋଲନ୍ତୁ →</span></span></a>
+<a class="card" href="modules.html" data-search="ସେବା କେନ୍ଦ୍ର ବିଭାଗ ମଡ୍ୟୁଲ୍ ସହାୟତା"><span class="icon">🧰</span><span class="copy"><b>ସେବା ମଡ୍ୟୁଲ୍</b><small>ବିଭିନ୍ନ ସେବା ପାଇଁ ସଠିକ୍ ସହାୟତା ଖୋଜନ୍ତୁ</small><span class="open">ମଡ୍ୟୁଲ୍ ଖୋଲନ୍ତୁ →</span></span></a>
+</div></section>
+<p class="count">ଟିପ୍ପଣୀ: ଏହି ଫିଚର୍‌ଗୁଡ଼ିକ ମାର୍ଗଦର୍ଶନ ପାଇଁ। ସରକାରୀ ଫିସ୍, ଯୋଗ୍ୟତା, ସମୟସୀମା ଓ ନିୟମ ସମ୍ବନ୍ଧିତ ଅଧିକୃତ କାର୍ଯ୍ୟାଳୟରୁ ନିଶ୍ଚିତ କରନ୍ତୁ। ଜରୁରୀ ବିପଦରେ ୧୧୨; ଅନଲାଇନ୍ ଆର୍ଥିକ ଠକେଇରେ ୧୯୩୦।</p>
+</main>
+<script>
+const search=document.getElementById("featureSearch"),cards=[...document.querySelectorAll(".card")],count=document.getElementById("featureCount"),empty=document.getElementById("empty");
+function filter(){const q=search.value.trim().toLowerCase();let n=0;for(const card of cards){const hit=!q||(card.textContent+" "+(card.dataset.search||"")).toLowerCase().includes(q);card.style.display=hit?"":"none";if(hit)n++}count.textContent=n+" / "+cards.length+" ଟି ଫିଚର୍ ଦେଖାଯାଉଛି।";empty.style.display=n?"none":"block"}
+search.addEventListener("input",filter);filter();
+</script>
+</body></html>
