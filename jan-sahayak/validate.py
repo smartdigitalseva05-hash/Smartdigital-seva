@@ -356,14 +356,14 @@ try:
     dashboard = (ROOT / "app.html").read_text(encoding="utf-8")
     for token in ('id="shareApp"', 'id="shareAppNow"', 'id="copyAppLink"', 'id="showAppQr"',
                   'id="shareReferralCode"', 'id="appQrImage"', 'navigator.share', 'janSahayakReferralCodeV1',
-                  'janSahayakIncomingReferralV1', 'https://api.qrserver.com/v1/create-qr-code/'):
+                  'janSahayakIncomingReferralV1', 'qrcode.min.js', 'QRCode.CorrectLevel.M', 'ଅଫ୍‌ଲାଇନ୍‌ରେ ତିଆରି ହେଲା।'):
         if token not in dashboard:
             errors.append(f"App share / referral feature missing: {token}")
     if 'href="#shareApp"' not in dashboard:
         errors.append("App share feature is not linked from the dashboard navigation")
     sw = (ROOT / "service-worker.js").read_text(encoding="utf-8")
-    if 'jan-sahayak-shell-v99' not in sw:
-        errors.append("Service worker cache version was not advanced for the app share update")
+    if 'jan-sahayak-shell-v100' not in sw:
+        errors.append("Service worker cache version was not advanced for the offline QR update")
 except Exception as e:
     errors.append(f"Cannot audit app share / referral feature: {e}")
 
