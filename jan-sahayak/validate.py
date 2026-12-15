@@ -257,6 +257,39 @@ try:
 except Exception as e:
     errors.append(f"Cannot verify Universal Work Planner: {e}")
 
+
+# Android wrapper security and content-update integrity contract.
+try:
+    android_source = ROOT.parent / "jan-sahayak-android/app/src/main/java/in/jansahayak/guide/MainActivity.java"
+    java = android_source.read_text(encoding="utf-8")
+    for token in (
+        'settings.setAllowFileAccess(false)',
+        'settings.setAllowContentAccess(false)',
+        'settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)',
+        'CookieManager.getInstance().setAcceptThirdPartyCookies(webView, false)',
+        'https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/download/jan-sahayak-content-latest/',
+        'version.matches("[0-9a-fA-F]{40}")',
+        'hash.matches("[0-9a-fA-F]{64}")',
+        'embeddedManifestSeen',
+        'Embedded manifest version mismatch',
+        'Embedded manifest file list mismatch',
+        'Update checksum mismatch',
+        'Update archive incomplete or missing manifest',
+        'jan-sahayak-update-staging',
+        'jan-sahayak-updates-backup',
+        'Cannot activate downloaded update',
+        'MAX_ARCHIVE_BYTES',
+        'MAX_EXTRACTED_BYTES',
+    ):
+        if token not in java:
+            errors.append(f"Android wrapper security/update check missing: {token}")
+    if "addJavascriptInterface(" in java:
+        errors.append("Android WebView must not expose a JavaScript interface")
+    if "http://" in java:
+        errors.append("Android wrapper must not contain insecure HTTP endpoints")
+except Exception as e:
+    errors.append(f"Cannot audit Android wrapper security: {e}")
+
 if errors:
     print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
 print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
