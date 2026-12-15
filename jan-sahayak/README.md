@@ -8,7 +8,7 @@ India-first, Android-first guidance platform for citizens and professionals. Thi
 - Dedicated `case-guide.html`: end-to-end case journey from describing a problem through urgency/safety, identifying the right department or expert, preparing documents, communication, submitting a request, tracking, escalation, verification, and closure.
 - Step checklist, notes, progress indicator, local browser save/resume, voice input and text-to-speech where supported.
 - Emergency dialer shortcut for India's 112 number.
-- Language selector lists the 22 Scheduled Languages; Hindi, English and Odia starter strings are present in the home page. The full case-flow interface currently has Hindi and English strings plus a limited Odia demo phrase; other languages are not yet translated or verified.
+- Product language requirement: Odia only. Older multilingual selector/demo descriptions are obsolete; audit every screen and remove user-facing Hindi/English language choices before public launch.
 
 ## Open locally
 Open `index.html` in a modern browser, then select **ସମ୍ପୂର୍ଣ୍ଣ ପଦକ୍ଷେପ ଅନୁସାରେ ମାର୍ଗଦର୍ଶନ ଆରମ୍ଭ କରନ୍ତୁ**। `case-guide.html` କୁ ସିଧାସଳଖ ମଧ୍ୟ ଖୋଲିପାରିବେ। Speech features require browser support and may require HTTPS. Progress is stored in the browser's local storage on that device.
@@ -198,3 +198,13 @@ The district office guide now includes the officially published list of 13 block
 The offline shell cache was incremented to v76 so existing installs can refresh the expanded district directory through the content update package.
 
 The district office guide also includes the district administration contacts currently published on the official Kalahandi “Who’s Who” page. Confirm the current officer and phone number on that page before relying on it.
+
+
+## Current build and release status — 15 December 2026
+- The active development branch is `jan-sahayak-universal-guide`; the default branch and unrelated Smart Digital Seva files remain isolated.
+- The Android APK build and static validation workflows passed for commit `9302316aea7551ea73eb8374c41e1a41ce47ec9c`.
+- The automatic content-update workflow now creates a detached RSA signature and is configured to publish `manifest.sig` with the manifest and ZIP package.
+- Signed content publishing is intentionally blocked until the repository owner adds the Actions secret `JAN_SAHAYAK_UPDATE_PRIVATE_KEY`. The workflow fails closed when the secret is absent; unsigned updates must never be published.
+- No private-key or keystore file is tracked in the repository. Keep the private signing key in secure offline backup and GitHub Actions Secrets only.
+- The current CI APK is a debug build artifact, not a production-signed Play Store release. Physical installation, offline behavior, update/rollback, accessibility, and real-device testing remain pending.
+- Do not describe the app as complete or launch-ready until the Odia-only screen audit, official local-data verification, signed update test, production signing, and physical device test are completed.
