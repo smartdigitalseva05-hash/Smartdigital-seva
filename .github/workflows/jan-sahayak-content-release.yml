@@ -94,4 +94,5 @@ jobs:
           overwrite_files: true
           files: |
             release/manifest.json
+            release/manifest.sig
             release/jan-sahayak-content.zip
