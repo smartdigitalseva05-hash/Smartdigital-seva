@@ -9,7 +9,7 @@ PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html", "l
          "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html", "office-visit.html", "visual-guide.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
         "./guidance-engine.html", "./life-skills.html", "./action-plan.html", "./scenario-guides.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html", "./office-visit.html",
-        "./syllabus.html", "./syllabus-quiz.html", "./situational-safety.html", "./communication-skills.html", "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./update-manager.js", "./visual-guide.html", "./kalahandi-gp.json"]
+        "./syllabus.html", "./syllabus-quiz.html", "./situational-safety.html", "./communication-skills.html", "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./update-manager.js", "./topic-data.js", "./visual-guide.html", "./kalahandi-gp.json"]
 errors = []
 
 class Audit(HTMLParser):
@@ -86,6 +86,7 @@ try:
     for entry in CORE:
         if entry not in sw: errors.append(f"Service worker does not precache {entry}")
     if "./kalahandi-gp.json" not in sw: errors.append("Service worker does not precache Kalahandi GP dataset")
+    if "./topic-data.js" not in sw: errors.append("Service worker does not precache topic data required for offline topic guides")
 except Exception as e: errors.append(f"Cannot read service worker: {e}")
 
 # Main search must return the full, dedicated family-safety guidance for common wording (Odia-only output).
