@@ -36,7 +36,8 @@
 <section class="panel"><h2>୨. ଆପଣଙ୍କ କାମ କ’ଣ?</h2><p class="muted">ନିଜ ଭାଷାରେ କାମଟି ଲେଖନ୍ତୁ। ଲେଖିବା କଷ୍ଟ ହେଲେ ଛୋଟ ଶବ୍ଦରେ ଲେଖନ୍ତୁ କିମ୍ବା ପରିବାରର ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତିଙ୍କ ସହାୟତା ନିଅନ୍ତୁ।</p>
 <div class="grid"><div class="field"><label for="workType">କାମର ପ୍ରକାର</label><select id="workType"><option value="government">ସରକାରୀ କାମ</option><option value="private">ବେସରକାରୀ / ଦୋକାନ / ବ୍ୟାଙ୍କ / ହସ୍ପିଟାଲ୍</option><option value="personal">ନିଜ ଘର / ବ୍ୟକ୍ତିଗତ କାମ</option><option value="skill">କଥାବାର୍ତ୍ତା / ଦକ୍ଷତା / ସମସ୍ୟା ସମାଧାନ</option></select></div><div class="field"><label for="workName">କାମର ନାମ</label><input id="workName" maxlength="100" placeholder="ଯଥା: ଜମି କାଗଜ, ଚାକିରି, ଘର ମରାମତି"><div class="actions"><button type="button" class="btn alt" id="speakWorkName">🎙️ କହି କାମର ନାମ ଲେଖନ୍ତୁ</button></div></div><div class="field"><label for="place">କେଉଁଠି କରିବେ?</label><input id="place" maxlength="100" placeholder="ଗାଁ / ଅଫିସ୍ / ଦୋକାନ / ଘର"></div><div class="field"><label for="deadline">କେବେ ସୁଦ୍ଧା କରିବାକୁ ଚାହାନ୍ତି?</label><input id="deadline" type="date"></div></div>
 <div class="field" style="margin-top:10px"><label for="problem">ଏବେ କେଉଁଠି ଅଟକିଛନ୍ତି?</label><textarea id="problem" maxlength="500" placeholder="ଯଥା: କାହାକୁ ମିଳିବି ଜାଣିନି / କାଗଜ ନାହିଁ / ଟଙ୍କା କେତେ ଲାଗିବ ଜାଣିନି"></textarea></div>
-<div class="actions"><button class="btn" id="makePlan">ମୋ ପାଇଁ ପଦକ୍ଷେପ ତିଆରି କରନ୍ତୁ</button><button class="btn alt" id="loadPlan">ସେଭ୍ ହୋଇଥିବା ଯୋଜନା ଖୋଲନ୍ତୁ</button></div><p class="tiny muted" id="status" aria-live="polite">ଯୋଜନା ଏହି ଫୋନ୍‌ରେ ସେଭ୍ ହେବ। ଗୁପ୍ତ ତଥ୍ୟ କିମ୍ବା ପରିଚୟ ନମ୍ବର ଲେଖନ୍ତୁ ନାହିଁ।</p></section>
+<div class="actions"><button class="btn" id="startWizard" type="button">🧭 ଗୋଟିଏ ପରେ ଗୋଟିଏ ପ୍ରଶ୍ନରେ ସହାୟତା</button><button class="btn" id="makePlan">ମୋ ପାଇଁ ପଦକ୍ଷେପ ତିଆରି କରନ୍ତୁ</button><button class="btn alt" id="loadPlan">ସେଭ୍ ହୋଇଥିବା ଯୋଜନା ଖୋଲନ୍ତୁ</button></div><p class="tiny muted" id="status" aria-live="polite">ଯୋଜନା ଏହି ଫୋନ୍‌ରେ ସେଭ୍ ହେବ। ଗୁପ୍ତ ତଥ୍ୟ କିମ୍ବା ପରିଚୟ ନମ୍ବର ଲେଖନ୍ତୁ ନାହିଁ।</p></section>
+<section id="wizardPanel" class="panel hide" aria-live="polite"><h2>🧭 ସହଜ ପ୍ରଶ୍ନ — ଗୋଟିଏ ପରେ ଗୋଟିଏ</h2><p class="muted" id="wizardProgress">ପ୍ରଶ୍ନ ୧ / ୫</p><div class="progress"><span id="wizardBar"></span></div><h3 id="wizardQuestion"></h3><p class="tiny muted" id="wizardHelp"></p><div id="wizardAnswer"></div><div class="actions"><button class="btn alt" type="button" id="wizardBack">← ପଛକୁ</button><button class="btn" type="button" id="wizardNext">ଆଗକୁ →</button><button class="btn alt" type="button" id="wizardCancel">ବନ୍ଦ କରନ୍ତୁ</button></div><p class="tiny muted" id="wizardStatus"></p></section>
 <section id="planArea" class="hide"><section class="panel"><h2 id="planTitle">ଆପଣଙ୍କ କାମର ଯୋଜନା</h2><p class="muted" id="planIntro"></p><div class="progress"><span id="progressBar"></span></div><p id="progressText" class="tiny muted">୦ / ୯ ପଦକ୍ଷେପ ସମ୍ପୂର୍ଣ୍ଣ</p><div class="actions"><button class="btn" id="nextStep">➡️ ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ</button><button class="btn alt" id="readAll">🔊 ଗାଇଡ୍ ଶୁଣନ୍ତୁ</button><button class="btn alt" id="printPlan">ପ୍ରିଣ୍ଟ / PDF</button><button class="btn alt" id="savePlan">ଯୋଜନା ସେଭ୍ କରନ୍ତୁ</button></div></section><section class="panel"><h2>ଆରମ୍ଭରୁ ଶେଷ ପର୍ଯ୍ୟନ୍ତ ୯ଟି ପଦକ୍ଷେପ</h2><p class="notice tiny bigHelp">ପଢ଼ିବା କଷ୍ଟ ହେଲେ ପ୍ରତ୍ୟେକ ପଦକ୍ଷେପର <b>🔊 ଶୁଣନ୍ତୁ</b> ବଟନ୍ ଦବାନ୍ତୁ। ଟିପ୍ପଣୀ କହି ଲେଖାଇବାକୁ <b>🎙️ କହନ୍ତୁ</b> ବଟନ୍ ବ୍ୟବହାର କରନ୍ତୁ। କଥାକୁ ଲେଖା କରିବା ସୁବିଧା ଫୋନ୍ / ବ୍ରାଉଜର୍‌ର ସ୍ପିଚ୍ ସେବା ଉପରେ ନିର୍ଭର କରେ ଏବଂ ଇଣ୍ଟରନେଟ୍ ଲାଗିପାରେ। ଏଥିରେ OTP, PIN, ପାସୱାର୍ଡ କିମ୍ବା ଗୁପ୍ତ ତଥ୍ୟ କୁହନ୍ତୁ ନାହିଁ। କହିଥିବା ଲେଖା ଠିକ୍ କି ନିଜେ ଯାଞ୍ଚ କରନ୍ତୁ। ଯେଉଁ ସୂଚନା ନିଶ୍ଚିତ ନୁହେଁ, ତାହା ଅନୁମାନ କରନ୍ତୁ ନାହିଁ।</p><div id="steps"></div></section><section class="panel"><h2>କାମ ଶେଷ ହେଲା କି?</h2><p class="muted">ସମସ୍ତ ଆବଶ୍ୟକ ପଦକ୍ଷେପ ଯାଞ୍ଚ କରନ୍ତୁ। ରସିଦ, ଲିଖିତ ଉତ୍ତର କିମ୍ବା ଫଳାଫଳ ଥିଲେ ସୁରକ୍ଷିତ ରଖନ୍ତୁ।</p><div class="actions"><button class="btn" id="finishCheck">ଶେଷ ଯାଞ୍ଚ କରନ୍ତୁ</button><button class="btn alt" id="clearPlan">ଏହି ଯୋଜନା ହଟାନ୍ତୁ</button></div><p id="finishStatus" aria-live="polite"></p></section></section>
 <section class="panel"><h2>🔒 ଆପଣଙ୍କ ସୁରକ୍ଷା</h2><ul class="tiny"><li>OTP, ATM PIN, UPI PIN, ପାସୱାର୍ଡ କିମ୍ବା ବ୍ୟାଙ୍କ ଗୁପ୍ତ ତଥ୍ୟ ଏଠାରେ କେବେ ଲେଖନ୍ତୁ ନାହିଁ।</li><li>କାହାକୁ ମଧ୍ୟ ରସିଦ ବିନା ଟଙ୍କା ଦିଅନ୍ତୁ ନାହିଁ; ସରକାରୀ ଫିସ୍ ଅଧିକୃତ ସ୍ଥାନରେ ଯାଞ୍ଚ କରନ୍ତୁ।</li><li>କୌଣସି ବ୍ୟକ୍ତି ଭୟ ଦେଲେ, ଜବରଦସ୍ତି କଲେ କିମ୍ବା ତୁରନ୍ତ ଟଙ୍କା ମାଗିଲେ ରୁହନ୍ତୁ; ବିଶ୍ୱସ୍ତ ସହାୟତା ନିଅନ୍ତୁ। ତୁରନ୍ତ ବିପଦରେ ୧୧୨; ଅନଲାଇନ୍ ଆର୍ଥିକ ଠକେଇରେ ୧୯୩୦।</li><li>ଏହା ମାର୍ଗଦର୍ଶନ ମାତ୍ର; ଆଇନ, ଚିକିତ୍ସା କିମ୍ବା ଆର୍ଥିକ ନିଷ୍ପତ୍ତିରେ ଯୋଗ୍ୟ ଅଧିକୃତ ସହାୟତା ନିଅନ୍ତୁ।</li></ul></section></main>
 <script>
@@ -53,6 +54,43 @@ const templates=[
 {title:"କାମ ଅଟକିଲେ କେଉଁଠି ଅଭିଯୋଗ / ସହାୟତା ନେବେ?",gov:"ଲିଖିତ ଅଭିଯୋଗ, ନିର୍ଦ୍ଦିଷ୍ଟ ଅପିଲ୍ ଅଧିକାରୀ କିମ୍ବା ଅଧିକୃତ ଜନଶୁଣାଣି ମାର୍ଗ ଯାଞ୍ଚ କରନ୍ତୁ। ରସିଦ ଓ ପ୍ରମାଣ ରଖନ୍ତୁ।",priv:"ପ୍ରଥମେ ସଂସ୍ଥାର ଅଭିଯୋଗ ଅଧିକାରୀ / ମ୍ୟାନେଜର୍‌ଙ୍କୁ ଲିଖିତ ଭାବେ କହନ୍ତୁ। ଆବଶ୍ୟକ ହେଲେ ଉପଯୁକ୍ତ ନିୟାମକ / ଉପଭୋକ୍ତା ସହାୟତା ନିଅନ୍ତୁ।",personal:"କାମ ବନ୍ଦ କରି ବିପଦ ଯାଞ୍ଚ କରନ୍ତୁ। ବିଶ୍ୱସ୍ତ ପରିବାର, ଯୋଗ୍ୟ ମିସ୍ତ୍ରୀ କିମ୍ବା ଆବଶ୍ୟକ ସେବାର ସହାୟତା ନିଅନ୍ତୁ।",skill:"ଅଭ୍ୟାସରେ ଅସୁବିଧା ହେଲେ ପ୍ରଶିକ୍ଷକ / ବିଶ୍ୱସ୍ତ ସହାୟକଙ୍କୁ କହନ୍ତୁ। ଭୟ, ହିଂସା କିମ୍ବା ତୁରନ୍ତ ବିପଦ ଥିଲେ ସୁରକ୍ଷାକୁ ପ୍ରଥମେ ରଖନ୍ତୁ।"}
 ];
 let current=null;
+
+let wizardIndex=0;
+const wizardAnswers={task:"",place:"",urgency:"ସାଧାରଣ",materials:"",problem:""};
+const wizardQuestions=[
+{key:"task",title:"ଆପଣ କେଉଁ କାମ କରିବାକୁ ଚାହାନ୍ତି?",help:"ସରଳ ଶବ୍ଦରେ ଲେଖନ୍ତୁ। ଉଦାହରଣ: ରାସନ୍ କାର୍ଡ, ବ୍ୟାଙ୍କ ସମସ୍ୟା, ଘର ମରାମତି।",placeholder:"ମୋର କାମ ହେଉଛି…",type:"text"},
+{key:"place",title:"ଏହି କାମ କେଉଁଠି କରିବେ?",help:"ଗାଁ / ବ୍ଲକ୍ / ତହସିଲ୍ / ଅଫିସ୍ / ଦୋକାନ / ଘର ଲେଖନ୍ତୁ। ସଠିକ୍ ଘର ଠିକଣା ଦେବା ଦରକାର ନାହିଁ।",placeholder:"ଉଦାହରଣ: ମୋ ଗାଁ / ଭବାନୀପାଟଣା",type:"text"},
+{key:"urgency",title:"କେତେ ଶୀଘ୍ର ଏହି କାମ ଦରକାର?",help:"ଯଦି ଜୀବନ କିମ୍ବା ସୁରକ୍ଷାର ତୁରନ୍ତ ବିପଦ ଅଛି, ଏହି ଯୋଜନା ଅପେକ୍ଷା ଜରୁରୀ ସହାୟତା ନିଅନ୍ତୁ।",type:"choice",choices:["ସାଧାରଣ","ଶୀଘ୍ର କରିବା ଦରକାର","ଆଜି ହିଁ ଜରୁରୀ"]},
+{key:"materials",title:"ଆପଣଙ୍କ ପାଖରେ କେଉଁ କାଗଜ / ସାମଗ୍ରୀ ଅଛି?",help:"କେବଳ ସାଧାରଣ ନାମ ଲେଖନ୍ତୁ। Aadhaar ନମ୍ବର, ବ୍ୟାଙ୍କ ତଥ୍ୟ, OTP, PIN କିମ୍ବା ପାସୱାର୍ଡ ଲେଖନ୍ତୁ ନାହିଁ।",placeholder:"ଯଥା: ପୁରୁଣା ରସିଦ ଅଛି, ଅନ୍ୟ କାଗଜ ନାହିଁ",type:"text"},
+{key:"problem",title:"ଏବେ ସବୁଠାରୁ ବଡ଼ ଅସୁବିଧା କ’ଣ?",help:"ଯଥା: କେଉଁ ଅଫିସ୍ ଜାଣିନି / ଆବେଦନ ଅଟକିଛି / ଟଙ୍କା ମାଗୁଛନ୍ତି / କାହାକୁ କହିବି ଜାଣିନି।",placeholder:"ମୋର ଅସୁବିଧା ହେଉଛି…",type:"text"}
+];
+function renderWizard(){
+ const qn=wizardQuestions[wizardIndex],wrap=$("wizardAnswer");
+ $("wizardPanel").classList.remove("hide");
+ $("wizardProgress").textContent="ପ୍ରଶ୍ନ "+(wizardIndex+1)+" / ୫";
+ $("wizardBar").style.width=((wizardIndex+1)/5*100)+"%";
+ $("wizardQuestion").textContent=qn.title;
+ $("wizardHelp").textContent=qn.help;
+ wrap.replaceChildren();
+ if(qn.type==="choice"){
+  qn.choices.forEach(choice=>{const label=document.createElement("label");label.style.display="flex";label.style.gap="10px";label.style.padding="12px";label.style.border="1px solid #c7d5e2";label.style.borderRadius="10px";label.style.margin="8px 0";const radio=document.createElement("input");radio.type="radio";radio.name="wizardUrgency";radio.value=choice;radio.checked=wizardAnswers.urgency===choice;radio.style.width="20px";radio.style.height="20px";radio.addEventListener("change",()=>wizardAnswers.urgency=choice);label.append(radio,document.createTextNode(choice));wrap.append(label)});
+ }else{
+  const input=document.createElement("textarea");input.maxLength=qn.key==="task"?100:qn.key==="place"?100:500;input.placeholder=qn.placeholder;input.value=wizardAnswers[qn.key];input.style.width="100%";input.style.minHeight="90px";input.style.padding="12px";input.style.border="1px solid #b9cbdc";input.style.borderRadius="11px";input.style.font="inherit";input.addEventListener("input",()=>wizardAnswers[qn.key]=input.value);wrap.append(input);input.focus();
+ }
+ $("wizardBack").disabled=wizardIndex===0;
+ $("wizardNext").textContent=wizardIndex===4?"ଯୋଜନା ତିଆରି କରନ୍ତୁ ✓":"ଆଗକୁ →";
+}
+function startWizard(){wizardIndex=0;Object.assign(wizardAnswers,{task:$("workName").value.trim(),place:$("place").value.trim(),urgency:"ସାଧାରଣ",materials:"",problem:$("problem").value.trim()});renderWizard();$("wizardPanel").scrollIntoView({behavior:"smooth",block:"start"})}
+function finishWizard(){
+ $("workName").value=wizardAnswers.task.trim();$("place").value=wizardAnswers.place.trim();$("problem").value=[wizardAnswers.problem.trim(),wizardAnswers.materials.trim()?"ପାଖରେ ଥିବା କାଗଜ / ସାମଗ୍ରୀ: "+wizardAnswers.materials.trim():"", "ଜରୁରୀକାଳୀନତା: "+wizardAnswers.urgency].filter(Boolean).join("। ");
+ $("wizardPanel").classList.add("hide");
+ if(!$("workName").value){$("status").textContent="କାମର ନାମ ଲେଖନ୍ତୁ।";$("workName").focus();return}
+ build();
+}
+$("startWizard").addEventListener("click",startWizard);
+$("wizardBack").addEventListener("click",()=>{if(wizardIndex>0){wizardIndex--;renderWizard()}});
+$("wizardNext").addEventListener("click",()=>{const qn=wizardQuestions[wizardIndex];if(qn.key==="task"&&!wizardAnswers.task.trim()){$("wizardStatus").textContent="ଦୟାକରି କାମର ନାମ ଲେଖନ୍ତୁ।";return}if(wizardIndex<4){wizardIndex++;$("wizardStatus").textContent="";renderWizard()}else finishWizard()});
+$("wizardCancel").addEventListener("click",()=>$("wizardPanel").classList.add("hide"));
 function adviceForProblem(raw){const p=(raw||"").toLowerCase();
 if(/1930|cyber|fraud|scam|ଠକେଇ|ଠକ|upi|ଟଙ୍କା କଟି|money deducted|bank fraud|otp ଦେଇ/.test(p))return {urgent:true,title:"ଅନଲାଇନ୍ ଟଙ୍କା ଠକେଇ ହୋଇଥିଲେ ଏବେ କାର୍ଯ୍ୟ କରନ୍ତୁ",text:"ତୁରନ୍ତ ୧୯୩୦ କୁ ଫୋନ୍ କରନ୍ତୁ ଏବଂ ଅଧିକୃତ National Cyber Crime Reporting Portal ରେ ଅଭିଯୋଗ କରନ୍ତୁ। ନିଜ ବ୍ୟାଙ୍କର ଅଧିକୃତ ନମ୍ବରରେ ଯୋଗାଯୋଗ କରି ଖାତା / UPI ସୁରକ୍ଷା ପଦକ୍ଷେପ ନିଅନ୍ତୁ। ଟ୍ରାଞ୍ଜାକ୍ସନ୍ ID ଓ ସମୟ ରଖନ୍ତୁ; OTP, PIN କିମ୍ବା ପାସୱାର୍ଡ କାହାକୁ କୁହନ୍ତୁ ନାହିଁ।"};
 if(/ଜୀବନ|ମାରିବ|ମାଡ଼|ଧମକ|ଗୁଣ୍ଡା|ହିଂସା|ଝଗଡ଼ା|danger|attack|threat|violence|fight|beating|unsafe|fire|accident|emergency|ଆତ୍ମହତ୍ୟା|suicid/.test(p))return {urgent:true,title:"ପ୍ରଥମେ ନିଜ ସୁରକ୍ଷା",text:"ତୁରନ୍ତ ବିପଦ ଥିଲେ ସୁରକ୍ଷିତ ସ୍ଥାନକୁ ଯାଆନ୍ତୁ, ଝଗଡ଼ା କିମ୍ବା ଆକ୍ରମଣକାରୀଙ୍କୁ ମୁହାଁମୁହିଁ ଚ୍ୟାଲେଞ୍ଜ୍ କରନ୍ତୁ ନାହିଁ, ଏବଂ ୧୧୨ କୁ ଫୋନ୍ କରନ୍ତୁ। ଏକା ରୁହନ୍ତୁ ନାହିଁ; ବିଶ୍ୱସ୍ତ ବ୍ୟକ୍ତି / ଜରୁରୀ ସେବାର ସହାୟତା ନିଅନ୍ତୁ।"};
