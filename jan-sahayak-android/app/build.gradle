@@ -1,5 +1,7 @@
 plugins { id 'com.android.application' }
 
+// Web content is updateable in-app; native Android code remains bundled in the APK.
+
 android {
     namespace 'in.jansahayak.guide'
     compileSdk 35
