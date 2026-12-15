@@ -15,6 +15,7 @@ import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+import android.util.Base64;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
@@ -33,6 +34,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.KeyFactory;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -46,6 +51,8 @@ public final class MainActivity extends Activity {
     private static final String APP_HOST = "appassets.androidplatform.net";
     private static final String RELEASE_BASE = "https://github.com/smartdigitalseva05-hash/Smartdigital-seva/releases/download/jan-sahayak-content-latest/";
     private static final String PREFS = "jan_sahayak_updates";
+    // Pinned RSA-3072 public key; matching private key is stored only as a GitHub Actions secret.
+    private static final String UPDATE_PUBLIC_KEY_DER_BASE64 = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAz1COJqKmhE57aCrPEbntoEVDmjzf7n8eozYn1Rbdfh84JWMK43j9+XryZhp0oM1mF9m+/62uazh6oV76l8hoZBRWYUr6VIBMwYnbwV6YCOF+C0jXg73aB/ZZnItgUu5qAU1tTNpqzlmVGE9Q7vzG445s3oQ7LuMYGnydPLYKRhvvFXd5vD3MkX8NC8BqkIOAYDSKKDJPh7Ad5rjaboOPDo71Zi2W5KQtqcPvTnUupPOd1QEHqNCgMgr+mF+asFjmN62GtJWsoDGInj4A8dG+2EKBRIttTJkbrxcvGtE9ypt+bjLrfrco3XPtw1DCCoVc/0jauRu0pQA8h7KC4iuuBFDZ8LuLvbwq0iFIDzBFYJJY4TEGLN06g/uPd34zAGKm1Z8VDD+ObE8/YRl3icIweRyzjanSyb88ff4gRKNoXdIKSkVrvhOWmuYwio/IXYok+fRO7OifusP3lvVcGnVCBtUz/UaulaSt6PAmw/Cl+/Me11ivRKJZHMXRESDxFOzFAgMBAAE=";
     private static final String VERSION_KEY = "content_version";
     private static final long CHECK_INTERVAL_MS = 15L * 60L * 1000L;
     private static final int MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
@@ -155,7 +162,10 @@ public final class MainActivity extends Activity {
         updateExecutor.execute(() -> {
             boolean updated = false;
             try {
-                JSONObject manifest = new JSONObject(readUrl(RELEASE_BASE + "manifest.json", MAX_MANIFEST_BYTES));
+                byte[] manifestBytes = readBytes(RELEASE_BASE + "manifest.json", MAX_MANIFEST_BYTES);
+                byte[] manifestSignature = readBytes(RELEASE_BASE + "manifest.sig", 16 * 1024);
+                verifyManifestSignature(manifestBytes, manifestSignature);
+                JSONObject manifest = new JSONObject(new String(manifestBytes, StandardCharsets.UTF_8));
                 String version = manifest.getString("version");
                 if (!version.matches("[0-9a-fA-F]{40}")) throw new IOException("Invalid content version");
                 SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -251,6 +261,18 @@ public final class MainActivity extends Activity {
             throw new IOException("Cannot activate downloaded update");
         }
         deleteRecursively(backup);
+    }
+
+    private static void verifyManifestSignature(byte[] manifestBytes, byte[] signatureBytes) throws Exception {
+        if (manifestBytes == null || manifestBytes.length == 0 || signatureBytes == null || signatureBytes.length == 0) {
+            throw new IOException("Missing signed update manifest");
+        }
+        byte[] publicKeyBytes = Base64.decode(UPDATE_PUBLIC_KEY_DER_BASE64, Base64.DEFAULT);
+        PublicKey publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(publicKeyBytes));
+        Signature verifier = Signature.getInstance("SHA256withRSA");
+        verifier.initVerify(publicKey);
+        verifier.update(manifestBytes);
+        if (!verifier.verify(signatureBytes)) throw new IOException("Update manifest signature invalid");
     }
 
     private static boolean safeRelativePath(String path) {
