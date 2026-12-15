@@ -196,3 +196,5 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 The district office guide now includes the officially published list of 13 blocks and 13 tahasils, plus RI Circle and Gram Panchayat counts. It also links the Odisha Police “Know Your Station” directory and shows published station contact numbers with a reminder to verify before calling. Source pages are linked inside `district-offices.html`. Emergency calls should use 112; this guide is informational and is not a live dispatch service.
 
 The offline shell cache was incremented to v76 so existing installs can refresh the expanded district directory through the content update package.
+
+The district office guide also includes the district administration contacts currently published on the official Kalahandi “Who’s Who” page. Confirm the current officer and phone number on that page before relying on it.
