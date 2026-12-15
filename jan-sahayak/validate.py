@@ -324,9 +324,32 @@ try:
 except Exception as e:
     errors.append(f"Cannot verify visual learning feature: {e}")
 
-if errors:
-    print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
-print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
+# Topic catalogue contract: every topic must be complete, unique, and available offline.
+try:
+    topic_source = (ROOT / "topic-data.js").read_text(encoding="utf-8")
+    topic_start = topic_source.index("window.JAN_TOPICS =") + len("window.JAN_TOPICS =")
+    topic_end = topic_source.index("];", topic_start) + 1
+    topics = json.loads(topic_source[topic_start:topic_end])
+    topic_ids = [item.get("id") for item in topics]
+    if len(topics) != 57:
+        errors.append(f"Topic catalogue expected 57 topics, found {len(topics)}")
+    if len(set(topic_ids)) != len(topic_ids):
+        errors.append("Topic catalogue contains duplicate IDs")
+    for item in topics:
+        for field in ("id", "title", "desc", "steps", "say", "avoid", "practice"):
+            if not item.get(field):
+                errors.append(f"Topic {item.get('id', '<unknown>')} is missing {field}")
+    topic_library = (ROOT / "topic-library.html").read_text(encoding="utf-8")
+    topic_guide = (ROOT / "topic-guide.html").read_text(encoding="utf-8")
+    if 'src="topic-data.js"' not in topic_library or 'topic-guide.html?topic=' not in topic_library:
+        errors.append("Topic library does not load topic data or link to individual guides")
+    for token in ('id="readTopic"', 'id="stopTopic"', 'speechSynthesis', 'utterance.lang="or-IN"'):
+        if token not in topic_guide:
+            errors.append(f"Topic guide Odia read-aloud control missing: {token}")
+    if '"./topic-data.js"' not in (ROOT / "service-worker.js").read_text(encoding="utf-8"):
+        errors.append("Topic data is not available in the offline shell")
+except Exception as e:
+    errors.append(f"Cannot verify topic catalogue: {e}")
 
 # Signed update release contract: fail closed unless Android verifies the raw manifest signature.
 try:
@@ -342,3 +365,7 @@ try:
         errors.append("Signed manifest signature is not included in published release assets")
 except Exception as e:
     errors.append(f"Cannot audit signed update release contract: {e}")
+
+if errors:
+    print("\\n".join("ERROR: "+e for e in errors)); sys.exit(1)
+print(f"Static audit passed: {len(PAGES)} HTML pages, 57 unique topic guides, manifest, icon and offline precache list.")
