@@ -27,6 +27,25 @@ jobs:
           for file in jan-sahayak/*.js; do
             node --check "$file"
           done
+      - name: Verify offline cache cannot affect other site paths
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("jan-sahayak/service-worker.js").read_text(encoding="utf-8")
+          required = [
+              'const CACHE_PREFIX = "jan-sahayak-shell-"',
+              'url.pathname.startsWith(APP_SCOPE.pathname)',
+              'key.startsWith(CACHE_PREFIX) && key !== CACHE',
+              'caches.open(CACHE)',
+              'cache.match(request)',
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Offline cache isolation regression: " + ", ".join(missing))
+          if "caches.match(request)" in source:
+              raise SystemExit("Global cache lookup is forbidden; use this app's cache only")
+          print("Offline cache isolation checks passed.")
+          PY
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
