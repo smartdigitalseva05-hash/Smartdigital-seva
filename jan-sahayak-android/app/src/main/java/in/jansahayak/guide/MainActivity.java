@@ -281,10 +281,16 @@ public final class MainActivity extends Activity {
         connection.setConnectTimeout(8000);
         connection.setReadTimeout(15000);
         connection.setInstanceFollowRedirects(true);
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Cache-Control", "no-cache");
         connection.setRequestProperty("User-Agent", "JanSahayak-Android");
         connection.setRequestProperty("Accept", "application/octet-stream");
         try {
             int status = connection.getResponseCode();
+            URL finalUrl = connection.getURL();
+            if (!"https".equalsIgnoreCase(finalUrl.getProtocol()) || !isTrustedUpdateHost(finalUrl.getHost())) {
+                throw new IOException("Untrusted update redirect");
+            }
             if (status < 200 || status >= 300) throw new IOException("Update server unavailable");
             try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
@@ -298,6 +304,13 @@ public final class MainActivity extends Activity {
         } finally {
             connection.disconnect();
         }
+    }
+
+    private static boolean isTrustedUpdateHost(String host) {
+        if (host == null) return false;
+        return "github.com".equalsIgnoreCase(host)
+                || "release-assets.githubusercontent.com".equalsIgnoreCase(host)
+                || "objects.githubusercontent.com".equalsIgnoreCase(host);
     }
 
     private static byte[] readZipEntry(InputStream input, int maxBytes) throws IOException {
