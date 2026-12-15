@@ -7,7 +7,7 @@
 <title>ସମସ୍ତ ଫିଚର୍ କେନ୍ଦ୍ର — ଜନ ସହାୟକ</title>
 <link rel="stylesheet" href="design-system.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#172536;font:16px/1.6 system-ui,"Noto Sans Oriya",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#f3f7fb;color:#172536;font:16px/1.6 system-ui,"Noto Sans Oriya",sans-serif}.accessibility-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 16px;background:#eaf2f9}.accessibility-tools button{border:1px solid #9fb7cb;border-radius:9px;background:#fff;color:#123b62;padding:7px 12px;font:inherit;font-weight:800;min-width:44px}.accessibility-tools span{font-weight:750;color:#123b62;font-size:.9rem}body{font-size:1rem!important}
 header{background:linear-gradient(125deg,#102e4c,#1769aa 68%,#1681a8);color:white;padding:25px max(16px,calc((100% - 1080px)/2))}
 header h1{margin:8px 0;font-size:clamp(1.45rem,4vw,2.1rem)}header p{margin:5px 0;color:#e1effb}
 .wrap{max-width:1080px;margin:auto;padding:14px 16px 40px}.back{display:inline-block;margin:9px 0 14px;color:#1769aa;text-decoration:none;font-weight:800}
@@ -25,6 +25,7 @@ header h1{margin:8px 0;font-size:clamp(1.45rem,4vw,2.1rem)}header p{margin:5px 0
 </head>
 <body>
 <header><div>📍 ଜନ ସହାୟକ — କଳାହାଣ୍ଡି</div><h1>🧭 ସମସ୍ତ ଫିଚର୍ ଓ ଶିକ୍ଷା କେନ୍ଦ୍ର</h1><p>ପ୍ରତ୍ୟେକ ବିଭାଗ ଅଲଗା। ଯେଉଁ ବିଷୟ ଶିଖିବାକୁ କିମ୍ବା ଯେଉଁ ସେବା ଦରକାର, ସେହି କାର୍ଡ୍‌ରେ କ୍ଲିକ୍ କରନ୍ତୁ।</p></header>
+<div class="accessibility-tools" role="group" aria-label="ଅକ୍ଷର ଆକାର"><span>ଅକ୍ଷର ଆକାର</span><button type="button" id="fontSmaller" aria-label="ଅକ୍ଷର ଛୋଟ କରନ୍ତୁ">A−</button><button type="button" id="fontLarger" aria-label="ଅକ୍ଷର ବଡ଼ କରନ୍ତୁ">A+</button><button type="button" id="fontReset" aria-label="ସାଧାରଣ ଆକାର">ସାଧାରଣ</button></div>
 <main class="wrap">
 <a class="back" href="app.html">← ମୁଖ୍ୟ ଡ୍ୟାସବୋର୍ଡ</a>
 <section class="hero"><strong>ଆପଣଙ୍କ ପାଇଁ ସବୁକିଛି ଏକ ସ୍ଥାନରେ</strong><p class="desc">ଏଠାରେ ପ୍ରତ୍ୟେକ ଫିଚର୍‌ର ନିଜସ୍ୱ ପେଜ୍ ଅଛି। ଖୋଜା ବାକ୍ସରେ ଓଡ଼ିଆ ଶବ୍ଦ ଲେଖି ତୁରନ୍ତ ବିଭାଗ ଖୋଜନ୍ତୁ।</p><input id="featureSearch" class="search" type="search" placeholder="ଯଥା: ଭୟ, ଝଗଡ଼ା, କଥାବାର୍ତ୍ତା, ବିଭାଗ, ଯୋଜନା…" aria-label="ଫିଚର୍ ଖୋଜନ୍ତୁ"><p id="featureCount" class="count" aria-live="polite"></p><p id="empty" class="empty">ଏହି ନାମରେ ଫିଚର୍ ମିଳିଲା ନାହିଁ। ଅନ୍ୟ ଶବ୍ଦ ଲେଖନ୍ତୁ।</p></section>
@@ -69,6 +70,7 @@ header h1{margin:8px 0;font-size:clamp(1.45rem,4vw,2.1rem)}header p{margin:5px 0
 <p class="count">ଟିପ୍ପଣୀ: ଏହି ଫିଚର୍‌ଗୁଡ଼ିକ ମାର୍ଗଦର୍ଶନ ପାଇଁ। ସରକାରୀ ଫିସ୍, ଯୋଗ୍ୟତା, ସମୟସୀମା ଓ ନିୟମ ସମ୍ବନ୍ଧିତ ଅଧିକୃତ କାର୍ଯ୍ୟାଳୟରୁ ନିଶ୍ଚିତ କରନ୍ତୁ। ଜରୁରୀ ବିପଦରେ ୧୧୨; ଅନଲାଇନ୍ ଆର୍ଥିକ ଠକେଇରେ ୧୯୩୦।</p>
 </main>
 <script>
+(function(){const key="janSahayakFontScaleV1",min=1,max=1.35,step=.1;let scale=Number(localStorage.getItem(key))||1;function apply(){scale=Math.min(max,Math.max(min,scale));document.documentElement.style.fontSize=(16*scale)+"px";localStorage.setItem(key,String(scale));document.getElementById("fontSmaller").disabled=scale<=min;document.getElementById("fontLarger").disabled=scale>=max}document.getElementById("fontSmaller").addEventListener("click",()=>{scale=Math.round((scale-step)*10)/10;apply()});document.getElementById("fontLarger").addEventListener("click",()=>{scale=Math.round((scale+step)*10)/10;apply()});document.getElementById("fontReset").addEventListener("click",()=>{scale=1;apply()});apply()})();
 const search=document.getElementById("featureSearch"),cards=[...document.querySelectorAll(".card")],count=document.getElementById("featureCount"),empty=document.getElementById("empty");
 function filter(){const q=search.value.trim().toLowerCase();let n=0;for(const card of cards){const hit=!q||(card.textContent+" "+(card.dataset.search||"")).toLowerCase().includes(q);card.style.display=hit?"":"none";if(hit)n++}count.textContent=n+" / "+cards.length+" ଟି ଫିଚର୍ ଦେଖାଯାଉଛି।";empty.style.display=n?"none":"block"}
 search.addEventListener("input",filter);filter();
