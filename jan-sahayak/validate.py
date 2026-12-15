@@ -310,5 +310,8 @@ try:
     release_workflow = (ROOT.parent / ".github/workflows/jan-sahayak-content-release.yml").read_text(encoding="utf-8")
     for token in ("JAN_SAHAYAK_UPDATE_PRIVATE_KEY", "openssl dgst -sha256 -sign", "release/manifest.sig", "refusing to publish unsigned updates"):
         if token not in release_workflow: errors.append(f"Signed content release workflow missing: {token}")
+    release_block = release_workflow.split("      - name: Publish latest content package", 1)[1]
+    if "release/manifest.sig" not in release_block:
+        errors.append("Signed manifest signature is not included in published release assets")
 except Exception as e:
     errors.append(f"Cannot audit signed update release contract: {e}")
