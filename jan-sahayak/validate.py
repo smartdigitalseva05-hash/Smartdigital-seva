@@ -351,6 +351,22 @@ try:
 except Exception as e:
     errors.append(f"Cannot verify topic catalogue: {e}")
 
+# App sharing and referral controls must remain present and use the Odia UI.
+try:
+    dashboard = (ROOT / "app.html").read_text(encoding="utf-8")
+    for token in ('id="shareApp"', 'id="shareAppNow"', 'id="copyAppLink"', 'id="showAppQr"',
+                  'id="shareReferralCode"', 'id="appQrImage"', 'navigator.share', 'janSahayakReferralCodeV1',
+                  'janSahayakIncomingReferralV1', 'https://api.qrserver.com/v1/create-qr-code/'):
+        if token not in dashboard:
+            errors.append(f"App share / referral feature missing: {token}")
+    if 'href="#shareApp"' not in dashboard:
+        errors.append("App share feature is not linked from the dashboard navigation")
+    sw = (ROOT / "service-worker.js").read_text(encoding="utf-8")
+    if 'jan-sahayak-shell-v99' not in sw:
+        errors.append("Service worker cache version was not advanced for the app share update")
+except Exception as e:
+    errors.append(f"Cannot audit app share / referral feature: {e}")
+
 # Signed update release contract: fail closed unless Android verifies the raw manifest signature.
 try:
     android_source = ROOT.parent / "jan-sahayak-android/app/src/main/java/in/jansahayak/guide/MainActivity.java"
