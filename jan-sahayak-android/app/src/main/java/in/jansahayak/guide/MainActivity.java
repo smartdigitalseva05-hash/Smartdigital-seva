@@ -79,10 +79,12 @@ public final class MainActivity extends Activity {
             }
             String relative = path.startsWith("www/") ? path.substring(4) : path;
             File updatedFile = new File(updatesDirectory, relative);
-            String rootPath = updatesDirectory.getCanonicalPath() + File.separator;
-            if (updatedFile.isFile() && updatedFile.getCanonicalPath().startsWith(rootPath)) {
-                return new WebResourceResponse(mimeType(relative), "UTF-8", new FileInputStream(updatedFile));
-            }
+            try {
+                String rootPath = updatesDirectory.getCanonicalPath() + File.separator;
+                if (updatedFile.isFile() && updatedFile.getCanonicalPath().startsWith(rootPath)) {
+                    return new WebResourceResponse(mimeType(relative), "UTF-8", new FileInputStream(updatedFile));
+                }
+            } catch (IOException ignored) { }
             try {
                 return new WebResourceResponse(mimeType(path), "UTF-8", getAssets().open(path));
             } catch (IOException missingBundledAsset) {
