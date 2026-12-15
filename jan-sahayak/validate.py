@@ -217,6 +217,46 @@ try:
 except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
+
+# All 76 government workflows must have their own tracking, completion and escalation guidance.
+try:
+    workflow_page = (ROOT / "all-government-workflows.html").read_text(encoding="utf-8")
+    task_start = workflow_page.index("const tasks=") + len("const tasks=")
+    task_end = workflow_page.index("];", task_start) + 1
+    workflow_tasks = json.loads(workflow_page[task_start:task_end])
+    override_start = workflow_page.index("const taskChecks=")
+    override_end = workflow_page.index("function checkedText", override_start)
+    override_text = workflow_page[override_start:override_end]
+    override_keys = set(re.findall(r'^"([^"]+)":', override_text, re.M))
+    task_titles = [task.get("title", "") for task in workflow_tasks]
+    if len(task_titles) != 76:
+        errors.append(f"Government workflow library expected 76 tasks, found {len(task_titles)}")
+    if len(set(task_titles)) != len(task_titles):
+        errors.append("Government workflow task titles are not unique")
+    missing_overrides = sorted(set(task_titles) - override_keys)
+    if missing_overrides:
+        errors.append("Task-specific tracking/completion/escalation missing for: " + ", ".join(missing_overrides))
+    if len(override_keys) != len(task_titles):
+        errors.append(f"Government workflow override count mismatch: {len(override_keys)} overrides for {len(task_titles)} tasks")
+    for required in ("function checkedText", "୭. ଆବେଦନ ପରେ", "୮. କାମ ସମ୍ପୂର୍ଣ୍ଣ", "୯. କାମ ଅଟକିଲେ"):
+        if required not in workflow_page:
+            errors.append(f"Government workflow 9-step output missing: {required}")
+except Exception as e:
+    errors.append(f"Cannot verify all-government-workflows coverage: {e}")
+
+# The Universal Work Planner must keep its one-question-at-a-time Odia wizard and offline entry.
+try:
+    planner = (ROOT / "universal-work-planner.html").read_text(encoding="utf-8")
+    for token in ('id="startWizard"', 'id="wizardPanel"', 'id="wizardQuestion"', 'id="wizardAnswer"',
+                  'id="wizardBack"', 'id="wizardNext"', 'id="wizardCancel"', 'function renderWizard()',
+                  'function finishWizard()', 'wizardAnswers', 'SpeechRecognition', 'OTP, PIN କିମ୍ବା ପାସୱାର୍ଡ'):
+        if token not in planner:
+            errors.append(f"Universal Work Planner guided wizard missing: {token}")
+    if "./universal-work-planner.html" not in (ROOT / "service-worker.js").read_text(encoding="utf-8"):
+        errors.append("Universal Work Planner is not included in offline shell cache")
+except Exception as e:
+    errors.append(f"Cannot verify Universal Work Planner: {e}")
+
 if errors:
     print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
 print(f"Static audit passed: {len(PAGES)} HTML pages, manifest, icon and offline precache list.")
