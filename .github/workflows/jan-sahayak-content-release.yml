@@ -70,6 +70,19 @@ jobs:
           print(f"Packaged {len(files)} app content files for {manifest['version']}")
           PY
 
+      - name: Sign update manifest with repository secret
+        env:
+          UPDATE_SIGNING_PRIVATE_KEY: ${{ secrets.JAN_SAHAYAK_UPDATE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$UPDATE_SIGNING_PRIVATE_KEY" ]; then
+            echo "Missing JAN_SAHAYAK_UPDATE_PRIVATE_KEY repository secret; refusing to publish unsigned updates."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$UPDATE_SIGNING_PRIVATE_KEY" > "$RUNNER_TEMP/jan-sahayak-update-private.pem"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/jan-sahayak-update-private.pem" -out release/manifest.sig release/manifest.json
+          rm -f "$RUNNER_TEMP/jan-sahayak-update-private.pem"
+
       - name: Publish latest content package
         uses: softprops/action-gh-release@v2
         with:
