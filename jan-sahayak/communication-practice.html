@@ -26,4 +26,4 @@ $("next").addEventListener("click",()=>{if(index<data.length-1){index++;render()
 function showResult(){$("count").textContent="ଅଭ୍ୟାସ ସମାପ୍ତ";$("bar").style.width="100%";$("title").textContent="ଆପଣଙ୍କ ଅଭ୍ୟାସ ଫଳାଫଳ";$("scene").textContent="୭ଟି ପରିସ୍ଥିତିରୁ "+score+"ଟିରେ ସବୁଠାରୁ ଭଲ ଉତ୍ତର ବାଛିଲେ।";$("choices").innerHTML="";$("feedback").innerHTML="<div class='feedback'><b>ମନେ ରଖନ୍ତୁ:</b><p>ଶାନ୍ତ ସ୍ୱର + ସ୍ପଷ୍ଟ କଥା + ସୀମା + ତଥ୍ୟ = ଭଲ ଯୋଗାଯୋଗ।</p><p>ଏହା ଅଭ୍ୟାସ ମାତ୍ର; ବାସ୍ତବ ବିପଦରେ ସୁରକ୍ଷାକୁ ପ୍ରଥମେ ରଖନ୍ତୁ।</p></div>";$("next").hidden=true;$("restart").hidden=false;}
 $("restart").addEventListener("click",()=>{index=0;score=0;render()});render();
 })();
-</script></body></html>
+</script><script src="workflow-standard.js" defer></script></body></html>
