@@ -35,3 +35,29 @@
   const nav=document.querySelector("nav.appnav")||document.querySelector("nav")||document.querySelector("header");
   if(nav&&nav.parentNode)nav.parentNode.insertBefore(section,nav.nextSibling);else document.body.insertBefore(section,document.body.firstChild);
 })();
+
+/* Shared accessible text-size controls for every screen loading this standard. */
+(() => {
+  if (document.getElementById("fontLarger")) return;
+  const style=document.createElement("style");
+  style.textContent=".jan-accessibility-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:8px 14px;margin:8px auto;max-width:1120px;background:#eaf2f9;border-radius:12px}.jan-accessibility-tools button{border:1px solid #9fb7cb;border-radius:9px;background:#fff;color:#123b62;padding:7px 12px;font:inherit;font-weight:800;min-width:44px;cursor:pointer}.jan-accessibility-tools button:disabled{opacity:.5;cursor:not-allowed}.jan-accessibility-tools span{font-weight:750;color:#123b62;font-size:.9rem}";
+  document.head.append(style);
+  const bar=document.createElement("div");
+  bar.className="jan-accessibility-tools";
+  bar.setAttribute("role","group");
+  bar.setAttribute("aria-label","ଅକ୍ଷର ଆକାର");
+  const label=document.createElement("span");label.textContent="ଅକ୍ଷର ଆକାର";
+  const smaller=document.createElement("button");smaller.type="button";smaller.id="fontSmaller";smaller.textContent="A−";smaller.setAttribute("aria-label","ଅକ୍ଷର ଛୋଟ କରନ୍ତୁ");
+  const larger=document.createElement("button");larger.type="button";larger.id="fontLarger";larger.textContent="A+";larger.setAttribute("aria-label","ଅକ୍ଷର ବଡ଼ କରନ୍ତୁ");
+  const reset=document.createElement("button");reset.type="button";reset.id="fontReset";reset.textContent="ସାଧାରଣ";reset.setAttribute("aria-label","ସାଧାରଣ ଅକ୍ଷର ଆକାର");
+  bar.append(label,smaller,larger,reset);
+  const nav=document.querySelector("nav.appnav")||document.querySelector("nav")||document.querySelector("header");
+  if(nav&&nav.parentNode)nav.parentNode.insertBefore(bar,nav.nextSibling);else document.body.insertBefore(bar,document.body.firstChild);
+  const key="janSahayakFontScaleV1",min=1,max=1.35,step=.1;
+  let scale=Number(localStorage.getItem(key))||1;
+  function apply(){scale=Math.min(max,Math.max(min,scale));document.documentElement.style.fontSize=(16*scale)+"px";try{localStorage.setItem(key,String(scale))}catch(_){}smaller.disabled=scale<=min;larger.disabled=scale>=max}
+  smaller.addEventListener("click",()=>{scale=Math.round((scale-step)*10)/10;apply()});
+  larger.addEventListener("click",()=>{scale=Math.round((scale+step)*10)/10;apply()});
+  reset.addEventListener("click",()=>{scale=1;apply()});
+  apply();
+})();
