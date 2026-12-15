@@ -22,6 +22,11 @@ jobs:
           node-version: "20"
       - name: Check HTML, local links, IDs, manifest and offline shell
         run: python jan-sahayak/validate.py
+      - name: Check shared JavaScript files
+        run: |
+          for file in jan-sahayak/*.js; do
+            node --check "$file"
+          done
       - name: Check inline JavaScript syntax
         run: |
           python - <<'PY'
