@@ -249,7 +249,7 @@ try:
     planner = (ROOT / "universal-work-planner.html").read_text(encoding="utf-8")
     for token in ('id="startWizard"', 'id="wizardPanel"', 'id="wizardQuestion"', 'id="wizardAnswer"',
                   'id="wizardBack"', 'id="wizardNext"', 'id="wizardCancel"', 'function renderWizard()',
-                  'function finishWizard()', 'wizardAnswers', 'SpeechRecognition', 'OTP, PIN କିମ୍ବା ପାସୱାର୍ଡ'):
+                  'function finishWizard()', 'wizardAnswers', 'plannerContext', 'current.urgency', 'current.materials', 'ଆପଣଙ୍କ ପାଖରେ ଅଛି:', 'SpeechRecognition', 'OTP, PIN କିମ୍ବା ପାସୱାର୍ଡ'):
         if token not in planner:
             errors.append(f"Universal Work Planner guided wizard missing: {token}")
     if "./universal-work-planner.html" not in (ROOT / "service-worker.js").read_text(encoding="utf-8"):
