@@ -1,0 +1,46 @@
+name: Jan Sahayak static checks
+on:
+  push:
+    branches: [jan-sahayak-universal-guide]
+    paths:
+      - "jan-sahayak/**"
+      - ".github/workflows/jan-sahayak-check.yml"
+  pull_request:
+    paths:
+      - "jan-sahayak/**"
+      - ".github/workflows/jan-sahayak-check.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check HTML, local links, IDs, manifest and offline shell
+        run: python jan-sahayak/validate.py
+      - name: Check inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess, tempfile
+          class Scripts(HTMLParser):
+              def __init__(self): super().__init__(); self.active=False; self.parts=[]; self.all=[]
+              def handle_starttag(self,t,a):
+                  if t=="script" and not dict(a).get("src"): self.active=True; self.parts=[]
+              def handle_data(self,d):
+                  if self.active: self.parts.append(d)
+              def handle_endtag(self,t):
+                  if t=="script" and self.active: self.all.append("".join(self.parts)); self.active=False
+          for page in Path("jan-sahayak").glob("*.html"):
+              p=Scripts(); p.feed(page.read_text(encoding="utf-8"))
+              for i,src in enumerate(p.all):
+                  if not src.strip(): continue
+                  with tempfile.NamedTemporaryFile("w",suffix=".js",encoding="utf-8") as f:
+                      f.write(src); f.flush()
+                      subprocess.run(["node","--check",f.name],check=True)
+          PY

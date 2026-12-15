@@ -1,0 +1,38 @@
+{
+  "id": "./",
+  "name": "ଜନ ସହାୟକ — କଳାହାଣ୍ଡି ବ୍ୟକ୍ତିଗତ ସହାୟକ",
+  "short_name": "କଳାହାଣ୍ଡି ସହାୟତା",
+  "description": "କଳାହାଣ୍ଡି ଜିଲ୍ଲାର ପଞ୍ଚାୟତ, ବ୍ଲକ୍, ତହସିଲ, ପ୍ରମାଣପତ୍ର ଓ ଓଡ଼ିଶା ସେବା ପାଇଁ ବ୍ୟକ୍ତିଗତ ସହାୟତା ଆପ୍।",
+  "lang": "or-IN",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f7fb",
+  "theme_color": "#123b62",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "କଳାହାଣ୍ଡି ବ୍ୟକ୍ତିଗତ ଡ୍ୟାସବୋର୍ଡ",
+      "short_name": "ଡ୍ୟାସବୋର୍ଡ",
+      "url": "./app.html"
+    },
+    {
+      "name": "କଳାହାଣ୍ଡି ପଞ୍ଚାୟତ ତାଲିକା",
+      "short_name": "ପଞ୍ଚାୟତ ତାଲିକା",
+      "url": "./state-directory.html"
+    },
+    {
+      "name": "ମୋ କେସ୍ ମାର୍ଗଦର୍ଶିକା",
+      "short_name": "ମୋ କେସ୍",
+      "url": "./case-guide.html"
+    }
+  ]
+}
