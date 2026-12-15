@@ -74,7 +74,7 @@ public final class MainActivity extends Activity {
         setContentView(root);
 
         WebViewAssetLoader.PathHandler updateAwareAssets = path -> {
-            if (path == null || path.startsWith("/") || path.contains("..") || path.contains("\\\\")) {
+            if (path == null || path.startsWith("/") || path.contains("..") || path.indexOf((char) 92) >= 0) {
                 return null;
             }
             String relative = path.startsWith("www/") ? path.substring(4) : path;
@@ -235,7 +235,7 @@ public final class MainActivity extends Activity {
 
     private static boolean safeRelativePath(String path) {
         return path != null && !path.isEmpty() && !path.startsWith("/") && !path.contains("..")
-                && !path.contains("\\\\") && path.matches("[A-Za-z0-9._/-]+");
+                && !path.indexOf((char) 92) >= 0 && path.matches("[A-Za-z0-9._/-]+");
     }
 
     private static String mimeType(String path) {
