@@ -237,7 +237,7 @@ public final class MainActivity extends Activity {
 
     private static boolean safeRelativePath(String path) {
         return path != null && !path.isEmpty() && !path.startsWith("/") && !path.contains("..")
-                && !path.indexOf((char) 92) >= 0 && path.matches("[A-Za-z0-9._/-]+");
+                && path.indexOf((char) 92) < 0 && path.matches("[A-Za-z0-9._/-]+");
     }
 
     private static String mimeType(String path) {
