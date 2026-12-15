@@ -72,4 +72,4 @@ const search=document.getElementById("featureSearch"),cards=[...document.querySe
 function filter(){const q=search.value.trim().toLowerCase();let n=0;for(const card of cards){const hit=!q||(card.textContent+" "+(card.dataset.search||"")).toLowerCase().includes(q);card.style.display=hit?"":"none";if(hit)n++}count.textContent=n+" / "+cards.length+" ଟି ଫିଚର୍ ଦେଖାଯାଉଛି।";empty.style.display=n?"none":"block"}
 search.addEventListener("input",filter);filter();
 </script>
-</body></html>
+<script src="workflow-standard.js" defer></script></body></html>
