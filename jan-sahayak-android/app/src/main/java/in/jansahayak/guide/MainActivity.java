@@ -157,6 +157,7 @@ public final class MainActivity extends Activity {
             try {
                 JSONObject manifest = new JSONObject(readUrl(RELEASE_BASE + "manifest.json", MAX_MANIFEST_BYTES));
                 String version = manifest.getString("version");
+                if (!version.matches("[0-9a-fA-F]{40}")) throw new IOException("Invalid content version");
                 SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
                 if (!version.equals(prefs.getString(VERSION_KEY, ""))) {
                     byte[] archive = readBytes(RELEASE_BASE + "jan-sahayak-content.zip", MAX_ARCHIVE_BYTES);
@@ -186,7 +187,7 @@ public final class MainActivity extends Activity {
             JSONObject item = files.getJSONObject(i);
             String path = item.getString("path");
             String hash = item.getString("sha256");
-            if (!safeRelativePath(path) || expected.put(path, hash) != null) throw new IOException("Invalid update manifest");
+            if (!safeRelativePath(path) || !hash.matches("[0-9a-fA-F]{64}") || expected.put(path, hash) != null) throw new IOException("Invalid update manifest");
         }
         if (expected.isEmpty()) throw new IOException("Empty update manifest");
 
@@ -195,14 +196,31 @@ public final class MainActivity extends Activity {
         if (!staging.mkdirs() && !staging.isDirectory()) throw new IOException("Cannot create update staging folder");
 
         Set<String> extracted = new HashSet<>();
+        boolean embeddedManifestSeen = false;
         long totalBytes = 0L;
         try (ZipInputStream zip = new ZipInputStream(new BufferedInputStream(new java.io.ByteArrayInputStream(archive)))) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 if (entry.isDirectory()) continue;
                 String path = entry.getName();
-                if ("manifest.json".equals(path)) continue;
-                if (!safeRelativePath(path) || !expected.containsKey(path)) throw new IOException("Unexpected update file");
+                if ("manifest.json".equals(path)) {
+                    if (embeddedManifestSeen) throw new IOException("Duplicate embedded manifest");
+                    JSONObject embedded = new JSONObject(new String(readZipEntry(zip, MAX_MANIFEST_BYTES), StandardCharsets.UTF_8));
+                    if (!embedded.getString("version").equals(remoteManifest.getString("version"))) throw new IOException("Embedded manifest version mismatch");
+                    JSONArray embeddedFiles = embedded.getJSONArray("files");
+                    Map<String, String> embeddedExpected = new HashMap<>();
+                    for (int j = 0; j < embeddedFiles.length(); j++) {
+                        JSONObject item = embeddedFiles.getJSONObject(j);
+                        String embeddedPath = item.getString("path");
+                        String embeddedHash = item.getString("sha256");
+                        if (!safeRelativePath(embeddedPath) || !embeddedHash.matches("[0-9a-fA-F]{64}")
+                                || embeddedExpected.put(embeddedPath, embeddedHash) != null) throw new IOException("Invalid embedded manifest");
+                    }
+                    if (!embeddedExpected.equals(expected)) throw new IOException("Embedded manifest file list mismatch");
+                    embeddedManifestSeen = true;
+                    continue;
+                }
+                if (!safeRelativePath(path) || !expected.containsKey(path) || extracted.contains(path)) throw new IOException("Unexpected or duplicate update file");
                 File out = new File(staging, path);
                 File parent = out.getParentFile();
                 if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IOException("Cannot create update folder");
@@ -223,7 +241,7 @@ public final class MainActivity extends Activity {
                 extracted.add(path);
             }
         }
-        if (!extracted.equals(expected.keySet())) throw new IOException("Update archive incomplete");
+        if (!embeddedManifestSeen || !extracted.equals(expected.keySet())) throw new IOException("Update archive incomplete or missing manifest");
 
         File backup = new File(getFilesDir(), "jan-sahayak-updates-backup");
         deleteRecursively(backup);
@@ -279,6 +297,18 @@ public final class MainActivity extends Activity {
             }
         } finally {
             connection.disconnect();
+        }
+    }
+
+    private static byte[] readZipEntry(InputStream input, int maxBytes) throws IOException {
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                if (output.size() + count > maxBytes) throw new IOException("Embedded manifest too large");
+                output.write(buffer, 0, count);
+            }
+            return output.toByteArray();
         }
     }
 
