@@ -33,6 +33,22 @@ jobs:
           root = Path("jan-sahayak")
           output = Path("release")
           output.mkdir(exist_ok=True)
+          version = os.environ["CONTENT_VERSION"]
+          # Force a fresh PWA cache namespace on every content release so APK WebViews
+          # cannot keep serving an older cached HTML page after native content refresh.
+          service_worker = root / "service-worker.js"
+          if service_worker.is_file():
+              import re
+              source = service_worker.read_text(encoding="utf-8")
+              source, replacements = re.subn(
+                  r'const CACHE\s*=\s*"[^"]+";',
+                  f'const CACHE="jan-sahayak-shell-{version[:12]}";',
+                  source,
+                  count=1,
+              )
+              if replacements != 1:
+                  raise SystemExit("Could not safely update the service-worker cache version")
+              service_worker.write_text(source, encoding="utf-8")
           files = []
           for path in sorted(root.rglob("*")):
               if not path.is_file() or path.name in {"README.md", "validate.py"}:
@@ -41,7 +57,7 @@ jobs:
               digest = hashlib.sha256(path.read_bytes()).hexdigest()
               files.append({"path": relative, "sha256": digest})
 
-          manifest = {"version": os.environ["CONTENT_VERSION"], "files": files}
+          manifest = {"version": version, "files": files}
           manifest_text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
           (output / "manifest.json").write_text(manifest_text, encoding="utf-8")
 
