@@ -6,10 +6,10 @@ import json, re, sys
 
 ROOT = Path(__file__).resolve().parent
 PAGES = ["index.html", "app.html", "case-guide.html", "guidance-engine.html", "life-skills.html",
-         "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html", "office-visit.html"]
+         "modules.html", "action-plan.html", "scenario-guides.html", "official-directory.html", "scheme-guide.html", "state-directory.html", "office-visit.html", "visual-guide.html"]
 CORE = ["./", "./index.html", "./app.html", "./modules.html", "./case-guide.html",
         "./guidance-engine.html", "./life-skills.html", "./action-plan.html", "./scenario-guides.html", "./official-directory.html", "./scheme-guide.html", "./state-directory.html", "./office-visit.html",
-        "./syllabus.html", "./syllabus-quiz.html", "./situational-safety.html", "./communication-skills.html", "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./update-manager.js", "./kalahandi-gp.json"]
+        "./syllabus.html", "./syllabus-quiz.html", "./situational-safety.html", "./communication-skills.html", "./manifest.webmanifest", "./icon.svg", "./design-system.css", "./update-manager.js", "./visual-guide.html", "./kalahandi-gp.json"]
 errors = []
 
 class Audit(HTMLParser):
@@ -296,6 +296,16 @@ try:
         errors.append("Android wrapper must not contain insecure HTTP endpoints")
 except Exception as e:
     errors.append(f"Cannot audit Android wrapper security: {e}")
+
+# Visual learning contract: offline diagrams, nine-step map, and online Commons photo lookup.
+try:
+    visual = (ROOT / "visual-guide.html").read_text(encoding="utf-8")
+    for token in ('id="visualResult"', 'id="stepMap"', 'id="photos"', 'id="loadPhotos"', 'commons.wikimedia.org/w/api.php', 'origin=*', 'LicenseShortName', 'id="topicSelect"', 'id="customTopic"'):
+        if token not in visual: errors.append(f"Visual learning feature missing: {token}")
+    if 'visual-guide.html' not in (ROOT / "service-worker.js").read_text(encoding="utf-8"):
+        errors.append("Service worker does not precache visual guide")
+except Exception as e:
+    errors.append(f"Cannot verify visual learning feature: {e}")
 
 if errors:
     print("\n".join("ERROR: "+e for e in errors)); sys.exit(1)
