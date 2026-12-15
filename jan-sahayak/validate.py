@@ -280,6 +280,13 @@ try:
         'Cannot activate downloaded update',
         'MAX_ARCHIVE_BYTES',
         'MAX_EXTRACTED_BYTES',
+        'connection.setUseCaches(false)',
+        'connection.setRequestProperty("Cache-Control", "no-cache")',
+        'URL finalUrl = connection.getURL()',
+        'Untrusted update redirect',
+        'isTrustedUpdateHost(finalUrl.getHost())',
+        '"release-assets.githubusercontent.com".equalsIgnoreCase(host)',
+        '"objects.githubusercontent.com".equalsIgnoreCase(host)',
     ):
         if token not in java:
             errors.append(f"Android wrapper security/update check missing: {token}")
