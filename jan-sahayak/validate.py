@@ -297,6 +297,22 @@ try:
 except Exception as e:
     errors.append(f"Cannot audit Android wrapper security: {e}")
 
+# Shared accessibility controls must be loaded across pages through the standard workflow script.
+try:
+    shared = (ROOT / "workflow-standard.js").read_text(encoding="utf-8")
+    for token in ('jan-accessibility-tools', 'id="fontSmaller"', 'id="fontLarger"', 'id="fontReset"', 'janSahayakFontScaleV1', 'aria-label'):
+        if token not in shared:
+            errors.append(f"Shared accessibility controls missing: {token}")
+    manager = (ROOT / "update-manager.js").read_text(encoding="utf-8")
+    if 'workflow-standard.js' not in manager:
+        errors.append("Shared accessibility controls are not loaded by update manager")
+    for page_name in ("index.html", "feature-center.html", "universal-work-planner.html"):
+        page = (ROOT / page_name).read_text(encoding="utf-8")
+        if "fontLarger" not in page and "update-manager.js" not in page and "workflow-standard.js" not in page:
+            errors.append(f"Accessibility controls are not reachable from {page_name}")
+except Exception as e:
+    errors.append(f"Cannot verify shared accessibility controls: {e}")
+
 # Visual learning contract: offline diagrams, nine-step map, and online Commons photo lookup.
 try:
     visual = (ROOT / "visual-guide.html").read_text(encoding="utf-8")
