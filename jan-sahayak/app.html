@@ -182,7 +182,8 @@ loadMyArea();loadMyGPs();renderDocs();
     try{localStorage.setItem(incomingKey,JSON.stringify({code:incoming,receivedAt:new Date().toISOString()}))}catch(e){}
     const status=$id("shareAppStatus");if(status)status.textContent="ରେଫରାଲ୍ କୋଡ୍ "+incoming+" ଏହି ଡିଭାଇସ୍‌ରେ ସେଭ୍ ହେଲା।";
   }
-  function shareUrl(){const u=new URL("./app.html",location.href);u.searchParams.set("ref",code);return u.href}
+  const PUBLIC_APP_URL="https://smartdigitalseva05-hash.github.io/Smartdigital-seva/jan-sahayak/app.html";
+  function shareUrl(){const localApp=location.hostname==="appassets.androidplatform.net"||location.protocol==="file:";const u=new URL(localApp?PUBLIC_APP_URL:location.href);u.searchParams.set("ref",code);return u.href}
   function countShare(){try{const n=Math.max(0,Number(localStorage.getItem(shareCountKey))||0)+1;localStorage.setItem(shareCountKey,String(n));return n}catch(e){return null}}
   async function copy(text){
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return}
