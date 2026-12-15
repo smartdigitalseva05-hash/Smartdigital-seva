@@ -190,3 +190,9 @@ Use open web standards, GitHub, GitHub Pages, browser speech capabilities, and f
 - v2.1: Kalahandi directory now opens by default; preferred Kalahandi block and tahasil can be remembered locally on this device (no account/cloud sync). PWA cache version v8.
 
 - v2.2: Case Guide and Official Help now share the compact Kalahandi-first navigation. The national help links are retained as secondary references; the broad Universal Service Hub is no longer promoted on the personal dashboard.
+
+## Kalahandi local office directory — December 2026
+
+The district office guide now includes the officially published list of 13 blocks and 13 tahasils, plus RI Circle and Gram Panchayat counts. It also links the Odisha Police “Know Your Station” directory and shows published station contact numbers with a reminder to verify before calling. Source pages are linked inside `district-offices.html`. Emergency calls should use 112; this guide is informational and is not a live dispatch service.
+
+The offline shell cache was incremented to v76 so existing installs can refresh the expanded district directory through the content update package.
