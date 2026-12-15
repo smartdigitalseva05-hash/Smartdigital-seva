@@ -1,0 +1,68 @@
+name: Publish Jan Sahayak automatic content updates
+
+on:
+  push:
+    branches:
+      - jan-sahayak-universal-guide
+    paths:
+      - 'jan-sahayak/**'
+      - '.github/workflows/jan-sahayak-content-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-content-update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Jan Sahayak branch
+        uses: actions/checkout@v4
+
+      - name: Build versioned content package and checksums
+        env:
+          CONTENT_VERSION: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import zipfile
+          from pathlib import Path
+
+          root = Path("jan-sahayak")
+          output = Path("release")
+          output.mkdir(exist_ok=True)
+          files = []
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.name in {"README.md", "validate.py"}:
+                  continue
+              relative = path.relative_to(root).as_posix()
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              files.append({"path": relative, "sha256": digest})
+
+          manifest = {"version": os.environ["CONTENT_VERSION"], "files": files}
+          manifest_text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
+          (output / "manifest.json").write_text(manifest_text, encoding="utf-8")
+
+          archive_path = output / "jan-sahayak-content.zip"
+          with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              archive.writestr("manifest.json", manifest_text)
+              for item in files:
+                  archive.write(root / item["path"], item["path"])
+
+          print(f"Packaged {len(files)} app content files for {manifest['version']}")
+          PY
+
+      - name: Publish latest content package
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jan-sahayak-content-latest
+          name: Jan Sahayak Content Updates
+          body: Automatically generated content package for existing Jan Sahayak Android installations. This does not update native Android code.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            release/manifest.json
+            release/jan-sahayak-content.zip
