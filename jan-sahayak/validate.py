@@ -241,8 +241,8 @@ try:
     for required in ("function checkedText", "୭. ଆବେଦନ ପରେ", "୮. କାମ ସମ୍ପୂର୍ଣ୍ଣ", "୯. କାମ ଅଟକିଲେ"):
         if required not in workflow_page:
             errors.append(f"Government workflow 9-step output missing: {required}")
-    if len(workflow_tasks) < 111:
-        errors.append(f"Universal workflow library expected at least 111 tasks, found {len(workflow_tasks)}")
+    if len(workflow_tasks) < 114:
+        errors.append(f"Universal workflow library expected at least 114 tasks, found {len(workflow_tasks)}")
     if 'visual.href="visual-guide.html?q="+encodeURIComponent(x.title)' not in workflow_page:
         errors.append("Every task card must link to its matching visual guide")
     if 'visual.setAttribute("aria-label",x.title+' not in workflow_page:
