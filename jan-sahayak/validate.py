@@ -219,26 +219,25 @@ except Exception as e:
     errors.append(f"Cannot audit dashboard features: {e}")
 
 
-# All 76 government workflows must have their own tracking, completion and escalation guidance.
+# Every department task must carry all nine explicit, task-specific public guidance steps.
 try:
     workflow_page = (ROOT / "all-government-workflows.html").read_text(encoding="utf-8")
     task_start = workflow_page.index("const tasks=") + len("const tasks=")
     task_end = workflow_page.index("];", task_start) + 1
     workflow_tasks = json.loads(workflow_page[task_start:task_end])
-    override_start = workflow_page.index("const taskChecks=")
-    override_end = workflow_page.index("function checkedText", override_start)
-    override_text = workflow_page[override_start:override_end]
-    override_keys = set(re.findall(r'^"([^"]+)":', override_text, re.M))
     task_titles = [task.get("title", "") for task in workflow_tasks]
-    if len(task_titles) != 76:
-        errors.append(f"Government workflow library expected 76 tasks, found {len(task_titles)}")
+    required_fields = ("start", "office", "who", "say", "docs", "submit", "track", "finish", "delay", "url")
+    if len(task_titles) < 76:
+        errors.append(f"Government workflow library unexpectedly has fewer than 76 tasks: {len(task_titles)}")
     if len(set(task_titles)) != len(task_titles):
         errors.append("Government workflow task titles are not unique")
-    missing_overrides = sorted(set(task_titles) - override_keys)
-    if missing_overrides:
-        errors.append("Task-specific tracking/completion/escalation missing for: " + ", ".join(missing_overrides))
-    if len(override_keys) != len(task_titles):
-        errors.append(f"Government workflow override count mismatch: {len(override_keys)} overrides for {len(task_titles)} tasks")
+    incomplete = []
+    for task in workflow_tasks:
+        missing = [field for field in required_fields if not isinstance(task.get(field), str) or not task[field].strip()]
+        if missing:
+            incomplete.append(task.get("title", "(untitled)") + " [" + ", ".join(missing) + "]")
+    if incomplete:
+        errors.append("Nine-step department guidance is incomplete for: " + "; ".join(incomplete))
     for required in ("function checkedText", "୭. ଆବେଦନ ପରେ", "୮. କାମ ସମ୍ପୂର୍ଣ୍ଣ", "୯. କାମ ଅଟକିଲେ"):
         if required not in workflow_page:
             errors.append(f"Government workflow 9-step output missing: {required}")
