@@ -148,6 +148,8 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('"/api/jobs/{job_id}"', backend)
         self.assertNotIn("filename=%s language=%s", backend)
         self.assertNotIn("job_id=%s status=queued", backend)
+        self.assertIn('logger.exception("REQUEST_FAILED method=%s path=%s",\\n                         request.method, log_path)', backend)
+        self.assertNotIn("request.method, request.url.path)", backend)
 
     def test_api_server_url_uses_shared_https_origin_validator(self):
         helper_path = Path(__file__).resolve().parents[1] / "api-url.js"
