@@ -115,7 +115,7 @@ def transcribe_sarvam_batch(path, language, lyrics):
             "language_code": language_code,
             "with_timestamps": True,
             "keyterms": keyterms,
-            "with_diarization": True, "with_timestamps": True, "num_speakers": 1
+            "with_diarization": True, "num_speakers": 1
         }},
         timeout=(20, 60)
     ), "job creation")
