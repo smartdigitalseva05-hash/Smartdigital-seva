@@ -40,7 +40,7 @@ async def request_trace(request, call_next):
         response = await call_next(request)
     except Exception:
         logger.exception("REQUEST_FAILED method=%s path=%s",
-                         request.method, request.url.path)
+                         request.method, log_path)
         raise
     if request.url.path.startswith("/api/"):
         logger.info("API_RESPONSE method=%s path=%s status=%s elapsed_seconds=%.2f",
