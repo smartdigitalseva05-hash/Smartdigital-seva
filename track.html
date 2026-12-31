@@ -20,4 +20,5 @@ try{const d=await api({action:"track",trackingCode:code,accessKey:key});currentC
 catch(e){err.textContent=e.message;err.style.display="block";document.getElementById("details").style.display="none";}finally{btn.disabled=false;btn.textContent="ସ୍ଥିତି ଦେଖନ୍ତୁ";}}
 document.getElementById("trackForm").addEventListener("submit",e=>{e.preventDefault();load();});
 document.getElementById("uploadForm").addEventListener("submit",async e=>{e.preventDefault();const f=document.getElementById("file").files[0],msg=document.getElementById("uploadMsg"),btn=document.getElementById("uploadBtn");if(!f){msg.textContent="ଫାଇଲ୍ ବାଛନ୍ତୁ";msg.className="msg err";msg.style.display="block";return;}const fd=new FormData();fd.append("trackingCode",currentCode);fd.append("accessKey",currentKey);fd.append("file",f);btn.disabled=true;btn.textContent="Uploading...";try{const r=await fetch(API,{method:"POST",headers:{"apikey":KEY},body:fd}),d=await r.json();if(!r.ok)throw new Error(d.error||"Upload failed");msg.textContent="ଦଲିଲ ସୁରକ୍ଷିତ ଭାବେ upload ହୋଇଛି।";msg.className="msg ok";document.getElementById("file").value="";await load();}catch(e){msg.textContent=e.message;msg.className="msg err";}finally{msg.style.display="block";btn.disabled=false;btn.textContent="Secure Upload";}});
-</script></body></html>
+</script><script src="./auto-update.js" defer></script>
+</body></html>
