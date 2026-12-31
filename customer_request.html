@@ -60,4 +60,5 @@ document.getElementById("uploadForm").addEventListener("submit",async e=>{
  try{const r=await fetch(API,{method:"POST",headers:{"apikey":APIKEY},body:fd});const j=await r.json();if(!r.ok)throw new Error(j.error||"Upload failed");msg.textContent="ଦଲିଲ ସୁରକ୍ଷିତ ଭାବେ upload ହୋଇଛି।";msg.className="alert success";document.getElementById("documentFile").value="";}
  catch(ex){msg.textContent=ex.message;msg.className="alert error";}finally{msg.style.display="block";btn.disabled=false;btn.textContent="Private Storage କୁ Upload କରନ୍ତୁ";}
 });
-</script></body></html>
+</script><script src="./auto-update.js" defer></script>
+</body></html>
